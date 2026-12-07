@@ -28,7 +28,17 @@ const ElectricityController = {
             month: "ALL",
             chartYear: "ALL",
             page: 1,
-            pageSize: 10
+            pageSize: 10,
+            // Filter per kolom tabel
+            colBulan: "",
+            colPosisi: "",
+            colIdPelanggan: "",
+            colEntitas: "",
+            colAwal: "",
+            colAkhir: "",
+            colPemakaian: "",
+            colNominal: "",
+            colKeterangan: ""
         },
         exportLoading: false
     },
@@ -190,14 +200,15 @@ const ElectricityController = {
 
     render() {
         this.syncYearOptions();
-        
+        this.syncMonthOptions();
+
         if (this.state.filter.month === 'ALL') {
             const currentMonth = new Date().getMonth();
             this.state.filter.month = String(currentMonth);
             const cmbMonth = document.getElementById('cmbMonth');
             if (cmbMonth) cmbMonth.value = String(currentMonth);
         }
-        
+
         this.renderSummary();
         this.renderStatusSummary();
         this.renderMonthlyChart();
@@ -295,6 +306,30 @@ const ElectricityController = {
 
         this.state.filter.year = fillSelect('cmbYear', this.state.filter.year) || 'ALL';
         this.state.filter.chartYear = fillSelect('cmbChartYear', this.state.filter.chartYear) || 'ALL';
+    },
+
+    // ==========================================================
+    // MONTH FILTER - URUTAN DARI BULAN SAAT INI
+    // ==========================================================
+
+    syncMonthOptions() {
+        const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        const currentMonth = new Date().getMonth();
+
+        const orderedMonths = [];
+        for (let i = 0; i < 12; i++) {
+            const monthIndex = (currentMonth - i + 12) % 12;
+            orderedMonths.push({ index: monthIndex, name: monthNames[monthIndex] });
+        }
+
+        const el = document.getElementById('cmbMonth');
+        if (!el) return;
+
+        const prev = el.value ?? this.state.filter.month ?? 'ALL';
+        el.innerHTML = '<option value="ALL">Semua Bulan</option>' +
+            orderedMonths.map(m => '<option value="' + m.index + '">' + m.name + '</option>').join('');
+        el.value = prev;
+        this.state.filter.month = el.value || 'ALL';
     },
 
     getYearFilteredRecords(yearFilter = this.state.filter.year) {
@@ -707,6 +742,52 @@ const ElectricityController = {
 
         if (status !== "ALL") {
             rows = rows.filter(r => r.status === status);
+        }
+
+        // Filter per kolom
+        if (this.state.filter.colBulan) {
+            const v = this.state.filter.colBulan.toLowerCase();
+            rows = rows.filter(r => String(r.bulan || '').toLowerCase().includes(v));
+        }
+        if (this.state.filter.colPosisi) {
+            const v = this.state.filter.colPosisi.toLowerCase();
+            rows = rows.filter(r => String(r.no || '').toLowerCase().includes(v));
+        }
+        if (this.state.filter.colIdPelanggan) {
+            const v = this.state.filter.colIdPelanggan.toLowerCase();
+            rows = rows.filter(r => String(r.idPelanggan || '').toLowerCase().includes(v));
+        }
+        if (this.state.filter.colEntitas) {
+            const v = this.state.filter.colEntitas.toLowerCase();
+            rows = rows.filter(r => String(r.entitas || '').toLowerCase().includes(v));
+        }
+        if (this.state.filter.colAwal) {
+            const v = parseFloat(this.state.filter.colAwal);
+            if (!isNaN(v)) {
+                rows = rows.filter(r => Number(r.awal || 0) === v);
+            }
+        }
+        if (this.state.filter.colAkhir) {
+            const v = parseFloat(this.state.filter.colAkhir);
+            if (!isNaN(v)) {
+                rows = rows.filter(r => Number(r.akhir || 0) === v);
+            }
+        }
+        if (this.state.filter.colPemakaian) {
+            const v = parseFloat(this.state.filter.colPemakaian);
+            if (!isNaN(v)) {
+                rows = rows.filter(r => Number(r.pemakaian || 0) === v);
+            }
+        }
+        if (this.state.filter.colNominal) {
+            const v = parseFloat(this.state.filter.colNominal);
+            if (!isNaN(v)) {
+                rows = rows.filter(r => Number(r.nominal || 0) === v);
+            }
+        }
+        if (this.state.filter.colKeterangan) {
+            const v = this.state.filter.colKeterangan.toLowerCase();
+            rows = rows.filter(r => String(r.keterangan || '').toLowerCase().includes(v));
         }
 
         rows.sort((a, b) => {
@@ -1174,6 +1255,52 @@ const ElectricityController = {
 
         if (status !== "ALL") {
             rows = rows.filter(r => r.status === status);
+        }
+
+        // Filter per kolom
+        if (this.state.filter.colBulan) {
+            const v = this.state.filter.colBulan.toLowerCase();
+            rows = rows.filter(r => String(r.bulan || '').toLowerCase().includes(v));
+        }
+        if (this.state.filter.colPosisi) {
+            const v = this.state.filter.colPosisi.toLowerCase();
+            rows = rows.filter(r => String(r.no || '').toLowerCase().includes(v));
+        }
+        if (this.state.filter.colIdPelanggan) {
+            const v = this.state.filter.colIdPelanggan.toLowerCase();
+            rows = rows.filter(r => String(r.idPelanggan || '').toLowerCase().includes(v));
+        }
+        if (this.state.filter.colEntitas) {
+            const v = this.state.filter.colEntitas.toLowerCase();
+            rows = rows.filter(r => String(r.entitas || '').toLowerCase().includes(v));
+        }
+        if (this.state.filter.colAwal) {
+            const v = parseFloat(this.state.filter.colAwal);
+            if (!isNaN(v)) {
+                rows = rows.filter(r => Number(r.awal || 0) === v);
+            }
+        }
+        if (this.state.filter.colAkhir) {
+            const v = parseFloat(this.state.filter.colAkhir);
+            if (!isNaN(v)) {
+                rows = rows.filter(r => Number(r.akhir || 0) === v);
+            }
+        }
+        if (this.state.filter.colPemakaian) {
+            const v = parseFloat(this.state.filter.colPemakaian);
+            if (!isNaN(v)) {
+                rows = rows.filter(r => Number(r.pemakaian || 0) === v);
+            }
+        }
+        if (this.state.filter.colNominal) {
+            const v = parseFloat(this.state.filter.colNominal);
+            if (!isNaN(v)) {
+                rows = rows.filter(r => Number(r.nominal || 0) === v);
+            }
+        }
+        if (this.state.filter.colKeterangan) {
+            const v = this.state.filter.colKeterangan.toLowerCase();
+            rows = rows.filter(r => String(r.keterangan || '').toLowerCase().includes(v));
         }
 
         rows.sort((a, b) => {
@@ -1813,6 +1940,29 @@ const ElectricityController = {
             this.renderTable();
         });
 
+        // Column filter inputs - debounced input
+        const colFilterInputs = [
+            { id: 'colBulan', key: 'colBulan' },
+            { id: 'colPosisi', key: 'colPosisi' },
+            { id: 'colIdPelanggan', key: 'colIdPelanggan' },
+            { id: 'colEntitas', key: 'colEntitas' },
+            { id: 'colAwal', key: 'colAwal' },
+            { id: 'colAkhir', key: 'colAkhir' },
+            { id: 'colPemakaian', key: 'colPemakaian' },
+            { id: 'colNominal', key: 'colNominal' },
+            { id: 'colKeterangan', key: 'colKeterangan' }
+        ];
+        colFilterInputs.forEach(({ id, key }) => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('input', () => {
+                    this.state.filter[key] = el.value.trim();
+                    this.state.filter.page = 1;
+                    this.renderTable();
+                });
+            }
+        });
+
         document.getElementById("cmbChartYear")?.addEventListener("change", e => {
             this.state.filter.chartYear = e.target.value || 'ALL';
             this.renderMonthlyChart();
@@ -1823,8 +1973,13 @@ const ElectricityController = {
             document.getElementById("cmbStatus").value = "ALL";
             document.getElementById("cmbYear").value = "ALL";
             document.getElementById("cmbMonth").value = "ALL";
+            // Clear column filter inputs
+            ['colBulan','colPosisi','colIdPelanggan','colEntitas','colAwal','colAkhir','colPemakaian','colNominal','colKeterangan'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = "";
+            });
             const cy = document.getElementById("cmbChartYear"); if (cy) cy.value = "ALL";
-            this.state.filter = { keyword: "", status: "ALL", year: "ALL", month: "ALL", chartYear: "ALL", page: 1, pageSize: 10 };
+            this.state.filter = { keyword: "", status: "ALL", year: "ALL", month: "ALL", chartYear: "ALL", page: 1, pageSize: 10, colBulan: "", colPosisi: "", colIdPelanggan: "", colEntitas: "", colAwal: "", colAkhir: "", colPemakaian: "", colNominal: "", colKeterangan: "" };
             this.renderSummary();
             this.renderStatusSummary();
             this.renderMonthlyChart();

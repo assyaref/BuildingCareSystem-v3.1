@@ -201,13 +201,7 @@ const ElectricityController = {
     render() {
         this.syncYearOptions();
         this.syncMonthOptions();
-
-        if (this.state.filter.month === 'ALL') {
-            const currentMonth = new Date().getMonth();
-            this.state.filter.month = String(currentMonth);
-            const cmbMonth = document.getElementById('cmbMonth');
-            if (cmbMonth) cmbMonth.value = String(currentMonth);
-        }
+        this.syncColumnFilterOptions();
 
         this.renderSummary();
         this.renderStatusSummary();
@@ -246,15 +240,21 @@ const ElectricityController = {
                 if (m) {
                     year = parseInt(m[1], 10);
                     monthName = m[2];
+                } else {
+                    // Hanya nama bulan (tanpa tahun), mis. "September"
+                    m = value.match(/^([A-Za-z]+)$/);
+                    if (m) monthName = m[1];
                 }
             }
         }
 
-        if (!monthName || !year) return null;
+        if (!monthName) return null;
         const monthIndex = this.getMonthIndex(monthName);
         if (monthIndex < 0) return null;
 
-        return { month: monthName, year, monthIndex, key: `${year}-${String(monthIndex + 1).padStart(2, '0')}` };
+        // Jika tidak ada tahun (hanya nama bulan, mis. "September"), key null
+        const key = year ? `${year}-${String(monthIndex + 1).padStart(2, '0')}` : null;
+        return { month: monthName, year, monthIndex, key };
     },
 
     getRecordYear(record) {
@@ -309,27 +309,64 @@ const ElectricityController = {
     },
 
     // ==========================================================
-    // MONTH FILTER - URUTAN DARI BULAN SAAT INI
+    // MONTH FILTER - URUTAN KALENDER (Januari .. Desember)
     // ==========================================================
 
     syncMonthOptions() {
         const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-        const currentMonth = new Date().getMonth();
-
-        const orderedMonths = [];
-        for (let i = 0; i < 12; i++) {
-            const monthIndex = (currentMonth - i + 12) % 12;
-            orderedMonths.push({ index: monthIndex, name: monthNames[monthIndex] });
-        }
 
         const el = document.getElementById('cmbMonth');
         if (!el) return;
 
         const prev = el.value ?? this.state.filter.month ?? 'ALL';
         el.innerHTML = '<option value="ALL">Semua Bulan</option>' +
-            orderedMonths.map(m => '<option value="' + m.index + '">' + m.name + '</option>').join('');
+            monthNames.map((name, index) => '<option value="' + index + '">' + name + '</option>').join('');
         el.value = prev;
         this.state.filter.month = el.value || 'ALL';
+    },
+
+    // ==========================================================
+    // COLUMN FILTER OPTIONS (dropdown untuk Bulan, Posisi, ID Pelanggan, Entitas)
+    // ==========================================================
+
+    syncColumnFilterOptions() {
+        const rows = this.state.records || [];
+
+        // Kumpulkan nilai unik dari setiap kolom
+        const bulanSet = new Set();
+        const posisiSet = new Set();
+        const idPelangganSet = new Set();
+        const entitasSet = new Set();
+
+        rows.forEach(r => {
+            if (r.bulan) bulanSet.add(String(r.bulan).trim());
+            if (r.no && r.no !== '-' && r.no !== 'null') posisiSet.add(String(r.no).trim());
+            if (r.idPelanggan) idPelangganSet.add(String(r.idPelanggan).trim());
+            if (r.entitas) entitasSet.add(String(r.entitas).trim());
+        });
+
+        const fillSelect = (id, values, selectedKey) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const prev = el.value;
+            el.innerHTML = '<option value="">Semua</option>' +
+                [...values].sort().map(v => `<option value="${v}">${v}</option>`).join('');
+            if (prev && [...values].includes(prev)) {
+                el.value = prev;
+            } else if (selectedKey !== undefined) {
+                el.value = selectedKey;
+            } else {
+                el.value = '';
+            }
+            // Sync ke state filter
+            const key = id.replace('col', 'col'); // colBulan -> colBulan
+            this.state.filter[key] = el.value || '';
+        };
+
+        fillSelect('colBulan', bulanSet);
+        fillSelect('colPosisi', posisiSet);
+        fillSelect('colIdPelanggan', idPelangganSet);
+        fillSelect('colEntitas', entitasSet);
     },
 
     getYearFilteredRecords(yearFilter = this.state.filter.year) {
@@ -795,7 +832,7 @@ const ElectricityController = {
             const pb = this.parsePeriod(b.bulan);
             const ka = pa ? pa.key : String(a.bulan || '');
             const kb = pb ? pb.key : String(b.bulan || '');
-            if (ka !== kb) return kb.localeCompare(ka); // newest first
+            if (ka !== kb) return ka.localeCompare(kb); // urutan kalender (terlama dulu)
             return String(a.no || '').localeCompare(String(b.no || ''));
         });
 
@@ -1308,7 +1345,7 @@ const ElectricityController = {
             const pb = this.parsePeriod(b.bulan);
             const ka = pa ? pa.key : String(a.bulan || '');
             const kb = pb ? pb.key : String(b.bulan || '');
-            if (ka !== kb) return kb.localeCompare(ka);
+            if (ka !== kb) return ka.localeCompare(kb); // urutan kalender
             return String(a.no || '').localeCompare(String(b.no || ''));
         });
 
@@ -1955,8 +1992,8 @@ const ElectricityController = {
         colFilterInputs.forEach(({ id, key }) => {
             const el = document.getElementById(id);
             if (el) {
-                el.addEventListener('input', () => {
-                    this.state.filter[key] = el.value.trim();
+                el.addEventListener('change', () => {
+                    this.state.filter[key] = el.value;
                     this.state.filter.page = 1;
                     this.renderTable();
                 });
@@ -2061,3 +2098,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     ElectricityController.init();
 });
+
+
+
+
+
+

@@ -25,6 +25,7 @@ const ElectricityController = {
             keyword: "",
             status: "ALL",
             year: "ALL",
+            month: "ALL",
             chartYear: "ALL",
             page: 1,
             pageSize: 10
@@ -189,6 +190,14 @@ const ElectricityController = {
 
     render() {
         this.syncYearOptions();
+        
+        if (this.state.filter.month === 'ALL') {
+            const currentMonth = new Date().getMonth();
+            this.state.filter.month = String(currentMonth);
+            const cmbMonth = document.getElementById('cmbMonth');
+            if (cmbMonth) cmbMonth.value = String(currentMonth);
+        }
+        
         this.renderSummary();
         this.renderStatusSummary();
         this.renderMonthlyChart();
@@ -870,8 +879,11 @@ const ElectricityController = {
                 return;
             }
 
-            const summary = this.getSummaryData() || {};
-            const records = this.getYearFilteredRecords();
+            const records = this.getFilteredRecords();
+            const totalUsage = records.reduce((s, r) => s + Number(r.pemakaian || 0), 0);
+            const totalBill = records.reduce((s, r) => s + Number(r.tagihan || 0), 0);
+            const avgUsage = records.length > 0 ? Math.round(totalUsage / records.length) : 0;
+            const avgBill = records.length > 0 ? Math.round(totalBill / records.length) : 0;
             const statusCounts = this.getStatusCounts();
 
             const { jsPDF } = window.jspdf;
@@ -892,11 +904,11 @@ const ElectricityController = {
             y += 8;
 
             const summaryData = [
-                ['Total Entitas', String(summary.totalEntities || 0)],
-                ['Total Pemakaian', `${summary.totalUsage || 0} kWh`],
-                ['Total Tagihan', `Rp ${(summary.totalBill || 0).toLocaleString('id-ID')}`],
-                ['Rata-rata Pemakaian', `${summary.avgUsage || 0} kWh`],
-                ['Rata-rata Tagihan', `Rp ${(summary.avgBill || 0).toLocaleString('id-ID')}`]
+                ['Total Entitas', String(records.length)],
+                ['Total Pemakaian', `${totalUsage} kWh`],
+                ['Total Tagihan', `Rp ${totalBill.toLocaleString('id-ID')}`],
+                ['Rata-rata Pemakaian', `${avgUsage} kWh`],
+                ['Rata-rata Tagihan', `Rp ${avgBill.toLocaleString('id-ID')}`]
             ];
 
             doc.autoTable({
@@ -945,7 +957,7 @@ const ElectricityController = {
      * Get status counts untuk summary
      */
     getStatusCounts() {
-        const records = this.getYearFilteredRecords();
+        const records = this.getFilteredRecords();
         const counts = {
             'NORMAL': 0,
             'MAINTENANCE': 0,
@@ -1125,10 +1137,18 @@ const ElectricityController = {
         const keyword = this.state.filter.keyword.toLowerCase();
         const status = this.state.filter.status;
         const year = this.state.filter.year;
+        const month = this.state.filter.month;
 
         if (year && year !== 'ALL') {
             const y = parseInt(year, 10);
             rows = rows.filter(r => this.getRecordYear(r) === y);
+        }
+
+        if (month && month !== 'ALL') {
+            rows = rows.filter(r => {
+                const parsed = this.parsePeriod(r.bulan);
+                return parsed && parsed.monthIndex === parseInt(month, 10);
+            });
         }
 
         if (keyword) {
@@ -1165,8 +1185,7 @@ const ElectricityController = {
             this.state.exportLoading = true;
             this.showToast('Sedang memproses export Dashboard PDF...', 'info');
 
-            const summary = this.getSummaryData() || {};
-            const records = this.getYearFilteredRecords();
+            const records = this.getFilteredRecords();
 
             if (typeof window.jspdf === 'undefined') {
                 this.showError('Library PDF tidak tersedia. Silakan refresh halaman.');
@@ -1181,22 +1200,31 @@ const ElectricityController = {
             doc.text('Dashboard Listrik', pageWidth / 2, 20, { align: 'center' });
             doc.setFontSize(10);
             doc.text(`Dicetak: ${new Date().toLocaleDateString('id-ID')}`, 14, 30);
+            if (this.state.filter.year && this.state.filter.year !== 'ALL') {
+                doc.text(`Tahun: ${this.state.filter.year}`, 14, 36);
+            }
+            if (this.state.filter.month && this.state.filter.month !== 'ALL') {
+                const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+                doc.text(`Bulan: ${months[parseInt(this.state.filter.month)]}`, 14, 42);
+            }
 
-            let y = 40;
+            let y = 50;
             doc.setFontSize(12);
-            doc.text('Data Per Bulan', 14, y);
+            doc.text('Data Tabel Terfilter', 14, y);
             y += 8;
 
-            const monthlyData = (this.state.dashboard?.monthly || []).map(m => [
-                String(m.month || '-'),
-                String(m.usage || 0),
-                `Rp ${(m.bill || 0).toLocaleString('id-ID')}`
+            const tableData = records.map((r, idx) => [
+                String(idx + 1),
+                String(r.entitas || '-'),
+                String(r.bulan || '-'),
+                String(r.pemakaian || 0),
+                `Rp ${(r.tagihan || 0).toLocaleString('id-ID')}`
             ]);
 
-            if (monthlyData.length > 0) {
+            if (tableData.length > 0) {
                 doc.autoTable({
-                    head: [['Bulan', 'Pemakaian (kWh)', 'Tagihan (Rp)']],
-                    body: monthlyData,
+                    head: [['No', 'Entitas', 'Bulan', 'Pemakaian (kWh)', 'Tagihan (Rp)']],
+                    body: tableData,
                     startY: y,
                     theme: 'grid',
                     styles: { fontSize: 8 },
@@ -1764,6 +1792,15 @@ const ElectricityController = {
             this.renderTable();
         });
 
+        document.getElementById("cmbMonth")?.addEventListener("change", e => {
+            this.state.filter.month = e.target.value || 'ALL';
+            this.state.filter.page = 1;
+            this.renderSummary();
+            this.renderStatusSummary();
+            this.renderEntityChart();
+            this.renderTable();
+        });
+
         document.getElementById("cmbChartYear")?.addEventListener("change", e => {
             this.state.filter.chartYear = e.target.value || 'ALL';
             this.renderMonthlyChart();
@@ -1773,8 +1810,9 @@ const ElectricityController = {
             document.getElementById("txtSearch").value = "";
             document.getElementById("cmbStatus").value = "ALL";
             document.getElementById("cmbYear").value = "ALL";
+            document.getElementById("cmbMonth").value = "ALL";
             const cy = document.getElementById("cmbChartYear"); if (cy) cy.value = "ALL";
-            this.state.filter = { keyword: "", status: "ALL", year: "ALL", chartYear: "ALL", page: 1, pageSize: 10 };
+            this.state.filter = { keyword: "", status: "ALL", year: "ALL", month: "ALL", chartYear: "ALL", page: 1, pageSize: 10 };
             this.renderSummary();
             this.renderStatusSummary();
             this.renderMonthlyChart();

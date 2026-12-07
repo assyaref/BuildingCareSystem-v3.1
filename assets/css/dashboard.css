@@ -1,29 +1,8 @@
 /* ==========================================================================
-   1. CORE ECOSYSTEM VARIABLES (LIGHT & DARK THEME)
+   1. CORE ECOSYSTEM VARIABLES (LIGHT THEME)
    ========================================================================== */
 :root {
-    /* DEFAULT THEME (DARK MODE) */
-    --bg-app: #0b0f19;
-    --bg-surface: #131a2c;
-    --bg-sidebar: #0f1624;
-    --border-color: rgba(255, 255, 255, 0.08);
-    
-    --text-primary: #f3f4f6;
-    --text-secondary: #9ca3af;
-    --text-muted: #6b7280;
-    
-    --accent-color: #3b82f6;
-    --accent-soft: rgba(59, 130, 246, 0.15);
-    
-    --purple-icon: #a855f7;
-    --purple-soft: rgba(168, 85, 247, 0.15);
-    
-    --card-shadow: 0 4px 20px 0 rgba(0, 0, 0, 0.3);
-    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-[data-theme="light"] {
-    /* LIGHT MODE OVERRIDES */
+    /* LIGHT MODE */
     --bg-app: #f4f6f9;
     --bg-surface: #ffffff;
     --bg-sidebar: #ffffff;
@@ -31,12 +10,16 @@
     
     --text-primary: #1e293b;
     --text-secondary: #475569;
-    --text-muted: #64748b;
+    --text-muted: #64728b;
     
     --accent-color: #2563eb;
     --accent-soft: rgba(37, 99, 235, 0.1);
     
+    --purple-icon: #a855f7;
+    --purple-soft: rgba(168, 85, 247, 0.15);
+    
     --card-shadow: 0 4px 18px 0 rgba(15, 23, 42, 0.05);
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* ==========================================================================
@@ -295,7 +278,7 @@ body {
     left: 0;
     width: 100vw;
     height: 100vh;
-    background-color: rgba(11, 15, 25, 0.85);
+    background-color: rgba(244, 246, 249, 0.85);
     backdrop-filter: blur(5px);
     z-index: 9999;
     display: flex;
@@ -303,15 +286,8 @@ body {
     align-items: center;
 }
 
-/* Theme Switcher Hover state */
-.theme-switcher-btn:hover {
-    background-color: var(--accent-soft) !important;
-    border-color: var(--accent-color) !important;
-    transform: rotate(15deg);
-}
-
 /* ==========================================================================
-   7. RESPONSIVE BREAKPOINTS (MEDIA QUERIES)
+   6. LOADING OVERLAY & UTILITIES
    ========================================================================== */
 @media (max-width: 1200px) {
     .wrapper {

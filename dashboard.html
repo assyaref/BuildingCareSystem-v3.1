@@ -107,38 +107,6 @@
             display: inline-block;
             margin-top: 2px;
         }
-
-        /* Dark mode support */
-        [data-theme="dark"] .sidebar nav a.menu {
-            color: #94a3b8;
-        }
-        [data-theme="dark"] .sidebar nav a.menu:hover {
-            background: #1e293b;
-            color: #e2e8f0;
-        }
-        [data-theme="dark"] .sidebar nav a.menu.active {
-            background: #1e3a5f;
-            color: #60a5fa;
-        }
-        [data-theme="dark"] .sidebar nav a.menu.text-danger:hover {
-            background: #7f1d1d !important;
-        }
-        [data-theme="dark"] .user-profile-card {
-            background: #1e293b;
-            border-color: #334155;
-        }
-        [data-theme="dark"] .theme-switcher-btn {
-            background: #1e293b;
-            border-color: #334155;
-            color: #e2e8f0;
-        }
-        [data-theme="dark"] .theme-switcher-btn:hover {
-            background: #334155;
-        }
-        [data-theme="dark"] .role-badge {
-            background: #1e3a5f;
-            color: #60a5fa;
-        }
     </style>
 
 <style id="bcs-sidebar-compat-final">
@@ -320,11 +288,6 @@ main.content,
                             <span class="text-muted" style="font-size: 11px;">detik</span>
                             <span class="live-dot"></span>
                         </div>
-
-                        <!-- Dark Mode -->
-                        <button class="theme-switcher-btn" id="darkModeToggle" title="Toggle Theme">
-                            <i class="bi bi-moon-fill" id="darkModeIcon" style="font-size: 1.15rem;"></i>
-                        </button>
 
                         <!-- Logout Button -->
                         <button class="btn btn-sm btn-outline-light" id="logoutBtn" title="Logout" style="border-radius: 50%; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.2); color: #fff;">
@@ -680,41 +643,6 @@ main.content,
             }
 
             // =============================================
-            // DARK MODE
-            // =============================================
-            function initDarkMode() {
-                var toggle = document.getElementById('darkModeToggle');
-                var icon = document.getElementById('darkModeIcon');
-                if (!toggle) return;
-                var savedTheme = localStorage.getItem('bcs_theme') || 'dark';
-                document.documentElement.setAttribute('data-theme', savedTheme);
-                if (icon) {
-                    if (savedTheme === 'dark') {
-                        icon.className = 'bi bi-sun-fill';
-                        icon.style.color = '#ffd700';
-                    } else {
-                        icon.className = 'bi bi-moon-fill';
-                        icon.style.color = '';
-                    }
-                }
-                toggle.addEventListener('click', function() {
-                    var currentTheme = document.documentElement.getAttribute('data-theme');
-                    var newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-                    document.documentElement.setAttribute('data-theme', newTheme);
-                    localStorage.setItem('bcs_theme', newTheme);
-                    if (icon) {
-                        if (newTheme === 'dark') {
-                            icon.className = 'bi bi-sun-fill';
-                            icon.style.color = '#ffd700';
-                        } else {
-                            icon.className = 'bi bi-moon-fill';
-                            icon.style.color = '';
-                        }
-                    }
-                });
-            }
-
-            // =============================================
             // LOGOUT
             // =============================================
             function initLogout() {
@@ -813,7 +741,6 @@ main.content,
             // =============================================
             function init() {
                 loadUserInfo();
-                initDarkMode();
                 initLogout();
                 startAutoRefresh();
 

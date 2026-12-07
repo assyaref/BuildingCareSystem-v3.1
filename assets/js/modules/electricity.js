@@ -697,40 +697,20 @@ const ElectricityController = {
             );
         }
 
-         if (status !== "ALL") {
-             rows = rows.filter(r => r.status === status);
-         }
+        if (status !== "ALL") {
+            rows = rows.filter(r => r.status === status);
+        }
 
-         const cf = this.state.filter.colFilter || {};
-         const matchCol = (val, key) => {
-             const q = (cf[key] || '').toLowerCase().trim();
-             if (!q) return true;
-             return String(val ?? '').toLowerCase().includes(q);
-         };
-         rows = rows.filter(r => {
-             const posisi = (r.no && r.no !== '-' && r.no !== 'null') ? r.no : '-';
-             return matchCol(posisi, 'no') &&
-                 matchCol(r.bulan, 'bulan') &&
-                 matchCol(posisi, 'posisi') &&
-                 matchCol(r.idPelanggan, 'idPelanggan') &&
-                 matchCol(r.entitas, 'entitas') &&
-                 matchCol(r.awal, 'awal') &&
-                 matchCol(r.akhir, 'akhir') &&
-                 matchCol(r.pemakaian, 'pemakaian') &&
-                 matchCol(r.nominal, 'nominal') &&
-                 matchCol(r.keterangan, 'keterangan');
-         });
+        rows.sort((a, b) => {
+            const pa = this.parsePeriod(a.bulan);
+            const pb = this.parsePeriod(b.bulan);
+            const ka = pa ? pa.key : String(a.bulan || '');
+            const kb = pb ? pb.key : String(b.bulan || '');
+            if (ka !== kb) return kb.localeCompare(ka); // newest first
+            return String(a.no || '').localeCompare(String(b.no || ''));
+        });
 
-         rows.sort((a, b) => {
-             const pa = this.parsePeriod(a.bulan);
-             const pb = this.parsePeriod(b.bulan);
-             const ka = pa ? pa.key : String(a.bulan || '');
-             const kb = pb ? pb.key : String(b.bulan || '');
-             if (ka !== kb) return kb.localeCompare(ka); // newest first
-             return String(a.no || '').localeCompare(String(b.no || ''));
-         });
-
-         const totalRows = rows.length;
+        const totalRows = rows.length;
         const totalPage = Math.max(1, Math.ceil(totalRows / this.state.filter.pageSize));
         if (this.state.filter.page > totalPage) {
             this.state.filter.page = totalPage;
@@ -1821,14 +1801,7 @@ const ElectricityController = {
             this.renderTable();
         });
 
-         document.querySelectorAll(".col-filter").forEach(inp => {
-             inp.addEventListener("input", e => {
-                 this.state.filter.colFilter = this.state.filter.colFilter || {};
-                 this.state.filter.colFilter[e.target.dataset.col] = e.target.value;
-                 this.state.filter.page = 1;
-                 this.renderTable();
-             });
-         });
+        document.getElementById("cmbChartYear")?.addEventListener("change", e => {
             this.state.filter.chartYear = e.target.value || 'ALL';
             this.renderMonthlyChart();
         });
@@ -1839,11 +1812,7 @@ const ElectricityController = {
             document.getElementById("cmbYear").value = "ALL";
             document.getElementById("cmbMonth").value = "ALL";
             const cy = document.getElementById("cmbChartYear"); if (cy) cy.value = "ALL";
-            this.state.filter = { keyword: "", status: "ALL", year: "ALL",              month: "ALL",
-             chartYear: "ALL",
-             page: 1,
-             pageSize: 10,
-             colFilter: {};
+            this.state.filter = { keyword: "", status: "ALL", year: "ALL", month: "ALL", chartYear: "ALL", page: 1, pageSize: 10 };
             this.renderSummary();
             this.renderStatusSummary();
             this.renderMonthlyChart();

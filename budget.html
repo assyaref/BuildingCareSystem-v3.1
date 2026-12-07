@@ -894,6 +894,7 @@ main.content,
             // FAKE DATA BUDGET
             // =============================================
             let budgetData = [];
+            let filteredBudget = [];
             let workOrderData = [];
             let editingId = null;
 
@@ -1098,7 +1099,7 @@ main.content,
                 const status = DOM.filterStatus.value;
                 const priority = DOM.filterPriority.value;
 
-                let filtered = budgetData.filter(b => {
+                filteredBudget = budgetData.filter(b => {
                     const matchSearch = b.id.toLowerCase().includes(search) ||
                         b.reportId.toLowerCase().includes(search) ||
                         b.description.toLowerCase().includes(search);
@@ -1108,7 +1109,7 @@ main.content,
                     return matchSearch && matchStatus && matchPriority;
                 });
 
-                renderTable(filtered);
+                renderTable(filteredBudget);
             }
 
             // =============================================
@@ -1487,7 +1488,7 @@ main.content,
                         format: 'a4'
                     });
 
-                    const rows = budgetData.map(b => [
+                    const rows = (filteredBudget.length ? filteredBudget : budgetData).map(b => [
                         b.id || '-',
                         b.woNumber || b.reportId || '-',
                         b.description || '-',

@@ -682,10 +682,18 @@ const ElectricityController = {
         const keyword = this.state.filter.keyword.toLowerCase();
         const status = this.state.filter.status;
         const year = this.state.filter.year;
+        const month = this.state.filter.month;
 
         if (year && year !== 'ALL') {
             const y = parseInt(year, 10);
             rows = rows.filter(r => this.getRecordYear(r) === y);
+        }
+
+        if (month && month !== 'ALL') {
+            rows = rows.filter(r => {
+                const parsed = this.parsePeriod(r.bulan);
+                return parsed && parsed.monthIndex === parseInt(month, 10);
+            });
         }
 
         if (keyword) {
@@ -1010,18 +1018,22 @@ const ElectricityController = {
             doc.text(`Dicetak: ${new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}`, 14, 30);
             doc.text(`Total Data: ${records.length}`, 14, 36);
 
-            const tableColumn = ['No', 'Entitas', 'ID Pelanggan', 'Bulan', 'Pemakaian (kWh)', 'Tagihan (Rp)', 'Status'];
+            const tableColumn = ['No', 'Bulan', 'Posisi Meteran', 'ID Pelanggan', 'Entitas', 'Awal (kWh)', 'Akhir (kWh)', 'Pemakaian (kWh)', 'Nominal (Rp)', 'Keterangan'];
             const tableRows = [];
 
             records.forEach((r, idx) => {
+                const posisi = (r.no && r.no !== '-' && r.no !== 'null') ? r.no : '-';
                 tableRows.push([
                     String(idx + 1),
-                    String(r.entitas || '-'),
-                    String(r.idPelanggan || '-'),
                     String(r.bulan || '-'),
-                    String(r.pemakaian || 0),
-                    String(r.tagihan || 0),
-                    String(r.status || '-')
+                    String(posisi),
+                    String(r.idPelanggan || '-'),
+                    String(r.entitas || '-'),
+                    this.formatNumber(r.awal, 2),
+                    this.formatNumber(r.akhir, 2),
+                    this.formatNumber(r.pemakaian, 2),
+                    this.formatCurrency(r.nominal),
+                    String(r.keterangan || '-')
                 ]);
             });
 

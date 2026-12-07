@@ -857,8 +857,7 @@ const ElectricityController = {
     // ==========================================================
 
     /**
-     * Export seluruh summary dashboard ke PDF
-     * Mencakup semua kartu summary, grafik, dan informasi
+     * Export seluruh summary dashboard ke PDF - Client Side Only
      */
     async exportSummaryPDF() {
         if (this.state.exportLoading) return;
@@ -866,32 +865,65 @@ const ElectricityController = {
             this.state.exportLoading = true;
             this.showToast('Sedang memproses export Summary PDF...', 'info');
 
-            // CEK: Pastikan fungsi tersedia
-            if (typeof BCS.Api.exportElectricitySummary !== 'function') {
-                console.error('[Electricity] BCS.Api.exportElectricitySummary is not a function');
-                console.log('[Electricity] Available methods:', Object.keys(BCS.Api));
-                this.showError('Fungsi export summary belum tersedia. Silakan refresh halaman.');
+            if (typeof window.jspdf === 'undefined') {
+                this.showError('Library PDF tidak tersedia. Silakan refresh halaman.');
                 return;
             }
 
-            // Siapkan data dashboard lengkap (sesuai filter tahun aktif)
-            const dashboardData = this.getSummaryData() || {};
-            
-            const exportData = {
-                ...dashboardData,
-                records: this.getYearFilteredRecords(),
-                filteredRecords: this.getFilteredRecords(),
-                statusCounts: this.getStatusCounts(),
-                filterYear: this.state.filter.year
-            };
+            const summary = this.getSummaryData() || {};
+            const records = this.getYearFilteredRecords();
+            const statusCounts = this.getStatusCounts();
 
-            const blob = await BCS.Api.exportElectricitySummary(exportData);
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            const pageWidth = doc.internal.pageSize.getWidth();
 
-            if (!blob || blob.size === 0) {
-                throw new Error('File PDF kosong');
+            doc.setFontSize(18);
+            doc.text('Summary Data Listrik', pageWidth / 2, 20, { align: 'center' });
+            doc.setFontSize(10);
+            doc.text(`Dicetak: ${new Date().toLocaleDateString('id-ID')}`, 14, 30);
+            if (this.state.filter.year && this.state.filter.year !== 'ALL') {
+                doc.text(`Tahun: ${this.state.filter.year}`, 14, 36);
             }
 
-            const url = URL.createObjectURL(blob);
+            let y = 45;
+            doc.setFontSize(12);
+            doc.text('Ringkasan Umum', 14, y);
+            y += 8;
+
+            const summaryData = [
+                ['Total Entitas', String(summary.totalEntities || 0)],
+                ['Total Pemakaian', `${summary.totalUsage || 0} kWh`],
+                ['Total Tagihan', `Rp ${(summary.totalBill || 0).toLocaleString('id-ID')}`],
+                ['Rata-rata Pemakaian', `${summary.avgUsage || 0} kWh`],
+                ['Rata-rata Tagihan', `Rp ${(summary.avgBill || 0).toLocaleString('id-ID')}`]
+            ];
+
+            doc.autoTable({
+                body: summaryData,
+                startY: y,
+                theme: 'grid',
+                styles: { fontSize: 10 },
+                columnStyles: { 0: { cellWidth: 60 }, 1: { cellWidth: 'auto' } },
+                margin: { left: 14 }
+            });
+
+            y = doc.lastAutoTable.finalY + 10;
+            doc.text('Status Data', 14, y);
+            y += 8;
+
+            const statusData = Object.entries(statusCounts || {}).map(([k, v]) => [k, String(v)]);
+            doc.autoTable({
+                body: statusData,
+                startY: y,
+                theme: 'grid',
+                styles: { fontSize: 10 },
+                columnStyles: { 0: { cellWidth: 60 }, 1: { cellWidth: 'auto' } },
+                margin: { left: 14 }
+            });
+
+            const pdfBlob = doc.output('blob');
+            const url = URL.createObjectURL(pdfBlob);
             const link = document.createElement('a');
             link.href = url;
             link.download = `Summary_Listrik_${new Date().toISOString().split('T')[0]}.pdf`;
@@ -936,7 +968,7 @@ const ElectricityController = {
     },
 
     /**
-     * Export data tabel ke PDF
+     * Export data tabel ke PDF - Client Side Only
      */
     async exportTablePDF() {
         if (this.state.exportLoading) return;
@@ -944,30 +976,55 @@ const ElectricityController = {
             this.state.exportLoading = true;
             this.showToast('Sedang memproses export PDF...', 'info');
 
-            // CEK: Pastikan fungsi tersedia
-            if (typeof BCS.Api.exportElectricityTable !== 'function') {
-                console.error('[Electricity] BCS.Api.exportElectricityTable is not a function');
-                console.log('[Electricity] Available methods:', Object.keys(BCS.Api));
-                this.showError('Fungsi export PDF belum tersedia. Silakan refresh halaman.');
+            const records = this.getFilteredRecords();
+            if (!records || records.length === 0) {
+                this.showError('Tidak ada data untuk diexport');
                 return;
             }
 
-            const filterData = {
-                keyword: this.state.filter.keyword,
-                status: this.state.filter.status,
-                year: this.state.filter.year,
-                page: this.state.filter.page,
-                pageSize: this.state.filter.pageSize,
-                _records: this.getFilteredRecords()
-            };
-
-            const blob = await BCS.Api.exportElectricityTable(filterData);
-
-            if (!blob || blob.size === 0) {
-                throw new Error('File PDF kosong');
+            if (typeof window.jspdf === 'undefined') {
+                this.showError('Library PDF tidak tersedia. Silakan refresh halaman.');
+                return;
             }
 
-            const url = URL.createObjectURL(blob);
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('l', 'mm', 'a4');
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+
+            doc.setFontSize(16);
+            doc.text('Data Pemakaian Listrik', pageWidth / 2, 20, { align: 'center' });
+            doc.setFontSize(10);
+            doc.text(`Dicetak: ${new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}`, 14, 30);
+            doc.text(`Total Data: ${records.length}`, 14, 36);
+
+            const tableColumn = ['No', 'Entitas', 'ID Pelanggan', 'Bulan', 'Pemakaian (kWh)', 'Tagihan (Rp)', 'Status'];
+            const tableRows = [];
+
+            records.forEach((r, idx) => {
+                tableRows.push([
+                    String(idx + 1),
+                    String(r.entitas || '-'),
+                    String(r.idPelanggan || '-'),
+                    String(r.bulan || '-'),
+                    String(r.pemakaian || 0),
+                    String(r.tagihan || 0),
+                    String(r.status || '-')
+                ]);
+            });
+
+            doc.autoTable({
+                head: [tableColumn],
+                body: tableRows,
+                startY: 45,
+                theme: 'grid',
+                styles: { fontSize: 8 },
+                headStyles: { fillColor: [66, 139, 202] },
+                margin: { top: 45, left: 14, right: 14, bottom: 20 }
+            });
+
+            const pdfBlob = doc.output('blob');
+            const url = URL.createObjectURL(pdfBlob);
             const link = document.createElement('a');
             link.href = url;
             link.download = `Data_Listrik_${new Date().toISOString().split('T')[0]}.pdf`;
@@ -976,7 +1033,7 @@ const ElectricityController = {
             document.body.removeChild(link);
             setTimeout(() => URL.revokeObjectURL(url), 5000);
 
-            this.showToast('Export PDF berhasil!', 'success');
+            this.showToast(`Export PDF berhasil! (${records.length} data)`, 'success');
         } catch (err) {
             console.error('[Electricity] Export PDF error:', err);
             this.showError(err.message || 'Gagal export PDF.');
@@ -1100,7 +1157,7 @@ const ElectricityController = {
     },
 
     /**
-     * Export dashboard ke PDF (legacy - untuk tombol di card grafik)
+     * Export dashboard ke PDF - Client Side Only
      */
     async exportDashboardPDF() {
         if (this.state.exportLoading) return;
@@ -1108,18 +1165,48 @@ const ElectricityController = {
             this.state.exportLoading = true;
             this.showToast('Sedang memproses export Dashboard PDF...', 'info');
 
-            if (typeof BCS.Api.exportDashboardPDF !== 'function') {
-                this.showError('Fungsi export dashboard belum tersedia. Silakan refresh halaman.');
+            const summary = this.getSummaryData() || {};
+            const records = this.getYearFilteredRecords();
+
+            if (typeof window.jspdf === 'undefined') {
+                this.showError('Library PDF tidak tersedia. Silakan refresh halaman.');
                 return;
             }
 
-            const blob = await BCS.Api.exportDashboardPDF();
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            const pageWidth = doc.internal.pageSize.getWidth();
 
-            if (!blob || blob.size === 0) {
-                throw new Error('File PDF kosong');
+            doc.setFontSize(18);
+            doc.text('Dashboard Listrik', pageWidth / 2, 20, { align: 'center' });
+            doc.setFontSize(10);
+            doc.text(`Dicetak: ${new Date().toLocaleDateString('id-ID')}`, 14, 30);
+
+            let y = 40;
+            doc.setFontSize(12);
+            doc.text('Data Per Bulan', 14, y);
+            y += 8;
+
+            const monthlyData = (this.state.dashboard?.monthly || []).map(m => [
+                String(m.month || '-'),
+                String(m.usage || 0),
+                `Rp ${(m.bill || 0).toLocaleString('id-ID')}`
+            ]);
+
+            if (monthlyData.length > 0) {
+                doc.autoTable({
+                    head: [['Bulan', 'Pemakaian (kWh)', 'Tagihan (Rp)']],
+                    body: monthlyData,
+                    startY: y,
+                    theme: 'grid',
+                    styles: { fontSize: 8 },
+                    headStyles: { fillColor: [66, 139, 202] },
+                    margin: { left: 14 }
+                });
             }
 
-            const url = URL.createObjectURL(blob);
+            const pdfBlob = doc.output('blob');
+            const url = URL.createObjectURL(pdfBlob);
             const link = document.createElement('a');
             link.href = url;
             link.download = `Dashboard_Listrik_${new Date().toISOString().split('T')[0]}.pdf`;

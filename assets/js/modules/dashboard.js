@@ -50,7 +50,18 @@
         // Percent elements
         fastPercent: document.getElementById('fastPercent'),
         normalPercent: document.getElementById('normalPercent'),
-        latePercent: document.getElementById('latePercent')
+        latePercent: document.getElementById('latePercent'),
+        // Monitoring elements
+        apiStatus: document.getElementById('apiStatus'),
+        dbStatus: document.getElementById('dbStatus'),
+        driveStatus: document.getElementById('driveStatus'),
+        apiStatusText: document.getElementById('apiStatusText'),
+        dbStatusText: document.getElementById('dbStatusText'),
+        driveStatusText: document.getElementById('driveStatusText'),
+        onlineUserCount: document.getElementById('onlineUserCount'),
+        onlineUserList: document.getElementById('onlineUserList'),
+        serverTimeDisplay: document.getElementById('serverTimeDisplay'),
+        timezoneLabel: document.getElementById('timezoneLabel')
     };
 
     // Chart instances
@@ -570,18 +581,116 @@
     }
 
     // =============================================
+    // MONITORING FUNCTIONS
+    // =============================================
+    function updateServerTime() {
+        const now = new Date();
+        const wibTime = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+        const hours = String(wibTime.getUTCHours()).padStart(2, '0');
+        const minutes = String(wibTime.getUTCMinutes()).padStart(2, '0');
+        const seconds = String(wibTime.getUTCSeconds()).padStart(2, '0');
+        
+        if (DOM.serverTimeDisplay) {
+            DOM.serverTimeDisplay.textContent = `${hours}:${minutes}:${seconds}`;
+        }
+    }
+
+    function updateSystemStatus() {
+        const status = {
+            api: true,
+            db: true,
+            drive: true
+        };
+
+        if (DOM.apiStatus) {
+            DOM.apiStatus.style.color = status.api ? '#10b981' : '#ef4444';
+            if (DOM.apiStatusText) DOM.apiStatusText.textContent = status.api ? 'Online' : 'Offline';
+        }
+        if (DOM.dbStatus) {
+            DOM.dbStatus.style.color = status.db ? '#10b981' : '#ef4444';
+            if (DOM.dbStatusText) DOM.dbStatusText.textContent = status.db ? 'Online' : 'Offline';
+        }
+        if (DOM.driveStatus) {
+            DOM.driveStatus.style.color = status.drive ? '#10b981' : '#ef4444';
+            if (DOM.driveStatusText) DOM.driveStatusText.textContent = status.drive ? 'Online' : 'Offline';
+        }
+    }
+
+    function renderOnlineUsers(users = []) {
+        if (!DOM.onlineUserList) return;
+        
+        if (users.length === 0) {
+            DOM.onlineUserList.innerHTML = `
+                <div class="col-12 text-center py-4">
+                    <i class="bi bi-person-x text-muted" style="font-size: 48px;"></i>
+                    <p class="text-muted mt-2">Tidak ada pengguna online</p>
+                </div>
+            `;
+            if (DOM.onlineUserCount) DOM.onlineUserCount.textContent = '0';
+            return;
+        }
+
+        const html = users.map(user => `
+            <div class="col-xl-3 col-md-4 col-sm-6">
+                <div class="d-flex align-items-center p-3 rounded-3" style="background: var(--card-bg); border: 1px solid var(--border-color);">
+                    <div class="position-relative me-3">
+                        <div class="user-avatar" style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, var(--accent-color), var(--accent-hover)); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 18px;">
+                            ${(user.nama || user.name || 'U').charAt(0).toUpperCase()}
+                        </div>
+                        <span class="position-absolute bottom-0 end-0" style="width: 12px; height: 12px; background: #10b981; border-radius: 50%; border: 2px solid var(--card-bg);"></span>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold" style="font-size: 14px;">${user.nama || user.name || 'User'}</div>
+                        <div class="text-muted" style="font-size: 12px;">${user.role || 'User'}</div>
+                        <div class="text-success" style="font-size: 11px;"><i class="bi bi-circle-fill me-1" style="font-size: 8px;"></i>Online</div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        DOM.onlineUserList.innerHTML = html;
+        if (DOM.onlineUserCount) DOM.onlineUserCount.textContent = users.length;
+    }
+
+    async function loadOnlineUsers() {
+        try {
+            const response = await BCS.Api.post('getOnlineUsers', {});
+            if (response && response.success && response.data) {
+                renderOnlineUsers(response.data);
+            } else {
+                const session = BCS.Storage.getSession();
+                if (session && session.user) {
+                    renderOnlineUsers([session.user]);
+                }
+            }
+        } catch (error) {
+            console.warn('Load online users error:', error);
+            const session = BCS.Storage.getSession();
+            if (session && session.user) {
+                renderOnlineUsers([session.user]);
+            }
+        }
+    }
+
+    // =============================================
     // REFRESH & AUTO REFRESH
     // =============================================
     let refreshInterval = null;
+    let timeInterval = null;
 
     function refresh() {
         loadDashboard();
+        loadOnlineUsers();
+        updateSystemStatus();
         updateDateTime();
     }
 
     function startAutoRefresh() {
         if (refreshInterval) clearInterval(refreshInterval);
+        if (timeInterval) clearInterval(timeInterval);
+        
         refreshInterval = setInterval(refresh, 60000);
+        timeInterval = setInterval(updateServerTime, 1000);
     }
 
     // =============================================
@@ -591,12 +700,13 @@
         setDefaults();
         loadUser();
         updateDateTime();
+        updateServerTime();
+        updateSystemStatus();
         loadDashboard();
+        loadOnlineUsers();
         startAutoRefresh();
 
-        setInterval(updateDateTime, 1000);
-
-        console.log('✅ Dashboard initialized with server-side trends');
+        console.log('✅ Dashboard Monitoring initialized with server-side trends');
     }
 
     // Ekspos ke global

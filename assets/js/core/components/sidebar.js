@@ -12,9 +12,8 @@
     const MOBILE_BREAKPOINT = 991.98;
 
     const MENUS = [
-        { href: "dashboard",  icon: "bi-grid-fill",               label: "Dashboard",  tone: "blue" },
+        { href: "dashboard",  icon: "bi-grid-fill",               label: "Dashboard Monitoring",  tone: "blue" },
         { href: "report",     icon: "bi-file-earmark-plus-fill",  label: "Report",     tone: "green" },
-        { href: "monitoring", icon: "bi-display-fill",            label: "Monitoring", tone: "purple" },
         { href: "history",    icon: "bi-clock-fill",              label: "History",    tone: "amber" },
         { href: "electricity", icon: "bi-lightning-charge-fill",  label: "Electricity", tone: "yellow" },
         { divider: true },

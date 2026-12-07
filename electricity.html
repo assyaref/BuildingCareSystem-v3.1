@@ -281,7 +281,9 @@
                         <div class="card-header border-0 bg-transparent d-flex justify-content-between align-items-center pb-0">
                             <h5 class="fs-6 fw-bold"><i class="bi bi-bar-chart-fill me-2" style="color:#05cd99;"></i> Grafik Pemakaian Listrik (kWh)</h5>
                             <div class="d-flex gap-2">
-                                <select class="form-select form-select-sm filter-control w-auto"><option>12 Bulan</option></select>
+                                <select id="cmbChartYear" class="form-select form-select-sm filter-control w-auto">
+                                    <option value="ALL">Semua Tahun</option>
+                                </select>
                                 <button id="btnExportDashboardPDF" class="btn btn-export btn-export-dashboard btn-sm" title="Export Dashboard PDF">
                                     <i class="bi bi-file-pdf"></i> Export
                                 </button>
@@ -398,6 +400,9 @@
                             <input id="txtSearch" type="text" class="form-control border-0" placeholder="Cari Entitas / Meter...">
                             <button id="btnSearch" class="btn btn-light bg-white border-0 text-muted"><i class="bi bi-search"></i></button>
                         </div>
+                        <select id="cmbYear" class="form-select form-select-sm rounded-pill shadow-sm" style="width:130px;">
+                            <option value="ALL">Semua Tahun</option>
+                        </select>
                         <select id="cmbStatus" class="form-select form-select-sm rounded-pill shadow-sm" style="width:150px;">
                             <option value="ALL">Semua Status</option>
                             <option value="NORMAL">NORMAL</option>
@@ -479,7 +484,7 @@
                             <input type="hidden" id="formId" value="">
                             <div class="row g-4">
                                 <!-- Bulan -->
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <label class="form-label fw-bold text-secondary">Bulan <span class="text-danger">*</span></label>
                                     <select id="formBulan" class="form-select shadow-sm" required>
                                         <option value="">Pilih Bulan</option>
@@ -498,8 +503,16 @@
                                     </select>
                                 </div>
 
+                                <!-- Tahun -->
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold text-secondary">Tahun <span class="text-danger">*</span></label>
+                                    <select id="formTahun" class="form-select shadow-sm" required>
+                                        <!-- Opsi diisi oleh JavaScript -->
+                                    </select>
+                                </div>
+
                                 <!-- Posisi Meteran -->
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <label class="form-label fw-bold text-secondary">Posisi Meteran <span class="text-danger">*</span></label>
                                     <select id="formPosisi" class="form-select shadow-sm" required>
                                         <option value="">Pilih Posisi</option>

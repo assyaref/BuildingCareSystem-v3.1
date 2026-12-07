@@ -20,9 +20,12 @@ const ElectricityController = {
         alerts: [],
         topConsumer: [],
         trend: [],
+        availableYears: [],
         filter: {
             keyword: "",
             status: "ALL",
+            year: "ALL",
+            chartYear: "ALL",
             page: 1,
             pageSize: 10
         },
@@ -185,6 +188,7 @@ const ElectricityController = {
     // ==========================================================
 
     render() {
+        this.syncYearOptions();
         this.renderSummary();
         this.renderStatusSummary();
         this.renderMonthlyChart();
@@ -193,11 +197,166 @@ const ElectricityController = {
     },
 
     // ==========================================================
+    // YEAR FILTER HELPERS
+    // ==========================================================
+
+    getMonthIndex(name) {
+        const months = ['januari','februari','maret','april','mei','juni','juli','agustus','september','oktober','november','desember'];
+        return months.indexOf(String(name || '').trim().toLowerCase());
+    },
+
+    parsePeriod(raw) {
+        const value = String(raw || '').trim();
+        if (!value) return null;
+
+        let monthName = '';
+        let year = null;
+
+        let m = value.match(/^([A-Za-z]+)\s+(\d{4})$/);
+        if (m) {
+            monthName = m[1];
+            year = parseInt(m[2], 10);
+        } else {
+            m = value.match(/^([A-Za-z]+)[-\/](\d{4})$/);
+            if (m) {
+                monthName = m[1];
+                year = parseInt(m[2], 10);
+            } else {
+                m = value.match(/^(\d{4})[-\/]([A-Za-z]+)$/);
+                if (m) {
+                    year = parseInt(m[1], 10);
+                    monthName = m[2];
+                }
+            }
+        }
+
+        if (!monthName || !year) return null;
+        const monthIndex = this.getMonthIndex(monthName);
+        if (monthIndex < 0) return null;
+
+        return { month: monthName, year, monthIndex, key: `${year}-${String(monthIndex + 1).padStart(2, '0')}` };
+    },
+
+    getRecordYear(record) {
+        const candidates = [record?.tahun, record?.year, record?.periode, record?.period, record?.bulan];
+        for (const c of candidates) {
+            if (c === undefined || c === null) continue;
+            const str = String(c).trim();
+            const direct = str.match(/\b(20\d{2})\b/);
+            if (direct) return parseInt(direct[1], 10);
+            const parsed = this.parsePeriod(str);
+            if (parsed) return parsed.year;
+        }
+        return null;
+    },
+
+    getPeriodLabel(raw) {
+        const parsed = this.parsePeriod(raw);
+        if (parsed) return `${parsed.month.charAt(0).toUpperCase() + parsed.month.slice(1).toLowerCase()} ${parsed.year}`;
+        return String(raw || '-');
+    },
+
+    collectAvailableYears() {
+        const years = new Set();
+        (this.state.records || []).forEach(r => {
+            const y = this.getRecordYear(r);
+            if (y) years.add(y);
+        });
+        (this.state.dashboard?.monthly || []).forEach(item => {
+            const p = this.parsePeriod(item.month);
+            if (p) years.add(p.year);
+        });
+        if (!years.size) years.add(new Date().getFullYear());
+        return [...years].sort((a, b) => a - b);
+    },
+
+    syncYearOptions() {
+        this.state.availableYears = this.collectAvailableYears();
+        const yearsDesc = [...this.state.availableYears].sort((a, b) => b - a);
+
+        const fillSelect = (id, selected) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const prev = selected ?? el.value ?? 'ALL';
+            el.innerHTML = '<option value="ALL">Semua Tahun</option>' +
+                yearsDesc.map(y => `<option value="${y}">${y}</option>`).join('');
+            el.value = yearsDesc.map(String).includes(String(prev)) ? String(prev) : 'ALL';
+            return el.value;
+        };
+
+        this.state.filter.year = fillSelect('cmbYear', this.state.filter.year) || 'ALL';
+        this.state.filter.chartYear = fillSelect('cmbChartYear', this.state.filter.chartYear) || 'ALL';
+    },
+
+    getYearFilteredRecords(yearFilter = this.state.filter.year) {
+        let rows = [...(this.state.records || [])];
+        if (yearFilter && yearFilter !== 'ALL') {
+            const y = parseInt(yearFilter, 10);
+            rows = rows.filter(r => this.getRecordYear(r) === y);
+        }
+        return rows;
+    },
+
+    // ==========================================================
     // SUMMARY
     // ==========================================================
 
+    getSummaryData() {
+        const base = this.state.dashboard || {};
+        const year = this.state.filter.year;
+        if (!year || year === 'ALL') return { ...base, _scopeLabel: 'Semua tahun' };
+
+        const rows = this.getYearFilteredRecords(year);
+        const totalKwh = rows.reduce((s, r) => s + Number(r.pemakaian || 0), 0);
+        const totalNominal = rows.reduce((s, r) => s + Number(r.nominal || 0), 0);
+        const meterSet = new Set(rows.map(r => String(r.idPelanggan || '').trim()).filter(Boolean));
+        const monthSet = new Set(rows.map(r => this.getPeriodLabel(r.bulan)).filter(v => v && v !== '-'));
+
+        // monthly totals within selected year
+        const monthTotals = {};
+        rows.forEach(r => {
+            const p = this.parsePeriod(r.bulan);
+            const key = p ? p.key : String(r.bulan || '');
+            const label = p ? this.getPeriodLabel(r.bulan) : String(r.bulan || '-');
+            if (!monthTotals[key]) monthTotals[key] = { label, value: 0, monthIndex: p ? p.monthIndex : 99 };
+            monthTotals[key].value += Number(r.pemakaian || 0);
+        });
+        const monthlyArr = Object.values(monthTotals).sort((a, b) => a.monthIndex - b.monthIndex);
+        const highest = monthlyArr.length ? monthlyArr.reduce((a,b)=>a.value>=b.value?a:b) : null;
+        const lowest = monthlyArr.length ? monthlyArr.reduce((a,b)=>a.value<=b.value?a:b) : null;
+        const avgPerDay = totalKwh / 30; // simple estimate; keeps UI stable
+
+        // entity totals within year
+        const entityMap = {};
+        rows.forEach(r => {
+            const name = r.entitas || '-';
+            if (!entityMap[name]) entityMap[name] = { entitas: name, totalKwh: 0, totalNominal: 0 };
+            entityMap[name].totalKwh += Number(r.pemakaian || 0);
+            entityMap[name].totalNominal += Number(r.nominal || 0);
+        });
+        const entities = Object.values(entityMap).sort((a,b)=>b.totalKwh-a.totalKwh);
+
+        return {
+            ...base,
+            totalKwh,
+            totalNominal,
+            totalMeter: meterSet.size,
+            averageKwh: avgPerDay,
+            averageMonth: monthSet.size ? totalKwh / monthSet.size : 0,
+            highestMonth: highest ? highest.label : '-',
+            lowestMonth: lowest ? lowest.label : '-',
+            highestEntity: entities[0]?.entitas || '-',
+            lowestEntity: entities.length ? entities[entities.length - 1].entitas : '-',
+            growth: base.growth || 0,
+            efficiency: rows.length ? Math.round((rows.filter(r => (r.status || 'NORMAL') === 'NORMAL').length / rows.length) * 100) : 100,
+            _scopeLabel: `Tahun ${year}`,
+            _yearMonthly: monthlyArr,
+            _yearEntities: entities
+        };
+    },
+
     renderSummary() {
-        const data = this.state.dashboard || {};
+        const data = this.getSummaryData();
 
         this.setText("totalKwh", this.formatNumber(data.totalKwh || 0));
         this.setText("totalNominal", this.formatCurrency(data.totalNominal || 0));
@@ -236,7 +395,7 @@ const ElectricityController = {
 
         const avgLabel = document.getElementById("avgMonthLabel");
         if (avgLabel) {
-            avgLabel.textContent = data.highestMonth || '-';
+            avgLabel.textContent = data._scopeLabel || (data.highestMonth || '-');
         }
     },
 
@@ -245,7 +404,7 @@ const ElectricityController = {
     // ==========================================================
 
     renderStatusSummary() {
-        const records = this.state.records || [];
+        const records = this.getYearFilteredRecords();
         const total = records.length;
 
         const counts = {
@@ -379,8 +538,38 @@ const ElectricityController = {
             this.chartMonthly.destroy();
         }
 
-        const monthly = this.state.dashboard.monthly || [];
-        const labels = monthly.map(item => item.month);
+        let monthly = (this.state.dashboard?.monthly || []).map(item => {
+            const p = this.parsePeriod(item.month);
+            return {
+                label: p ? this.getPeriodLabel(item.month) : String(item.month || '-'),
+                value: Number(item.value || 0),
+                year: p ? p.year : null,
+                monthIndex: p ? p.monthIndex : 99
+            };
+        });
+
+        const chartYear = this.state.filter.chartYear;
+        if (chartYear && chartYear !== 'ALL') {
+            const y = parseInt(chartYear, 10);
+            monthly = monthly.filter(m => m.year === y);
+        }
+        monthly.sort((a, b) => (a.year || 0) - (b.year || 0) || a.monthIndex - b.monthIndex);
+
+        // If dashboard monthly lacks year info but we have records, build from records
+        if (!monthly.length) {
+            const rows = this.getYearFilteredRecords(chartYear || this.state.filter.year);
+            const bucket = {};
+            rows.forEach(r => {
+                const p = this.parsePeriod(r.bulan);
+                const key = p ? p.key : String(r.bulan || '');
+                const label = p ? this.getPeriodLabel(r.bulan) : String(r.bulan || '-');
+                if (!bucket[key]) bucket[key] = { label, value: 0, year: p?.year || 0, monthIndex: p?.monthIndex ?? 99 };
+                bucket[key].value += Number(r.pemakaian || 0);
+            });
+            monthly = Object.values(bucket).sort((a,b)=>(a.year||0)-(b.year||0)||a.monthIndex-b.monthIndex);
+        }
+
+        const labels = monthly.map(item => item.label);
         const values = monthly.map(item => item.value);
 
         this.chartMonthly = new Chart(canvas, {
@@ -426,8 +615,14 @@ const ElectricityController = {
             this.chartEntity.destroy();
         }
 
-        const entity = this.state.dashboard.entity || [];
-        const total = entity.reduce((sum, item) => sum + item.totalKwh, 0);
+        let entity = [];
+        const year = this.state.filter.year;
+        if (year && year !== 'ALL') {
+            entity = this.getSummaryData()._yearEntities || [];
+        } else {
+            entity = this.state.dashboard.entity || [];
+        }
+        const total = entity.reduce((sum, item) => sum + Number(item.totalKwh || 0), 0);
         const colors = ['#1565C0', '#2E7D32', '#F9A825', '#D32F2F', '#0288D1', '#8E24AA', '#546E7A'];
 
         this.chartEntity = new Chart(canvas, {
@@ -477,18 +672,34 @@ const ElectricityController = {
 
         const keyword = this.state.filter.keyword.toLowerCase();
         const status = this.state.filter.status;
+        const year = this.state.filter.year;
+
+        if (year && year !== 'ALL') {
+            const y = parseInt(year, 10);
+            rows = rows.filter(r => this.getRecordYear(r) === y);
+        }
 
         if (keyword) {
             rows = rows.filter(r =>
                 String(r.entitas).toLowerCase().includes(keyword) ||
                 String(r.idPelanggan).toLowerCase().includes(keyword) ||
-                String(r.no).toLowerCase().includes(keyword)
+                String(r.no).toLowerCase().includes(keyword) ||
+                String(r.bulan).toLowerCase().includes(keyword)
             );
         }
 
         if (status !== "ALL") {
             rows = rows.filter(r => r.status === status);
         }
+
+        rows.sort((a, b) => {
+            const pa = this.parsePeriod(a.bulan);
+            const pb = this.parsePeriod(b.bulan);
+            const ka = pa ? pa.key : String(a.bulan || '');
+            const kb = pb ? pb.key : String(b.bulan || '');
+            if (ka !== kb) return kb.localeCompare(ka); // newest first
+            return String(a.no || '').localeCompare(String(b.no || ''));
+        });
 
         const totalRows = rows.length;
         const totalPage = Math.max(1, Math.ceil(totalRows / this.state.filter.pageSize));
@@ -663,14 +874,15 @@ const ElectricityController = {
                 return;
             }
 
-            // Siapkan data dashboard lengkap
-            const dashboardData = this.state.dashboard || {};
+            // Siapkan data dashboard lengkap (sesuai filter tahun aktif)
+            const dashboardData = this.getSummaryData() || {};
             
             const exportData = {
                 ...dashboardData,
-                records: this.state.records || [],
+                records: this.getYearFilteredRecords(),
                 filteredRecords: this.getFilteredRecords(),
-                statusCounts: this.getStatusCounts()
+                statusCounts: this.getStatusCounts(),
+                filterYear: this.state.filter.year
             };
 
             const blob = await BCS.Api.exportElectricitySummary(exportData);
@@ -701,7 +913,7 @@ const ElectricityController = {
      * Get status counts untuk summary
      */
     getStatusCounts() {
-        const records = this.state.records || [];
+        const records = this.getYearFilteredRecords();
         const counts = {
             'NORMAL': 0,
             'MAINTENANCE': 0,
@@ -743,6 +955,7 @@ const ElectricityController = {
             const filterData = {
                 keyword: this.state.filter.keyword,
                 status: this.state.filter.status,
+                year: this.state.filter.year,
                 page: this.state.filter.page,
                 pageSize: this.state.filter.pageSize,
                 _records: this.getFilteredRecords()
@@ -854,18 +1067,34 @@ const ElectricityController = {
         let rows = [...this.state.records];
         const keyword = this.state.filter.keyword.toLowerCase();
         const status = this.state.filter.status;
+        const year = this.state.filter.year;
+
+        if (year && year !== 'ALL') {
+            const y = parseInt(year, 10);
+            rows = rows.filter(r => this.getRecordYear(r) === y);
+        }
 
         if (keyword) {
             rows = rows.filter(r =>
                 String(r.entitas).toLowerCase().includes(keyword) ||
                 String(r.idPelanggan).toLowerCase().includes(keyword) ||
-                String(r.no).toLowerCase().includes(keyword)
+                String(r.no).toLowerCase().includes(keyword) ||
+                String(r.bulan).toLowerCase().includes(keyword)
             );
         }
 
         if (status !== "ALL") {
             rows = rows.filter(r => r.status === status);
         }
+
+        rows.sort((a, b) => {
+            const pa = this.parsePeriod(a.bulan);
+            const pb = this.parsePeriod(b.bulan);
+            const ka = pa ? pa.key : String(a.bulan || '');
+            const kb = pb ? pb.key : String(b.bulan || '');
+            if (ka !== kb) return kb.localeCompare(ka);
+            return String(a.no || '').localeCompare(String(b.no || ''));
+        });
 
         return rows;
     },
@@ -942,6 +1171,20 @@ const ElectricityController = {
             } else if (currentVal && posisiList.includes(currentVal)) {
                 posisiSelect.value = currentVal;
             }
+        }
+
+        // --- Populasi dropdown tahun (mendukung tahun mendatang) ---
+        const tahunSelect = document.getElementById('formTahun');
+        if (tahunSelect) {
+            const years = new Set(this.collectAvailableYears());
+            const nowYear = new Date().getFullYear();
+            for (let y = nowYear - 2; y <= nowYear + 5; y++) years.add(y);
+            if (data?.tahun) years.add(parseInt(data.tahun, 10));
+            const yearList = [...years].filter(Boolean).sort((a,b)=>a-b);
+            const currentYearVal = tahunSelect.value;
+            tahunSelect.innerHTML = '<option value="">Pilih Tahun</option>' + yearList.map(y => `<option value="${y}">${y}</option>`).join('');
+            const defaultYear = data?.tahun || currentYearVal || String(nowYear);
+            tahunSelect.value = yearList.map(String).includes(String(defaultYear)) ? String(defaultYear) : String(nowYear);
         }
 
         // --- Populasi datalist ID Pelanggan ---
@@ -1060,10 +1303,14 @@ const ElectricityController = {
 
         // --- Isi data jika edit ---
         if (data) {
+            const parsed = this.parsePeriod(data.bulan);
+            const bulanOnly = parsed ? (parsed.month.charAt(0).toUpperCase() + parsed.month.slice(1).toLowerCase()) : (data.bulan || '');
+            const tahunOnly = parsed ? String(parsed.year) : (data.tahun || String(new Date().getFullYear()));
             title.innerHTML = `<i class="bi bi-pencil-square text-warning me-2"></i> Edit Data`;
             btnSave.textContent = 'Update';
             this._safeSetValue('formId', data.id || '');
-            this._safeSetValue('formBulan', data.bulan || '');
+            this._safeSetValue('formBulan', bulanOnly);
+            this._safeSetValue('formTahun', tahunOnly);
             this._safeSetValue('formPosisi', data.posisi || '');
             this._safeSetValue('formIdPelanggan', data.idPelanggan || '');
             this._safeSetValue('formEntitas', data.entitas || '');
@@ -1081,6 +1328,7 @@ const ElectricityController = {
             this._safeSetValue('formId', '');
             this._safeSetValue('formPosisi', '');
             this._safeSetValue('formIdPelanggan', '');
+            this._safeSetValue('formTahun', String(new Date().getFullYear()));
             this.calculateForm();
         }
 
@@ -1138,9 +1386,14 @@ const ElectricityController = {
     // ==========================================================
 
     async saveRecord() {
+        const bulanInput = document.getElementById('formBulan').value;
+        const tahunInput = document.getElementById('formTahun')?.value || '';
+        const bulanNormalized = tahunInput ? `${bulanInput} ${tahunInput}` : bulanInput;
+
         const formData = {
             id: document.getElementById('formId').value,
-            bulan: document.getElementById('formBulan').value,
+            bulan: bulanNormalized,
+            tahun: tahunInput ? parseInt(tahunInput, 10) : null,
             posisiMeteran: document.getElementById('formPosisi').value,
             idPelanggan: document.getElementById('formIdPelanggan').value,
             entitas: document.getElementById('formEntitas').value,
@@ -1152,17 +1405,17 @@ const ElectricityController = {
         };
 
         // Validasi required fields
-        if (!formData.bulan || !formData.posisiMeteran || !formData.idPelanggan || !formData.entitas) {
-            this.showToast('Bulan, Posisi Meteran, ID Pelanggan, dan Entitas wajib diisi.', 'warning');
+        if (!bulanInput || !tahunInput || !formData.posisiMeteran || !formData.idPelanggan || !formData.entitas) {
+            this.showToast('Bulan, Tahun, Posisi Meteran, ID Pelanggan, dan Entitas wajib diisi.', 'warning');
             return;
         }
 
         // CEK DUPLIKAT: Cek apakah data sudah ada (kecuali sedang edit)
         if (!formData.id) {
             const existing = this.state.records.find(r =>
-                r.idPelanggan === formData.idPelanggan &&
-                r.bulan === formData.bulan &&
-                r.no === formData.posisiMeteran
+                String(r.idPelanggan) === String(formData.idPelanggan) &&
+                this.getPeriodLabel(r.bulan) === this.getPeriodLabel(formData.bulan) &&
+                String(r.no) === String(formData.posisiMeteran)
             );
 
             if (existing) {
@@ -1172,7 +1425,7 @@ const ElectricityController = {
                         <p>Data dengan kombinasi berikut sudah ada:</p>
                         <ul style="text-align:left;">
                             <li><strong>ID Pelanggan:</strong> ${formData.idPelanggan}</li>
-                            <li><strong>Bulan:</strong> ${formData.bulan}</li>
+                            <li><strong>Bulan:</strong> ${this.getPeriodLabel(formData.bulan)}</li>
                             <li><strong>Posisi:</strong> ${formData.posisiMeteran}</li>
                         </ul>
                         <p>Apakah Anda ingin <strong>mengupdate</strong> data yang sudah ada?</p>
@@ -1415,10 +1668,30 @@ const ElectricityController = {
             this.renderTable();
         });
 
+        document.getElementById("cmbYear")?.addEventListener("change", e => {
+            this.state.filter.year = e.target.value || 'ALL';
+            this.state.filter.page = 1;
+            this.renderSummary();
+            this.renderStatusSummary();
+            this.renderEntityChart();
+            this.renderTable();
+        });
+
+        document.getElementById("cmbChartYear")?.addEventListener("change", e => {
+            this.state.filter.chartYear = e.target.value || 'ALL';
+            this.renderMonthlyChart();
+        });
+
         document.getElementById("btnReset")?.addEventListener("click", () => {
             document.getElementById("txtSearch").value = "";
             document.getElementById("cmbStatus").value = "ALL";
-            this.state.filter = { keyword: "", status: "ALL", page: 1, pageSize: 10 };
+            document.getElementById("cmbYear").value = "ALL";
+            const cy = document.getElementById("cmbChartYear"); if (cy) cy.value = "ALL";
+            this.state.filter = { keyword: "", status: "ALL", year: "ALL", chartYear: "ALL", page: 1, pageSize: 10 };
+            this.renderSummary();
+            this.renderStatusSummary();
+            this.renderMonthlyChart();
+            this.renderEntityChart();
             this.renderTable();
         });
 

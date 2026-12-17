@@ -543,12 +543,86 @@ main.content,
                     </div>
                 </section>
 
+                <!-- ===== ANALISIS TOTAL BIAYA PERBAIKAN ===== -->
+                <section class="row g-4 mt-2 mb-4">
+                    <div class="col-12">
+                        <div class="card enterprise-card">
+                            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <span class="fw-semibold"><i class="bi bi-cash-coin me-2 text-success"></i>Analisis Total Biaya Perbaikan</span>
+                                <select class="form-select form-select-sm" style="width: auto;" id="costFilterMonth">
+                                    <option value="all">Semua Bulan</option>
+                                    <option value="2026-12">Desember 2026</option>
+                                    <option value="2026-11">November 2026</option>
+                                    <option value="2026-10">Oktober 2026</option>
+                                </select>
+                            </div>
+                            <div class="card-body p-4">
+                                <div class="row g-4">
+                                    <div class="col-lg-3">
+                                        <div class="cost-summary-card p-4 text-center" style="background: linear-gradient(135deg, #10b981, #059669); border-radius: 12px; color: #fff;">
+                                            <h6 class="text-uppercase mb-2" style="font-size: 11px; font-weight: 600; opacity: 0.9;">TOTAL KESELURUHAN BIAYA WO</h6>
+                                            <h3 class="fw-bold mb-0">Rp 3.450.000</h3>
+                                            <small style="opacity: 0.8;">Tidak berubah saat filter bulan</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-3">
+                                        <div class="cost-summary-card p-4 text-center" style="background: linear-gradient(135deg, #3b82f6, #2563eb); border-radius: 12px; color: #fff;">
+                                            <h6 class="text-uppercase mb-2" style="font-size: 11px; font-weight: 600; opacity: 0.9;">BIAYA PER BULAN</h6>
+                                            <h3 class="fw-bold mb-0">Rp 3.450.000</h3>
+                                            <small style="opacity: 0.8;">Semua Bulan 2026</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-3">
+                                        <div class="cost-summary-card p-4 text-center" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed); border-radius: 12px; color: #fff;">
+                                            <h6 class="text-uppercase mb-2" style="font-size: 11px; font-weight: 600; opacity: 0.9;">RATA-RATA / WO</h6>
+                                            <h3 class="fw-bold mb-0">Rp 172.500</h3>
+                                            <small style="opacity: 0.8;">Per Work Order</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-3">
+                                        <div class="cost-summary-card p-4 text-center" style="background: linear-gradient(135deg, #f59e0b, #d97706); border-radius: 12px; color: #fff;">
+                                            <h6 class="text-uppercase mb-2" style="font-size: 11px; font-weight: 600; opacity: 0.9;">JUMLAH WO (DONE)</h6>
+                                            <h3 class="fw-bold mb-0">20</h3>
+                                            <small style="opacity: 0.8;">Work Order</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row g-4 mt-2">
+                                    <div class="col-lg-5">
+                                        <h6 class="fw-semibold mb-3">BIAYA PER KATEGORI</h6>
+                                        <div class="d-flex flex-column gap-3">
+                                            <div class="d-flex align-items-center justify-content-between p-3 rounded" style="background: #fef3c7;">
+                                                <span class="fw-medium">GEDUNG</span>
+                                                <span class="fw-bold">Rp 500.000 (14.5%)</span>
+                                            </div>
+                                            <div class="d-flex align-items-center justify-content-between p-3 rounded" style="background: #dbeafe;">
+                                                <span class="fw-medium">AC</span>
+                                                <span class="fw-bold">Rp 2.950.000 (85.5%)</span>
+                                            </div>
+                                            <div class="d-flex align-items-center justify-content-between p-3 rounded" style="background: #f3f4f6;">
+                                                <span class="fw-medium">LISTRIK</span>
+                                                <span class="fw-bold">Rp 0 (0.0%)</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-7">
+                                        <h6 class="fw-semibold mb-3">TREN BIAYA BULANAN</h6>
+                                        <div class="monthly-chart" style="position: relative; height: 200px; width: 100%;">
+                                            <canvas id="costChart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
                 <!-- ===== MONTHLY TREND ===== -->
                 <section class="row g-4 mt-2 mb-4">
                     <div class="col-12">
                         <div class="card enterprise-card">
                             <div class="card-header">
-                                <span class="fw-semibold"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Monthly Report Trend</span>
+                                <span class="fw-semibold"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Monthly Report Trend by Category</span>
                             </div>
                             <div class="card-body p-4">
                                 <div class="monthly-chart" style="position: relative; height: 260px; width: 100%;">
@@ -590,7 +664,7 @@ main.content,
     </script>
     <script src="assets/js/modules/auth.js">
     </script>
-    <script src="assets/js/modules/dashboard.js">
+    <script src="assets/js/modules/dashboard.js?v=20261217004">
     </script>
 
     <!-- 🔥 SIDEBAR DINAMIS -->

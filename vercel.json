@@ -61,6 +61,18 @@
     {
       "source": "/privacy",
       "destination": "/privacy.html"
+    },
+    {
+      "source": "/user-booking",
+      "destination": "/user-booking.html"
+    },
+    {
+      "source": "/meeting-room",
+      "destination": "/meeting-room.html"
+    },
+    {
+      "source": "/meeting-room-admin",
+      "destination": "/meeting-room.html"
     }
   ],
   "headers": [

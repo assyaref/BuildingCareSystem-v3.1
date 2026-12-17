@@ -65,7 +65,7 @@
       border-top: 1px solid rgba(0, 0, 0, 0.05);
       padding: 10px 0 calc(12px + env(safe-area-inset-bottom));
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       text-align: center;
       flex-shrink: 0;
       position: sticky;
@@ -717,6 +717,7 @@
   <!-- Bottom Nav -->
   <div class="bottom-nav">
     <a href="#" id="navReport" class="text-gray-400"><i class="fa-solid fa-file-invoice"></i><span>Report</span></a>
+    <a href="#" id="navBooking" class="text-gray-400"><i class="fa-solid fa-calendar-check"></i><span>Booking</span></a>
     <a href="#" id="navHistory" class="text-[#1e5eff]"><i class="fa-solid fa-clock-rotate-left"></i><span>History</span></a>
   </div>
 
@@ -1097,6 +1098,7 @@
     // 6. NAVIGASI
     // =============================================
     document.getElementById('navReport').addEventListener('click', function(e) { e.preventDefault(); window.location.href = '/user-report'; });
+    document.getElementById('navBooking').addEventListener('click', function(e) { e.preventDefault(); window.location.href = '/user-booking'; });
     document.getElementById('navHistory').addEventListener('click', function(e) { e.preventDefault(); window.location.href = '/user-history'; });
     document.getElementById('notifBtn').addEventListener('click', function() { window.location.href = '/user-report#notifications'; });
 

@@ -258,14 +258,38 @@ function doGet(e) {
       // =================================================
 
       case "getMeetingRooms":
-        result = getMeetingRooms({});
+        result = getMeetingRooms({ includeInactive: e.parameter.includeInactive || false });
+        break;
+
+      case "getMeetingRoomDetail":
+        result = getMeetingRoomDetail({ id: String(e.parameter.id || "") });
         break;
 
       case "getMeetingBookings":
+      case "getMyMeetingBookings":
         result = getMeetingBookings({
+          room_id: String(e.parameter.room_id || e.parameter.room || ""),
           room: String(e.parameter.room || ""),
-          status: String(e.parameter.status || "")
+          status: String(e.parameter.status || ""),
+          mine: String(e.parameter.mine || "") === "true",
+          date: String(e.parameter.date || ""),
+          date_from: String(e.parameter.date_from || ""),
+          date_to: String(e.parameter.date_to || "")
         });
+        break;
+
+      case "getMeetingBookingDetail":
+        result = getMeetingBookingDetail({ id: String(e.parameter.id || "") });
+        break;
+
+      case "getMeetingRoomSchedule":
+      case "getMeetingRoomAvailability":
+        result = getMeetingRoomSchedule({ date: String(e.parameter.date || ""), room_id: String(e.parameter.room_id || e.parameter.room || "") });
+        break;
+
+      case "getMeetingBookingSummary":
+      case "getBookingSummary":
+        result = getMeetingBookingSummary({});
         break;
 
       // =================================================
@@ -661,17 +685,74 @@ function doPost(e) {
       case "getMeetingRooms":
         result = getMeetingRooms(data);
         break;
-
+      case "getMeetingRoomDetail":
+        result = getMeetingRoomDetail(data);
+        break;
+      case "createMeetingRoom":
+        result = createMeetingRoom(data);
+        break;
+      case "updateMeetingRoom":
+        result = updateMeetingRoom(data);
+        break;
+      case "deactivateMeetingRoom":
+      case "toggleMeetingRoomStatus":
+        result = deactivateMeetingRoom(data);
+        break;
       case "getMeetingBookings":
+      case "getMyMeetingBookings":
         result = getMeetingBookings(data);
         break;
-
+      case "getMeetingBookingDetail":
+        result = getMeetingBookingDetail(data);
+        break;
+      case "getMeetingRoomSchedule":
+      case "getMeetingRoomAvailability":
+        result = getMeetingRoomSchedule(data);
+        break;
+      case "getMeetingBookingSummary":
+      case "getBookingSummary":
+        result = getMeetingBookingSummary(data);
+        break;
       case "createMeetingBooking":
         result = createMeetingBooking(data);
         break;
-
+      case "approveMeetingBooking":
+      case "approveBooking":
+        result = approveMeetingBooking(data);
+        break;
+      case "rejectMeetingBooking":
+      case "rejectBooking":
+        result = rejectMeetingBooking(data);
+        break;
       case "cancelMeetingBooking":
+      case "cancelBooking":
         result = cancelMeetingBooking(data);
+        break;
+      case "getMeetingBookingSettings":
+      case "getMeetingRoomSettings":
+        result = getMeetingBookingSettings(data);
+        break;
+      case "updateMeetingBookingSettings":
+      case "updateMeetingRoomSettings":
+        result = updateMeetingBookingSettings(data);
+        break;
+      case "getMeetingBookingLogs":
+        result = getMeetingBookingLogs(data);
+        break;
+      case "getMeetingBookingNotifications":
+        result = getMeetingBookingNotifications(data);
+        break;
+      case "markMeetingBookingNotificationRead":
+        result = markMeetingBookingNotificationRead(data);
+        break;
+      case "markAllMeetingBookingNotificationsRead":
+        result = markAllMeetingBookingNotificationsRead(data);
+        break;
+      case "runMeetingBookingAutoExpire":
+        result = runMeetingBookingAutoExpire(data);
+        break;
+      case "setupMeetingBookingAutoExpireTrigger":
+        result = setupMeetingBookingAutoExpireTrigger(data);
         break;
 
       // =================================================

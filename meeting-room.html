@@ -16,6 +16,14 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/dashboard.css">
+    <style>
+      .status-badge{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:700}
+      .s-PENDING{background:#fef3c7;color:#92400e}.s-APPROVED{background:#dcfce7;color:#166534}.s-REJECTED{background:#fee2e2;color:#991b1b}.s-CANCELLED{background:#f3f4f6;color:#475569}.s-EXPIRED{background:#f3e8ff;color:#7e22ce}.s-COMPLETED{background:#dbeafe;color:#1d4ed8}
+      .room-admin-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;padding:16px}
+      .mini{font-size:12px;color:#64748b}
+      .modal .form-label{font-size:12px;font-weight:600}
+      .facility-chip{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid #e5e7eb;border-radius:999px;font-size:12px;margin:0 6px 6px 0;background:#f8fafc}
+    </style>
 
     <style>
         :root {
@@ -206,117 +214,104 @@
                 </header>
 
                 <section class="row g-4 mt-1">
+                    <div class="col-12">
+                        <div class="row g-3" id="summaryCards">
+                            <div class="col-6 col-xl-2"><div class="card p-3" style="border-radius:14px;background:var(--bg-card);border:1px solid var(--border-color);"><div class="mini">Total Ruangan</div><div class="fs-3 fw-bold" id="sumRooms">0</div></div></div>
+                            <div class="col-6 col-xl-2"><div class="card p-3" style="border-radius:14px;background:var(--bg-card);border:1px solid var(--border-color);"><div class="mini">Total Booking</div><div class="fs-3 fw-bold" id="sumBookings">0</div></div></div>
+                            <div class="col-6 col-xl-2"><div class="card p-3" style="border-radius:14px;background:var(--bg-card);border:1px solid var(--border-color);"><div class="mini">Hari Ini</div><div class="fs-3 fw-bold" id="sumToday">0</div></div></div>
+                            <div class="col-6 col-xl-2"><div class="card p-3" style="border-radius:14px;background:var(--bg-card);border:1px solid var(--border-color);"><div class="mini">Pending</div><div class="fs-3 fw-bold text-warning" id="sumPending">0</div></div></div>
+                            <div class="col-6 col-xl-2"><div class="card p-3" style="border-radius:14px;background:var(--bg-card);border:1px solid var(--border-color);"><div class="mini">Disetujui</div><div class="fs-3 fw-bold text-success" id="sumApproved">0</div></div></div>
+                            <div class="col-6 col-xl-2"><div class="card p-3" style="border-radius:14px;background:var(--bg-card);border:1px solid var(--border-color);"><div class="mini">Ditolak</div><div class="fs-3 fw-bold text-danger" id="sumRejected">0</div></div></div>
+                        </div>
+                    </div>
+
                     <div class="col-lg-8">
-                        <div class="card" style="border-radius: 16px; padding: 24px; background: var(--bg-card); border: 1px solid var(--border-color);">
-                            <div class="d-flex justify-content-between align-items-center mb-4">
-                                <h5 class="fw-semibold mb-0">Pilih Ruang Meeting</h5>
-                                <button class="btn btn-sm btn-primary" id="newBookingBtn">
-                                    <i class="bi bi-plus-lg"></i> Buat Booking
-                                </button>
+                        <div class="card" style="border-radius:16px;padding:24px;background:var(--bg-card);border:1px solid var(--border-color);">
+                            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                                <div><h5 class="fw-semibold mb-0">Persetujuan Booking</h5><div class="mini">Semua pengajuan booking memerlukan persetujuan admin.</div></div>
+                                <button class="btn btn-sm btn-outline-primary" id="refreshBookingsBtn"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
                             </div>
-                            <div class="row g-3" id="roomList">
+                            <div class="row g-2 mb-3">
+                                <div class="col-md-4"><input id="filterBookingSearch" class="form-control" placeholder="Cari kode/nama/ruang..."></div>
+                                <div class="col-md-3"><select id="filterBookingStatus" class="form-select"><option value="">Semua Status</option><option value="PENDING">PENDING</option><option value="APPROVED">APPROVED</option><option value="REJECTED">REJECTED</option><option value="CANCELLED">CANCELLED</option><option value="EXPIRED">EXPIRED</option></select></div>
+                                <div class="col-md-3"><input id="filterBookingDate" type="date" class="form-control"></div>
+                                <div class="col-md-2"><button class="btn btn-outline-secondary w-100" id="clearBookingFilter">Reset</button></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table align-middle">
+                                    <thead><tr><th>Kode</th><th>Pemohon</th><th>Meeting</th><th>Ruang</th><th>Waktu</th><th>Status</th><th>Aksi</th></tr></thead>
+                                    <tbody id="bookingTableBody"><tr><td colspan="7" class="text-center text-muted py-4">Memuat data...</td></tr></tbody>
+                                </table>
                             </div>
                         </div>
 
-                        <div class="card mt-4" style="border-radius: 16px; padding: 24px; background: var(--bg-card); border: 1px solid var(--border-color);">
-                            <div class="d-flex justify-content-between align-items-center mb-4">
-                                <h5 class="fw-semibold mb-0">Booking Saya</h5>
-                                <button class="btn btn-sm btn-outline-primary" id="refreshBookingsBtn">
-                                    <i class="bi bi-arrow-clockwise"></i> Refresh
-                                </button>
+                        <div class="card mt-4" style="border-radius:16px;padding:24px;background:var(--bg-card);border:1px solid var(--border-color);">
+                            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                                <div><h5 class="fw-semibold mb-0">Master Ruang Meeting</h5><div class="mini">Nama dan kapasitas ruang dikelola admin (tanpa hardcode).</div></div>
+                                <button class="btn btn-sm btn-primary" id="addRoomBtn"><i class="bi bi-plus-lg"></i> Tambah Ruang</button>
                             </div>
-                            <div id="bookingList">
-                            </div>
+                            <div id="roomAdminList" class="row g-3"><div class="col-12 text-muted">Memuat ruang...</div></div>
                         </div>
                     </div>
 
                     <div class="col-lg-4">
-                        <div class="card" style="border-radius: 16px; padding: 24px; background: var(--bg-card); border: 1px solid var(--border-color);">
-                            <h5 class="fw-semibold mb-4">Kalender</h5>
+                        <div class="card" style="border-radius:16px;padding:24px;background:var(--bg-card);border:1px solid var(--border-color);">
+                            <h5 class="fw-semibold mb-3">Kalender Ketersediaan</h5>
                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                <button class="btn btn-sm btn-outline-secondary" id="prevMonth">
-                                    <i class="bi bi-chevron-left"></i>
-                                </button>
-                                <span class="fw-semibold" id="currentMonth">Januari 2026</span>
-                                <button class="btn btn-sm btn-outline-secondary" id="nextMonth">
-                                    <i class="bi bi-chevron-right"></i>
-                                </button>
+                                <button class="btn btn-sm btn-outline-secondary" id="prevMonth"><i class="bi bi-chevron-left"></i></button>
+                                <span class="fw-semibold" id="currentMonth">-</span>
+                                <button class="btn btn-sm btn-outline-secondary" id="nextMonth"><i class="bi bi-chevron-right"></i></button>
                             </div>
                             <div class="calendar-grid mb-2">
-                                <small class="text-center text-muted fw-semibold">Min</small>
-                                <small class="text-center text-muted fw-semibold">Sen</small>
-                                <small class="text-center text-muted fw-semibold">Sel</small>
-                                <small class="text-center text-muted fw-semibold">Rab</small>
-                                <small class="text-center text-muted fw-semibold">Kam</small>
-                                <small class="text-center text-muted fw-semibold">Jum</small>
-                                <small class="text-center text-muted fw-semibold">Sab</small>
+                                <small class="text-center text-muted fw-semibold">Min</small><small class="text-center text-muted fw-semibold">Sen</small><small class="text-center text-muted fw-semibold">Sel</small><small class="text-center text-muted fw-semibold">Rab</small><small class="text-center text-muted fw-semibold">Kam</small><small class="text-center text-muted fw-semibold">Jum</small><small class="text-center text-muted fw-semibold">Sab</small>
                             </div>
-                            <div class="calendar-grid" id="calendarDays">
-                            </div>
+                            <div class="calendar-grid" id="calendarDays"></div>
+                            <hr>
+                            <div class="mini mb-2">Jadwal tanggal terpilih: <span id="selectedDateLabel" class="fw-semibold"></span></div>
+                            <div id="daySchedule" class="d-grid gap-2"><div class="mini text-muted">Pilih tanggal.</div></div>
                         </div>
 
-                        <div class="card mt-4" style="border-radius: 16px; padding: 24px; background: var(--bg-card); border: 1px solid var(--border-color);">
-                            <h5 class="fw-semibold mb-4">Slot Waktu</h5>
-                            <div id="timeSlots">
+                        <div class="card mt-4" style="border-radius:16px;padding:24px;background:var(--bg-card);border:1px solid var(--border-color);">
+                            <h5 class="fw-semibold mb-3">Pengaturan Booking</h5>
+                            <div class="row g-2">
+                                <div class="col-6"><label class="form-label">Jam Mulai</label><input id="setStart" type="time" class="form-control" value="08:00"></div>
+                                <div class="col-6"><label class="form-label">Jam Selesai</label><input id="setEnd" type="time" class="form-control" value="18:00"></div>
+                                <div class="col-6"><label class="form-label">Expired Pending (menit)</label><input id="setExpire" type="number" min="5" class="form-control" value="30"></div>
+                                <div class="col-6"><label class="form-label">Max Hari ke Depan</label><input id="setAdvance" type="number" min="1" class="form-control" value="30"></div>
+                                <div class="col-12"><label class="form-label">Kebijakan Pembatalan</label><textarea id="setPolicy" class="form-control" rows="2"></textarea></div>
+                                <div class="col-12"><button class="btn btn-primary w-100" id="saveSettingsBtn"><i class="bi bi-save"></i> Simpan Pengaturan</button></div>
                             </div>
                         </div>
                     </div>
-                </section>
-            </div>
-        </main>
+                </section></main>
     </div>
 
-    <div class="modal fade" id="bookingModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Buat Booking Ruang Meeting</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <form id="bookingForm">
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label">Ruang Meeting</label>
-                            <select class="form-select" id="formRoom" required>
-                            </select>
-                        </div>
-                        <div class="row g-3 mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Tanggal</label>
-                                <input type="date" class="form-control" id="formDate" required>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Jumlah Peserta</label>
-                                <input type="number" class="form-control" id="formParticipants" min="1" required>
-                            </div>
-                        </div>
-                        <div class="row g-3 mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Waktu Mulai</label>
-                                <input type="time" class="form-control" id="formStartTime" required>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Waktu Selesai</label>
-                                <input type="time" class="form-control" id="formEndTime" required>
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Tujuan / Keperluan</label>
-                            <textarea class="form-control" id="formPurpose" rows="3" required></textarea>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-check-lg"></i> Konfirmasi Booking
-                        </button>
-                    </div>
-                </form>
-            </div>
+    
+    <div class="modal fade" id="roomModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title" id="roomModalTitle">Tambah Ruang Meeting</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body"><input type="hidden" id="roomId">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">Nama Ruang *</label><input id="roomName" class="form-control" placeholder="Contoh: Ruang Rapat Mawar"></div>
+          <div class="col-md-6"><label class="form-label">Kode Ruang</label><input id="roomCode" class="form-control" placeholder="Otomatis jika kosong"></div>
+          <div class="col-md-4"><label class="form-label">Gedung</label><input id="roomBuilding" class="form-control"></div>
+          <div class="col-md-4"><label class="form-label">Lantai</label><input id="roomFloor" class="form-control"></div>
+          <div class="col-md-4"><label class="form-label">Lokasi</label><input id="roomLocation" class="form-control" placeholder="Contoh: Lantai 2, Sayap A"></div>
+          <div class="col-md-4"><label class="form-label">Kapasitas Maksimum *</label><input id="roomCapacity" type="number" min="1" class="form-control"></div>
+          <div class="col-md-8"><label class="form-label">URL Gambar (opsional)</label><input id="roomImage" class="form-control" placeholder="https://..."></div>
+          <div class="col-12"><label class="form-label">Deskripsi</label><textarea id="roomDesc" class="form-control" rows="2"></textarea></div>
+          <div class="col-12"><label class="form-label">Fasilitas</label><div id="roomFacilitiesWrap" class="d-flex flex-wrap"></div><div class="mini">Centang fasilitas yang tersedia di ruang ini.</div></div>
+          <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="roomActive" checked><label class="form-check-label" for="roomActive">Ruang aktif (dapat dibooking)</label></div></div>
         </div>
-    </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button class="btn btn-primary" id="saveRoomBtn">Simpan Ruang</button></div>
+    </div></div></div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <div class="modal fade" id="bookingDetailModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Detail Booking</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body" id="bookingDetailBody"></div>
+      <div class="modal-footer" id="bookingDetailFooter"></div>
+    </div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="config/config.js"></script>
     <script src="assets/js/core/app.js"></script>

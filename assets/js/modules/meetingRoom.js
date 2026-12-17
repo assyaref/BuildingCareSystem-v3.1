@@ -65,21 +65,25 @@
 
     async function loadRooms() {
         try {
-            const response = await BCS.API.call('getMeetingRooms');
-            if (response.success && response.data) {
-                rooms = response.data.rooms || [];
-                renderRoomList();
-                populateRoomSelect();
+            if (typeof BCS !== 'undefined' && BCS.API && typeof BCS.API.call === 'function') {
+                const response = await BCS.API.call('getMeetingRooms');
+                if (response.success && response.data) {
+                    rooms = response.data.rooms || [];
+                    renderRoomList();
+                    populateRoomSelect();
+                    return;
+                }
             }
         } catch (e) {
-            rooms = [
-                { id: 'MR-001', name: 'Ruang Meeting 1', capacity: 10 },
-                { id: 'MR-002', name: 'Ruang Meeting 2', capacity: 8 },
-                { id: 'MR-003', name: 'Ruang Meeting 3', capacity: 4 }
-            ];
-            renderRoomList();
-            populateRoomSelect();
+            console.warn('⚠️ Gagal load rooms dari API, pakai default:', e);
         }
+        rooms = [
+            { id: 'MR-001', name: 'Ruang Meeting 1', capacity: 10 },
+            { id: 'MR-002', name: 'Ruang Meeting 2', capacity: 8 },
+            { id: 'MR-003', name: 'Ruang Meeting 3', capacity: 4 }
+        ];
+        renderRoomList();
+        populateRoomSelect();
     }
 
     function renderRoomList() {
@@ -113,15 +117,19 @@
 
     async function loadBookings() {
         try {
-            const response = await BCS.API.call('getMeetingBookings');
-            if (response.success && response.data) {
-                bookings = response.data.bookings || [];
-                renderBookingList();
+            if (typeof BCS !== 'undefined' && BCS.API && typeof BCS.API.call === 'function') {
+                const response = await BCS.API.call('getMeetingBookings');
+                if (response.success && response.data) {
+                    bookings = response.data.bookings || [];
+                    renderBookingList();
+                    return;
+                }
             }
         } catch (e) {
-            bookings = [];
-            renderBookingList();
+            console.warn('⚠️ Gagal load bookings dari API:', e);
         }
+        bookings = [];
+        renderBookingList();
     }
 
     function renderBookingList() {
@@ -227,20 +235,30 @@
         };
 
         try {
-            const response = await BCS.API.call('createMeetingBooking', formData);
-            if (response.success) {
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({ icon: 'success', title: 'Berhasil!', text: 'Booking ruang meeting berhasil dibuat!', timer: 2000 });
-                }
-                const modal = bootstrap.Modal.getInstance(DOM.bookingModal);
-                modal.hide();
-                loadBookings();
-            } else {
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({ icon: 'error', title: 'Gagal!', text: response.message || 'Gagal membuat booking', timer: 2000 });
+            if (typeof BCS !== 'undefined' && BCS.API && typeof BCS.API.call === 'function') {
+                const response = await BCS.API.call('createMeetingBooking', formData);
+                if (response.success) {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({ icon: 'success', title: 'Berhasil!', text: 'Booking ruang meeting berhasil dibuat!', timer: 2000 });
+                    }
+                    const modal = bootstrap.Modal.getInstance(DOM.bookingModal);
+                    modal.hide();
+                    loadBookings();
+                    return;
+                } else {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({ icon: 'error', title: 'Gagal!', text: response.message || 'Gagal membuat booking', timer: 2000 });
+                    }
+                    return;
                 }
             }
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'info', title: 'Demo Mode', text: 'Fitur booking dalam mode demo. Data tidak akan disimpan ke server.', timer: 3000 });
+            }
+            const modal = bootstrap.Modal.getInstance(DOM.bookingModal);
+            modal.hide();
         } catch (err) {
+            console.warn('⚠️ Error submit booking:', err);
             if (typeof Swal !== 'undefined') {
                 Swal.fire({ icon: 'error', title: 'Error!', text: err.message, timer: 2000 });
             }

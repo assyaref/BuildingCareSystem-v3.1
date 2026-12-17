@@ -74,19 +74,19 @@
     // =============================================
     function setDefaults() {
         const defaults = {
-            totalReport: '23',
-            acTotal: '13',
-            listrikTotal: '1',
-            gedungTotal: '9',
-            totalOpen: '1',
+            totalReport: '0',
+            acTotal: '0',
+            listrikTotal: '0',
+            gedungTotal: '0',
+            totalOpen: '0',
             totalProgress: '0',
-            totalDone: '22',
+            totalDone: '0',
             fastCount: '0',
             normalCount: '0',
             lateCount: '0',
             todayReport: '0',
             pendingApproval: '0',
-            onlineUser: '2',
+            onlineUser: '0',
             totalTrend: '0',
             acTrend: '0',
             listrikTrend: '0',
@@ -96,12 +96,12 @@
             if (DOM[key]) DOM[key].textContent = defaults[key];
         });
 
-        // Set default SLA percentages sesuai spesifikasi
-        if (DOM.fastPercent) DOM.fastPercent.textContent = '4%';
+        // Set default SLA percentages
+        if (DOM.fastPercent) DOM.fastPercent.textContent = '0%';
         if (DOM.normalPercent) DOM.normalPercent.textContent = '0%';
-        if (DOM.latePercent) DOM.latePercent.textContent = '96%';
+        if (DOM.latePercent) DOM.latePercent.textContent = '0%';
 
-        // Set trend sesuai spesifikasi
+        // Set trend
         if (DOM.totalTrend) DOM.totalTrend.textContent = '0';
         if (DOM.acTrend) DOM.acTrend.textContent = '0';
         if (DOM.listrikTrend) DOM.listrikTrend.textContent = '0';
@@ -523,7 +523,7 @@
         if (!ctx) return;
 
         const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-        const costData = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3450000];
+        const costData = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
         if (window.costChartInstance) {
             window.costChartInstance.destroy();
@@ -590,25 +590,17 @@
     async function loadDashboard() {
         try {
             if (typeof BCS === 'undefined' || !BCS.Api || typeof BCS.Api.post !== 'function') {
-                console.warn('⚠️ BCS.Api tidak tersedia, menggunakan data default');
+                console.warn('⚠️ BCS.Api tidak tersedia');
                 setDefaults();
-                renderCategoryChart({ ac: 13, listrik: 1, gedung: 9 });
-                renderReportChart({ open: 1, progress: 0, done: 22 });
-                renderMonthlyChart([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23]);
+                renderCategoryChart({ ac: 0, listrik: 0, gedung: 0 });
+                renderReportChart({ open: 0, progress: 0, done: 0 });
+                renderMonthlyChart([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
                 renderCostChart();
-                renderActivity([
-                    { kategori: 'KONDISI GEDUNG', lokasi: 'Budang', waktu: '08 Des, 11:15', status: 'OPEN' },
-                    { kategori: 'KONDISI GEDUNG', lokasi: 'Toilet Lt 1', waktu: '04 Des, 10:15', status: 'DONE' },
-                    { kategori: 'KONDISI GEDUNG', lokasi: 'Pantry', waktu: '16 Nov, 09:09', status: 'DONE' },
-                    { kategori: 'AC', lokasi: 'Ruang Mes Karyawan', waktu: '12 Nov, 14:30', status: 'DONE' }
-                ]);
-                renderOnlineUsers([
-                    { nama: 'Syarif Hidayatullah', role: 'SUPER ADMIN', nik: '03233', lastActive: '17/12/2026, 16.32.53', device: 'Desktop', ip: '103.131.245.34' },
-                    { nama: 'Insan Radiant Group Duri', role: 'USER', nik: '010101', lastActive: '17/12/2026, 16.31.50', device: 'Desktop', ip: '103.131.245.34' }
-                ]);
-                updateStatusPercentages({ open: 1, progress: 0, done: 22 });
-                updateSLAPercentages({ fast: 1, normal: 0, late: 22 });
-                if (DOM.lastUpdate) DOM.lastUpdate.textContent = '17/12/2026, 16.34.21';
+                renderActivity([]);
+                renderOnlineUsers([]);
+                updateStatusPercentages({ open: 0, progress: 0, done: 0 });
+                updateSLAPercentages({ fast: 0, normal: 0, late: 0 });
+                if (DOM.lastUpdate) DOM.lastUpdate.textContent = '-';
                 return;
             }
 
@@ -618,42 +610,34 @@
             if (!response || !response.success) {
                 console.error('Gagal load dashboard:', response?.message);
                 setDefaults();
-                renderCategoryChart({ ac: 13, listrik: 1, gedung: 9 });
-                renderReportChart({ open: 1, progress: 0, done: 22 });
-                renderMonthlyChart([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23]);
+                renderCategoryChart({ ac: 0, listrik: 0, gedung: 0 });
+                renderReportChart({ open: 0, progress: 0, done: 0 });
+                renderMonthlyChart([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
                 renderCostChart();
-                renderActivity([
-                    { kategori: 'KONDISI GEDUNG', lokasi: 'Budang', waktu: '08 Des, 11:15', status: 'OPEN' },
-                    { kategori: 'KONDISI GEDUNG', lokasi: 'Toilet Lt 1', waktu: '04 Des, 10:15', status: 'DONE' },
-                    { kategori: 'KONDISI GEDUNG', lokasi: 'Pantry', waktu: '16 Nov, 09:09', status: 'DONE' },
-                    { kategori: 'AC', lokasi: 'Ruang Mes Karyawan', waktu: '12 Nov, 14:30', status: 'DONE' }
-                ]);
-                renderOnlineUsers([
-                    { nama: 'Syarif Hidayatullah', role: 'SUPER ADMIN', nik: '03233', lastActive: '17/12/2026, 16.32.53', device: 'Desktop', ip: '103.131.245.34' },
-                    { nama: 'Insan Radiant Group Duri', role: 'USER', nik: '010101', lastActive: '17/12/2026, 16.31.50', device: 'Desktop', ip: '103.131.245.34' }
-                ]);
-                updateStatusPercentages({ open: 1, progress: 0, done: 22 });
-                updateSLAPercentages({ fast: 1, normal: 0, late: 22 });
-                if (DOM.lastUpdate) DOM.lastUpdate.textContent = '17/12/2026, 16.34.21';
+                renderActivity([]);
+                renderOnlineUsers([]);
+                updateStatusPercentages({ open: 0, progress: 0, done: 0 });
+                updateSLAPercentages({ fast: 0, normal: 0, late: 0 });
+                if (DOM.lastUpdate) DOM.lastUpdate.textContent = '-';
                 return;
             }
 
             const data = response.data || {};
 
-            if (DOM.totalReport) DOM.totalReport.textContent = data.total || 23;
-            if (DOM.acTotal) DOM.acTotal.textContent = data.ac || 13;
-            if (DOM.listrikTotal) DOM.listrikTotal.textContent = data.listrik || 1;
-            if (DOM.gedungTotal) DOM.gedungTotal.textContent = data.bangunan || data.gedung || 9;
-            if (DOM.totalOpen) DOM.totalOpen.textContent = data.open || 1;
+            if (DOM.totalReport) DOM.totalReport.textContent = data.total || 0;
+            if (DOM.acTotal) DOM.acTotal.textContent = data.ac || 0;
+            if (DOM.listrikTotal) DOM.listrikTotal.textContent = data.listrik || 0;
+            if (DOM.gedungTotal) DOM.gedungTotal.textContent = data.bangunan || data.gedung || 0;
+            if (DOM.totalOpen) DOM.totalOpen.textContent = data.open || 0;
             if (DOM.totalProgress) DOM.totalProgress.textContent = data.progress || 0;
-            if (DOM.totalDone) DOM.totalDone.textContent = data.done || 22;
-            if (DOM.fastCount) DOM.fastCount.textContent = data.fast || 1;
+            if (DOM.totalDone) DOM.totalDone.textContent = data.done || 0;
+            if (DOM.fastCount) DOM.fastCount.textContent = data.fast || 0;
             if (DOM.normalCount) DOM.normalCount.textContent = data.normal || 0;
-            if (DOM.lateCount) DOM.lateCount.textContent = data.late || 22;
+            if (DOM.lateCount) DOM.lateCount.textContent = data.late || 0;
             if (DOM.todayReport) DOM.todayReport.textContent = data.todayReport || 0;
             if (DOM.pendingApproval) DOM.pendingApproval.textContent = data.pendingApproval || 0;
-            if (DOM.onlineUser) DOM.onlineUser.textContent = data.onlineUser || 2;
-            if (DOM.lastUpdate) DOM.lastUpdate.textContent = data.lastUpdate || '17/12/2026, 16.34.21';
+            if (DOM.onlineUser) DOM.onlineUser.textContent = data.onlineUser || 0;
+            if (DOM.lastUpdate) DOM.lastUpdate.textContent = data.lastUpdate || '-';
 
             const trends = { total: 0, ac: 0, listrik: 0, gedung: 0 };
             updateTrendUI(trends);
@@ -662,31 +646,23 @@
             updateSLAPercentages(data);
             renderCategoryChart(data);
             renderReportChart(data);
-            renderMonthlyChart(data.monthly || [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23]);
+            renderMonthlyChart(data.monthly || [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
             renderCostChart();
             renderActivity(data.activity || []);
             renderOnlineUsers(data.onlineUsers || []);
 
         } catch (error) {
-            console.warn('Dashboard error, pakai data default:', error);
+            console.warn('Dashboard error:', error);
             setDefaults();
-            renderCategoryChart({ ac: 13, listrik: 1, gedung: 9 });
-            renderReportChart({ open: 1, progress: 0, done: 22 });
-            renderMonthlyChart([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23]);
+            renderCategoryChart({ ac: 0, listrik: 0, gedung: 0 });
+            renderReportChart({ open: 0, progress: 0, done: 0 });
+            renderMonthlyChart([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
             renderCostChart();
-            renderActivity([
-                { kategori: 'KONDISI GEDUNG', lokasi: 'Budang', waktu: '08 Des, 11:15', status: 'OPEN' },
-                { kategori: 'KONDISI GEDUNG', lokasi: 'Toilet Lt 1', waktu: '04 Des, 10:15', status: 'DONE' },
-                { kategori: 'KONDISI GEDUNG', lokasi: 'Pantry', waktu: '16 Nov, 09:09', status: 'DONE' },
-                { kategori: 'AC', lokasi: 'Ruang Mes Karyawan', waktu: '12 Nov, 14:30', status: 'DONE' }
-            ]);
-            renderOnlineUsers([
-                { nama: 'Syarif Hidayatullah', role: 'SUPER ADMIN', nik: '03233', lastActive: '17/12/2026, 16.32.53', device: 'Desktop', ip: '103.131.245.34' },
-                { nama: 'Insan Radiant Group Duri', role: 'USER', nik: '010101', lastActive: '17/12/2026, 16.31.50', device: 'Desktop', ip: '103.131.245.34' }
-            ]);
-            updateStatusPercentages({ open: 1, progress: 0, done: 22 });
-            updateSLAPercentages({ fast: 1, normal: 0, late: 22 });
-            if (DOM.lastUpdate) DOM.lastUpdate.textContent = '17/12/2026, 16.34.21';
+            renderActivity([]);
+            renderOnlineUsers([]);
+            updateStatusPercentages({ open: 0, progress: 0, done: 0 });
+            updateSLAPercentages({ fast: 0, normal: 0, late: 0 });
+            if (DOM.lastUpdate) DOM.lastUpdate.textContent = '-';
         }
     }
 

@@ -1377,19 +1377,6 @@ main.content,
             }
 
             // =============================================
-            // DUMMY DATA (Fallback)
-            // =============================================
-            function getDummyUsers() {
-                return [
-                    { nik: '0000', nama: 'Super Admin', email: 'admin@bcs.com', role: 'ADMINISTRATOR', status: 'ACTIVE' },
-                    { nik: '03233', nama: 'Syarif Hidayatullah', email: 'syarif@artech.com', role: 'ADMINISTRATOR', status: 'ACTIVE' },
-                    { nik: '03225', nama: 'Budi', email: 'teknisi@radiant.com', role: 'TECHNICIAN', status: 'ACTIVE' },
-                    { nik: '03226', nama: 'Tukang Lapor', email: 'user@radiant.com', role: 'USER', status: 'ACTIVE' },
-                    { nik: '1126', nama: 'Bowo Indratno', email: 'bowo@bcs.radiantduri.com', role: 'USER', status: 'ACTIVE' }
-                ];
-            }
-
-            // =============================================
             // LOAD STATS
             // =============================================
             async function loadStats() {
@@ -1404,18 +1391,18 @@ main.content,
                         document.getElementById('lastUpdate').textContent = d.lastUpdate || d.timestamp || new Date().toLocaleString();
                     } else {
                         var resUsers = await BCS.Api.post('getUsers', {});
-                        var userCount = (resUsers && resUsers.success && resUsers.data) ? (Array.isArray(resUsers.data) ? resUsers.data.length : (resUsers.data.users || []).length) : getDummyUsers().length;
+                        var userCount = (resUsers && resUsers.success && resUsers.data) ? (Array.isArray(resUsers.data) ? resUsers.data.length : (resUsers.data.users || []).length) : 0;
 
                         document.getElementById('totalUsers').textContent = userCount;
-                        document.getElementById('totalReports').textContent = 42;
-                        document.getElementById('activeSessions').textContent = document.getElementById('onlineToday').textContent || 1;
+                        document.getElementById('totalReports').textContent = 0;
+                        document.getElementById('activeSessions').textContent = document.getElementById('onlineToday').textContent || 0;
                         document.getElementById('lastUpdate').textContent = new Date().toLocaleString('id-ID');
                     }
                 } catch (e) {
                     console.warn('Load stats error:', e);
-                    document.getElementById('totalUsers').textContent = getDummyUsers().length;
-                    document.getElementById('totalReports').textContent = 42;
-                    document.getElementById('activeSessions').textContent = 3;
+                    document.getElementById('totalUsers').textContent = 0;
+                    document.getElementById('totalReports').textContent = 0;
+                    document.getElementById('activeSessions').textContent = 0;
                     document.getElementById('lastUpdate').textContent = new Date().toLocaleString('id-ID');
                 }
             }
@@ -1788,18 +1775,13 @@ main.content,
 
                     users = users.map(normalizeUser);
 
-                    if (users.length === 0) {
-                        users = getDummyUsers();
-                    }
-
                     // Simpan ke cache
                     cachedUsers = users;
                     filterUsers(userSearchQuery);
                     renderOnlineUsers(cachedOnlineSessions);
                 } catch (e) {
-                    console.error('Load users error, running fallback:', e);
-                    var dummy = getDummyUsers();
-                    cachedUsers = dummy;
+                    console.error('Load users error:', e);
+                    cachedUsers = [];
                     filterUsers(userSearchQuery);
                 }
             }
@@ -1908,23 +1890,12 @@ main.content,
                                 else cachedUsers[idx] = fetchedUser;
                                 populateUserModal(fetchedUser);
                             } else {
-                                // Fallback ke dummy
-                                var dummy = getDummyUsers().find(function(u) { return u.email === email || u.nik === nik; });
-                                if (dummy) {
-                                    populateUserModal(dummy);
-                                } else {
-                                    Swal.fire('Error', 'Data user tidak ditemukan', 'error');
-                                }
+                                Swal.fire('Error', 'Data user tidak ditemukan', 'error');
                             }
                         })
                         .catch(function(e) {
-                            console.warn('API getUser gagal, pakai cache/dummy', e);
-                            var dummy = getDummyUsers().find(function(u) { return u.email === email || u.nik === nik; });
-                            if (dummy) {
-                                populateUserModal(dummy);
-                            } else {
-                                Swal.fire('Error', 'Gagal memuat data user', 'error');
-                            }
+                            console.warn('API getUser gagal', e);
+                            Swal.fire('Error', 'Gagal memuat data user', 'error');
                         })
                         .finally(function() {
                             if (saveBtn) saveBtn.disabled = false;
@@ -2007,13 +1978,7 @@ main.content,
                     });
 
                     if (activities.length === 0) {
-                        var now = new Date();
-                        activities = [
-                            { user: 'Syarif Hidayatullah', action: 'LOGIN', module: 'Auth', description: 'Login berhasil', timestamp: now.toISOString() },
-                            { user: 'Syarif Hidayatullah', action: 'CREATE_USER', module: 'Admin', description: 'Menambahkan user diva.amanda@radiant-utama.com', timestamp: new Date(now - 300000).toISOString() },
-                            { user: 'Bowo Indratno', action: 'UPDATE_REPORT', module: 'Report', description: 'Update laporan BCS-20260701-163852', timestamp: new Date(now - 600000).toISOString() },
-                            { user: 'Tukang Lapor', action: 'LOGIN', module: 'Auth', description: 'Login berhasil', timestamp: new Date(now - 1200000).toISOString() }
-                        ];
+                        activities = [];
                     }
 
                     renderActivityTable(activities);

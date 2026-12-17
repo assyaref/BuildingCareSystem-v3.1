@@ -528,8 +528,21 @@ main.content,
         // ============================================================
         // DATA APPROVAL AKTUAL
         // ============================================================
-        // Data dimuat dari approval-actual.js di bawah.
         let mockApprovals = [];
+
+        async function loadApprovals() {
+            try {
+                const response = await BCS.Api.getPendingApproval();
+                if (response && response.success && response.data) {
+                    mockApprovals = response.data.reports || [];
+                } else {
+                    mockApprovals = [];
+                }
+            } catch (e) {
+                console.error('Load approvals error:', e);
+                mockApprovals = [];
+            }
+        }
 
         function getCategoryStyle(kategori) {
             const kat = kategori.toLowerCase();
@@ -720,7 +733,7 @@ main.content,
         // ============================================================
         // INIT
         // ============================================================
-        function init() {
+        async function init() {
             if (!checkAccess()) return;
 
             initDarkMode();
@@ -733,6 +746,7 @@ main.content,
                 priorityFilter.addEventListener('change', renderApprovals);
             }
 
+            await loadApprovals();
             renderApprovals();
             console.log('✅ Approval page initialized with access control: ADMINISTRATOR, SUPER ADMIN, LEAD BRANCH SUPPORT');
         }
@@ -745,6 +759,5 @@ main.content,
 
     })();
 </script>
-    <script src="assets/js/pages/approval-actual.js"></script>
 </body>
 </html>

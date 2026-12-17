@@ -72,26 +72,18 @@
                 allUsers = response.data;
                 filterUsers();
                 renderUserTable();
+            } else {
+                throw new Error(response.message || 'Gagal memuat data pengguna');
             }
         } catch (e) {
             console.warn('Load users error:', e);
-            renderMockUsers();
+            allUsers = [];
+            filterUsers();
+            renderUserTable();
         } finally {
             setLoading(false);
             updateLastUpdate();
         }
-    }
-
-    function renderMockUsers() {
-        allUsers = [
-            { id: '1', nik: '1000001', nama: 'Administrator', email: 'admin@radiantgroup.com', role: 'super_admin', status: 'active', lastLogin: new Date().toISOString() },
-            { id: '2', nik: '1000002', nama: 'John Technician', email: 'john@radiantgroup.com', role: 'technician', status: 'active', lastLogin: new Date(Date.now() - 3600000).toISOString() },
-            { id: '3', nik: '1000003', nama: 'Jane Staff', email: 'jane@radiantgroup.com', role: 'user', status: 'active', lastLogin: new Date(Date.now() - 7200000).toISOString() },
-            { id: '4', nik: '1000004', nama: 'Bob Lead', email: 'bob@radiantgroup.com', role: 'lead_branch', status: 'active', lastLogin: new Date(Date.now() - 1800000).toISOString() },
-            { id: '5', nik: '1000005', nama: 'Charlie Admin', email: 'charlie@radiantgroup.com', role: 'administrator', status: 'inactive', lastLogin: new Date(Date.now() - 86400000).toISOString() }
-        ];
-        filterUsers();
-        renderUserTable();
     }
 
     function filterUsers() {
@@ -176,11 +168,10 @@
         if (!DOM.onlineUserList) return;
         try {
             const response = await BCS.API.call('getOnlineUsers');
-            const onlineList = response.success && response.data ? response.data : allUsers.slice(0, 4);
+            const onlineList = response.success && response.data ? response.data : [];
             renderOnlineUsers(onlineList);
         } catch (e) {
-            const onlineList = allUsers.filter(u => u.status === 'active').slice(0, 4);
-            renderOnlineUsers(onlineList);
+            renderOnlineUsers([]);
         }
     }
 

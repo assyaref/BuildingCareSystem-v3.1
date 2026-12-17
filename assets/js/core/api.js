@@ -267,6 +267,22 @@ const Api = (() => {
         return request('POST', 'refreshElectricityCache', {});
     }
 
+    // =============================================
+    // APPROVAL API
+    // =============================================
+
+    async function getPendingApproval() {
+        return request('POST', 'getPendingApproval', {});
+    }
+
+    async function approveReport(data) {
+        return request('POST', 'approveReport', data);
+    }
+
+    async function rejectReport(data) {
+        return request('POST', 'rejectReport', data);
+    }
+
     // --- CRUD ---
     async function createElectricityRecord(data) {
         return request('POST', 'createElectricityRecord', data);
@@ -747,6 +763,10 @@ const Api = (() => {
         getElectricityTopConsumer,
         getElectricityTrend,
         refreshElectricityCache,
+        // APPROVAL
+        getPendingApproval,
+        approveReport,
+        rejectReport,
         // CRUD
         createElectricityRecord,
         updateElectricityRecord,

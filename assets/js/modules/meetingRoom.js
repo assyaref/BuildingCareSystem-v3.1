@@ -65,30 +65,44 @@
 
     async function loadRooms() {
         try {
-            if (typeof BCS !== 'undefined' && BCS.API && typeof BCS.API.call === 'function') {
-                const response = await BCS.API.call('getMeetingRooms');
-                if (response.success && response.data) {
-                    rooms = response.data.rooms || [];
-                    renderRoomList();
-                    populateRoomSelect();
-                    return;
-                }
+            const response = await BCS.API.call('getMeetingRooms');
+            if (response.success && response.data) {
+                rooms = response.data.rooms || [];
+                renderRoomList();
+                populateRoomSelect();
+            } else {
+                throw new Error(response.message || 'Gagal memuat data ruang meeting');
             }
         } catch (e) {
-            console.warn('⚠️ Gagal load rooms dari API, pakai default:', e);
+            console.error('❌ Error load rooms:', e);
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'error', title: 'Error!', text: 'Gagal memuat daftar ruang meeting: ' + e.message, timer: 3000 });
+            }
         }
-        rooms = [
-            { id: 'MR-001', name: 'Ruang Meeting 1', capacity: 10 },
-            { id: 'MR-002', name: 'Ruang Meeting 2', capacity: 8 },
-            { id: 'MR-003', name: 'Ruang Meeting 3', capacity: 4 }
-        ];
-        renderRoomList();
-        populateRoomSelect();
+    }
+
+    function getRoomAvailability(roomId, dateStr) {
+        const todayBookings = bookings.filter(b => 
+            b.room === roomId && 
+            b.date === dateStr && 
+            b.status === 'CONFIRMED'
+        );
+        return todayBookings.length === 0;
     }
 
     function renderRoomList() {
         if (!DOM.roomList) return;
-        DOM.roomList.innerHTML = rooms.map(room => `
+        const selectedDateStr = selectedDate.toISOString().split('T')[0];
+        
+        DOM.roomList.innerHTML = rooms.map(room => {
+            const isAvailable = getRoomAvailability(room.id, selectedDateStr);
+            const todayBookings = bookings.filter(b => 
+                b.room === room.id && 
+                b.date === selectedDateStr && 
+                b.status === 'CONFIRMED'
+            );
+            
+            return `
             <div class="col-md-4">
                 <div class="room-card" data-room-id="${room.id}">
                     <div class="d-flex align-items-center gap-3 mb-3">
@@ -101,11 +115,12 @@
                         </div>
                     </div>
                     <div class="d-flex align-items-center gap-2">
-                        <span class="badge bg-success">Tersedia</span>
+                        <span class="badge ${isAvailable ? 'bg-success' : 'bg-warning'}">${isAvailable ? 'Tersedia' : `${todayBookings.length} Booking`}</span>
                     </div>
                 </div>
             </div>
-        `).join('');
+            `;
+        }).join('');
     }
 
     function populateRoomSelect() {
@@ -117,19 +132,19 @@
 
     async function loadBookings() {
         try {
-            if (typeof BCS !== 'undefined' && BCS.API && typeof BCS.API.call === 'function') {
-                const response = await BCS.API.call('getMeetingBookings');
-                if (response.success && response.data) {
-                    bookings = response.data.bookings || [];
-                    renderBookingList();
-                    return;
-                }
+            const response = await BCS.API.call('getMeetingBookings');
+            if (response.success && response.data) {
+                bookings = response.data.bookings || [];
+                renderBookingList();
+            } else {
+                throw new Error(response.message || 'Gagal memuat data booking');
             }
         } catch (e) {
-            console.warn('⚠️ Gagal load bookings dari API:', e);
+            console.error('❌ Error load bookings:', e);
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'error', title: 'Error!', text: 'Gagal memuat daftar booking: ' + e.message, timer: 3000 });
+            }
         }
-        bookings = [];
-        renderBookingList();
     }
 
     function renderBookingList() {
@@ -143,7 +158,14 @@
             `;
             return;
         }
-        DOM.bookingList.innerHTML = bookings.slice(0, 10).map(booking => `
+        const session = BCS.Storage.getSession();
+        const userEmail = session?.user?.email || '';
+        
+        DOM.bookingList.innerHTML = bookings.slice(0, 10).map(booking => {
+            const isOwner = booking.organizer === userEmail || booking.created_by === userEmail;
+            const canCancel = booking.status === 'CONFIRMED' && isOwner;
+            
+            return `
             <div class="booking-card booking-${booking.status.toLowerCase()}">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
@@ -157,11 +179,40 @@
                                 <i class="bi bi-clock"></i> ${booking.start_time} - ${booking.end_time}
                             </span>
                         </div>
+                        <small class="text-muted mt-1 d-block">Oleh: ${escapeHtml(booking.organizer || booking.created_by || '-')}</small>
                     </div>
-                    <span class="badge status-${booking.status.toLowerCase()}">${booking.status}</span>
+                    <div class="text-end">
+                        <span class="badge status-${booking.status.toLowerCase()} mb-2 d-inline-block">${booking.status}</span>
+                        ${canCancel ? `
+                            <button class="btn btn-sm btn-outline-danger cancel-booking-btn" data-booking-id="${booking.id}">
+                                <i class="bi bi-x-circle"></i> Batal
+                            </button>
+                        ` : ''}
+                    </div>
                 </div>
             </div>
-        `).join('');
+            `;
+        }).join('');
+
+        document.querySelectorAll('.cancel-booking-btn').forEach(btn => {
+            btn.addEventListener('click', async function() {
+                const bookingId = this.dataset.bookingId;
+                if (typeof Swal !== 'undefined') {
+                    const result = await Swal.fire({
+                        title: 'Batalkan Booking?',
+                        text: 'Booking ruang meeting akan dibatalkan.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Ya, Batalkan',
+                        cancelButtonText: 'Tidak',
+                        confirmButtonColor: '#dc3545'
+                    });
+                    if (result.isConfirmed) {
+                        cancelBooking(bookingId);
+                    }
+                }
+            });
+        });
     }
 
     function renderCalendar() {
@@ -193,6 +244,7 @@
             el.addEventListener('click', function() {
                 selectedDate = new Date(this.dataset.date);
                 renderCalendar();
+                renderRoomList();
                 renderTimeSlots();
             });
         });
@@ -200,17 +252,61 @@
         renderTimeSlots();
     }
 
+    function getBookedSlotsForDate(dateStr) {
+        return bookings.filter(b => b.date === dateStr && b.status === 'CONFIRMED');
+    }
+
     function renderTimeSlots() {
         if (!DOM.timeSlots) return;
+        const selectedDateStr = selectedDate.toISOString().split('T')[0];
+        const bookedSlots = getBookedSlotsForDate(selectedDateStr);
+        
         const slots = [];
         for (let hour = 8; hour <= 18; hour++) {
             slots.push(`${hour.toString().padStart(2, '0')}:00`);
         }
-        DOM.timeSlots.innerHTML = slots.map(time => `
-            <div class="time-slot" data-time="${time}">
-                <i class="bi bi-clock-history me-2"></i> ${time}
-            </div>
-        `).join('');
+        
+        DOM.timeSlots.innerHTML = slots.map(time => {
+            const isBooked = bookedSlots.some(b => {
+                const startMin = parseInt(b.start_time.split(':')[0]) * 60;
+                const endMin = parseInt(b.end_time.split(':')[0]) * 60;
+                const slotMin = parseInt(time.split(':')[0]) * 60;
+                return slotMin >= startMin && slotMin < endMin;
+            });
+            
+            const bookingInfo = bookedSlots.find(b => {
+                const startMin = parseInt(b.start_time.split(':')[0]) * 60;
+                const endMin = parseInt(b.end_time.split(':')[0]) * 60;
+                const slotMin = parseInt(time.split(':')[0]) * 60;
+                return slotMin >= startMin && slotMin < endMin;
+            });
+            
+            return `
+                <div class="time-slot ${isBooked ? 'booked' : ''}" data-time="${time}">
+                    <i class="bi bi-clock-history me-2"></i> ${time}
+                    ${isBooked && bookingInfo ? `<br><small class="text-danger">${escapeHtml(bookingInfo.room_name)}</small>` : ''}
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function cancelBooking(bookingId) {
+        try {
+            const response = await BCS.API.call('cancelMeetingBooking', { id: bookingId });
+            if (response.success) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'success', title: 'Berhasil!', text: 'Booking berhasil dibatalkan.', timer: 2000 });
+                }
+                loadBookings();
+            } else {
+                throw new Error(response.message || 'Gagal membatalkan booking');
+            }
+        } catch (err) {
+            console.error('❌ Error cancel booking:', err);
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'error', title: 'Gagal!', text: err.message, timer: 3000 });
+            }
+        }
     }
 
     function openBookingModal() {
@@ -235,32 +331,22 @@
         };
 
         try {
-            if (typeof BCS !== 'undefined' && BCS.API && typeof BCS.API.call === 'function') {
-                const response = await BCS.API.call('createMeetingBooking', formData);
-                if (response.success) {
-                    if (typeof Swal !== 'undefined') {
-                        Swal.fire({ icon: 'success', title: 'Berhasil!', text: 'Booking ruang meeting berhasil dibuat!', timer: 2000 });
-                    }
-                    const modal = bootstrap.Modal.getInstance(DOM.bookingModal);
-                    modal.hide();
-                    loadBookings();
-                    return;
-                } else {
-                    if (typeof Swal !== 'undefined') {
-                        Swal.fire({ icon: 'error', title: 'Gagal!', text: response.message || 'Gagal membuat booking', timer: 2000 });
-                    }
-                    return;
+            const response = await BCS.API.call('createMeetingBooking', formData);
+            if (response.success) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'success', title: 'Berhasil!', text: 'Booking ruang meeting berhasil dibuat! Notifikasi telah dikirim ke management.', timer: 2500 });
                 }
+                const modal = bootstrap.Modal.getInstance(DOM.bookingModal);
+                modal.hide();
+                DOM.bookingForm.reset();
+                loadBookings();
+            } else {
+                throw new Error(response.message || 'Gagal membuat booking');
             }
-            if (typeof Swal !== 'undefined') {
-                Swal.fire({ icon: 'info', title: 'Demo Mode', text: 'Fitur booking dalam mode demo. Data tidak akan disimpan ke server.', timer: 3000 });
-            }
-            const modal = bootstrap.Modal.getInstance(DOM.bookingModal);
-            modal.hide();
         } catch (err) {
-            console.warn('⚠️ Error submit booking:', err);
+            console.error('❌ Error submit booking:', err);
             if (typeof Swal !== 'undefined') {
-                Swal.fire({ icon: 'error', title: 'Error!', text: err.message, timer: 2000 });
+                Swal.fire({ icon: 'error', title: 'Gagal!', text: err.message, timer: 3000 });
             }
         }
     }

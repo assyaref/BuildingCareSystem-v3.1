@@ -1,0 +1,1 @@
+{"nodes":[{"id":"gap-src/Config.js","label":"gap-src/Config.js","sourceFile":"gap-src/Config.js","sourceLocation":"L1"},{"id":"gap-src/Config.js::testFolder","label":"function testFolder","sourceFile":"gap-src/Config.js","sourceLocation":"L141"}],"edges":[{"source":"gap-src/Config.js","target":"gap-src/Config.js::testFolder","relation":"contains","confidence":"EXTRACTED"}]}

@@ -1,0 +1,834 @@
+// =====================================================
+// Building Care System Enterprise v4.3
+// Code.gs - Main Router API
+// Work Order Cost Integration + Electricity CRUD
+// Radiant Group Duri
+// =====================================================
+
+function doOptions(e) {
+  return ContentService
+    .createTextOutput("")
+    .setMimeType(ContentService.MimeType.TEXT);
+}
+
+// =====================================================
+// GET ROUTER
+// =====================================================
+
+function doGet(e) {
+  try {
+    e = e || {};
+    e.parameter = e.parameter || {};
+
+    var action = String(e.parameter.action || "health");
+    var callback = String(e.parameter.callback || "");
+    var result;
+
+    switch (action) {
+
+      // =================================================
+      // SYSTEM
+      // =================================================
+
+      case "version":
+        result = version();
+        break;
+
+      case "health":
+        result = {
+          success: true,
+          data: {
+            app: CONFIG.APP.NAME,
+            version: CONFIG.APP.VERSION,
+            company: CONFIG.APP.COMPANY,
+            status: "ONLINE",
+            serverTime: now()
+          }
+        };
+        break;
+
+      // =================================================
+      // AUTH
+      // =================================================
+
+      case "login":
+        var loginData = {};
+
+        try {
+          loginData = JSON.parse(
+            e.parameter.data || "{}"
+          );
+        } catch (err) {
+          loginData.nik =
+            e.parameter.nik || "";
+
+          loginData.password =
+            e.parameter.password || "";
+        }
+
+        result = login(loginData);
+        break;
+
+      case "getActiveSessions":
+        result = getActiveSessions();
+        break;
+
+      case "heartbeat":
+        result = heartbeat(e.parameter);
+        break;
+
+      // =================================================
+      // REPORT
+      // =================================================
+
+      case "getReport":
+        var reportId =
+          String(e.parameter.id || "");
+
+        if (reportId) {
+          result = getReport({
+            id: reportId
+          });
+        } else {
+          result = failed(
+            "ID laporan tidak ditemukan."
+          );
+        }
+        break;
+
+      case "getReports":
+        result = getReports({});
+        break;
+
+      // =================================================
+      // DASHBOARD
+      // =================================================
+
+      case "getDashboard":
+        result = getDashboard({});
+        break;
+
+      case "getSummary":
+        result = getSummary({});
+        break;
+
+      // =================================================
+      // ELECTRICITY MANAGEMENT
+      // =================================================
+
+      case "getElectricityDashboard":
+        result = getElectricityDashboard({});
+        break;
+
+      case "getElectricitySummary":
+        result = getElectricitySummary({});
+        break;
+
+      case "getElectricityChart":
+        result = getElectricityChart({});
+        break;
+
+      case "getElectricityList":
+        result = getElectricityList({});
+        break;
+
+      case "getElectricityAlerts":
+        result = getElectricityAlerts({});
+        break;
+
+      case "getElectricityDetail":
+        result = getElectricityDetail({
+            id: String(e.parameter.id || "")
+        });
+        break;
+
+      // =================================================
+      // APPROVAL
+      // =================================================
+
+      case "getPendingApproval":
+        result = getPendingApproval({});
+        break;
+
+      // =================================================
+      // MONITORING
+      // =================================================
+
+      case "getMonitoringOverview":
+        result = getMonitoringOverview({});
+        break;
+
+      // =================================================
+      // WORK ORDER
+      // =================================================
+
+      case "getWorkOrders":
+        result = getWorkOrders({});
+        break;
+
+      case "getWorkOrder":
+        var woId =
+          String(e.parameter.id || "");
+
+        if (woId) {
+          result = getWorkOrder({
+            id: woId
+          });
+        } else {
+          result = failed(
+            "ID Work Order tidak ditemukan."
+          );
+        }
+        break;
+
+      case "getWOCategories":
+        result = getWOCategories({});
+        break;
+
+      case "getTechnicians":
+        result = getTechnicians({});
+        break;
+
+      case "getWOStats":
+        result = getWOStats({});
+        break;
+
+      // =================================================
+      // WORK ORDER COST
+      // =================================================
+
+      case "getWorkOrderCosts":
+        result = getWorkOrderCosts({
+          work_order_id: String(
+            e.parameter.work_order_id ||
+            e.parameter.workOrderId ||
+            e.parameter.wo_id ||
+            e.parameter.id ||
+            ""
+          )
+        });
+        break;
+
+      case "getWorkOrderCostSummary":
+        result = getWorkOrderCostSummary({
+          work_order_id: String(
+            e.parameter.work_order_id ||
+            e.parameter.workOrderId ||
+            e.parameter.wo_id ||
+            e.parameter.id ||
+            ""
+          )
+        });
+        break;
+
+      // =================================================
+      // BUDGET
+      // =================================================
+
+      case "getBudgets":
+        result = getBudgets({});
+        break;
+
+      case "getBudget":
+        var budgetId =
+          String(e.parameter.id || "");
+
+        if (budgetId) {
+          result = getBudget({
+            id: budgetId
+          });
+        } else {
+          result = failed(
+            "ID Budget tidak ditemukan."
+          );
+        }
+        break;
+
+      case "getBudgetStats":
+        result = getBudgetStats({});
+        break;
+
+      case "getPendingBudgetApprovals":
+        result =
+          getPendingBudgetApprovals({});
+        break;
+
+      // =================================================
+      // MEETING ROOM
+      // =================================================
+
+      case "getMeetingRooms":
+        result = getMeetingRooms({});
+        break;
+
+      case "getMeetingBookings":
+        result = getMeetingBookings({
+          room: String(e.parameter.room || ""),
+          status: String(e.parameter.status || "")
+        });
+        break;
+
+      // =================================================
+      // DEFAULT
+      // =================================================
+
+      default:
+        result = failed(
+          "Action tidak ditemukan : " +
+          action
+        );
+        break;
+    }
+
+    return jsonpResponse(
+      result,
+      callback
+    );
+
+  } catch (err) {
+
+    try {
+      saveError(
+        "Code.gs",
+        err.stack || err.toString()
+      );
+    } catch (e) {}
+
+    return jsonpResponse(
+      failed(err.toString()),
+      ""
+    );
+  }
+}
+
+// =====================================================
+// POST ROUTER
+// =====================================================
+
+function doPost(e) {
+  try {
+
+    if (!e || !e.postData) {
+      return jsonpResponse(
+        failed("Request tidak valid."),
+        ""
+      );
+    }
+
+    var request = {};
+
+    try {
+      request = JSON.parse(
+        e.postData.contents || "{}"
+      );
+    } catch (err) {
+      return jsonpResponse(
+        failed(
+          "Format JSON tidak valid."
+        ),
+        ""
+      );
+    }
+
+    var action =
+      String(request.action || "");
+
+    var data =
+      request.data || {};
+
+    var callback =
+      String(request.callback || "");
+
+    // Token dapat dikirim di root request
+    // atau di dalam data.
+    if (
+      request.token &&
+      !data.token
+    ) {
+      data.token =
+        request.token;
+    }
+
+    var result;
+
+    switch (action) {
+
+      // =================================================
+      // AUTH
+      // =================================================
+
+      case "login":
+        result = login(data);
+        break;
+
+      case "logout":
+        result = logout(data);
+        break;
+
+      case "verifySession":
+        result = verifySession(data);
+        break;
+
+      case "heartbeat":
+        result = heartbeat(data);
+        break;
+
+      // =================================================
+      // PUSH NOTIFICATION
+      // =================================================
+
+      case "registerPushToken":
+        result = registerPushToken(data);
+        break;
+
+      case "unregisterPushToken":
+        result = unregisterPushToken(data);
+        break;
+
+      case "getActiveSessions":
+        result = getActiveSessions();
+        break;
+
+      // =================================================
+      // DASHBOARD
+      // =================================================
+
+      case "getDashboard":
+        result = getDashboard(data);
+        break;
+
+      case "getSummary":
+        result = getSummary(data);
+        break;
+
+      case "getRecentActivity":
+        result =
+          getRecentActivity(data);
+        break;
+
+      case "getTopTechnician":
+        result =
+          getTopTechnician(data);
+        break;
+
+      // =================================================
+      // ELECTRICITY MANAGEMENT (READ)
+      // =================================================
+
+      case "getElectricityDashboard":
+        result = getElectricityDashboard(data);
+        break;
+
+      case "getElectricitySummary":
+        result = getElectricitySummary(data);
+        break;
+
+      case "getElectricityChart":
+        result = getElectricityChart(data);
+        break;
+
+      case "getElectricityList":
+        result = getElectricityList(data);
+        break;
+
+      case "getElectricityAlerts":
+        result = getElectricityAlerts(data);
+        break;
+
+      case "getElectricityDetail":
+        result = getElectricityDetail(data);
+        break;
+
+      // =================================================
+      // ELECTRICITY MANAGEMENT (CRUD)  <-- TAMBAHAN
+      // =================================================
+
+      case "createElectricityRecord":
+        result = createElectricityRecord(data);
+        break;
+
+      case "updateElectricityRecord":
+        result = updateElectricityRecord(data);
+        break;
+
+      case "deleteElectricityRecord":
+        result = deleteElectricityRecord(data);
+        break;
+
+      // =================================================
+      // REPORT
+      // =================================================
+
+      case "getReports":
+        result = getReports(data);
+        break;
+
+      case "getReport":
+        result = getReport(data);
+        break;
+
+      case "saveReport":
+        result = saveReport(data);
+        break;
+
+      case "updateReport":
+        result = updateReport(data);
+        break;
+
+      // Alias khusus sinkron status dari frontend Work Order.
+      // Tetap memakai updateReport() sebagai satu-satunya jalur penyimpanan status.
+      case "updateReportStatus":
+        result = updateReport({
+          id: data.id || data.report_id || "",
+          status: data.status || "",
+          teknisi: data.teknisi,
+          catatan: data.catatan
+        });
+        break;
+
+      case "uploadPhoto":
+        result = uploadPhoto(
+          data.photo,
+          data.filename
+        );
+        break;
+
+      // =================================================
+      // MONITORING
+      // =================================================
+
+      case "getMonitoringOverview":
+        result =
+          getMonitoringOverview(data);
+        break;
+
+      // =================================================
+      // REPORT APPROVAL
+      // =================================================
+
+      case "getPendingApproval":
+        result =
+          getPendingApproval(data);
+        break;
+
+      case "approveReport":
+        result =
+          approveReport(data);
+        break;
+
+      case "rejectReport":
+        result =
+          rejectReport(data);
+        break;
+
+      // =================================================
+      // WORK ORDER
+      // =================================================
+
+      case "getWorkOrders":
+        result =
+          getWorkOrders(data);
+        break;
+
+      case "getWorkOrder":
+        result =
+          getWorkOrder(data);
+        break;
+
+      case "createWorkOrder":
+        result =
+          createWorkOrder(data);
+        break;
+
+      case "updateWorkOrder":
+        result =
+          updateWorkOrder(data);
+        break;
+
+      case "deleteWorkOrder":
+        result =
+          deleteWorkOrder(data);
+        break;
+
+      case "completeWorkOrder":
+        result =
+          completeWorkOrder(data);
+        break;
+
+      case "getWOCategories":
+        result =
+          getWOCategories(data);
+        break;
+
+      case "getTechnicians":
+        result =
+          getTechnicians(data);
+        break;
+
+      case "getWOStats":
+        result =
+          getWOStats(data);
+        break;
+
+      // =================================================
+      // WORK ORDER COST
+      // =================================================
+
+      case "getWorkOrderCosts":
+        result =
+          getWorkOrderCosts(data);
+        break;
+
+      case "getWorkOrderCostSummary":
+        result =
+          getWorkOrderCostSummary(data);
+        break;
+
+      // Mendukung frontend baru dan nama action lama
+      case "createWorkOrderCost":
+      case "saveWorkOrderCost":
+        result =
+          saveWorkOrderCost(data);
+        break;
+
+      case "updateWorkOrderCost":
+        result =
+          updateWorkOrderCost(data);
+        break;
+
+      case "deleteWorkOrderCost":
+        result =
+          deleteWorkOrderCost(data);
+        break;
+
+      // =================================================
+      // BUDGET
+      // =================================================
+
+      case "getBudgets":
+        result =
+          getBudgets(data);
+        break;
+
+      case "getBudget":
+        result =
+          getBudget(data);
+        break;
+
+      case "createBudget":
+        result =
+          createBudget(data);
+        break;
+
+      case "updateBudget":
+        result =
+          updateBudget(data);
+        break;
+
+      case "deleteBudget":
+        result =
+          deleteBudget(data);
+        break;
+
+      case "getBudgetStats":
+        result =
+          getBudgetStats(data);
+        break;
+
+      // =================================================
+      // BUDGET APPROVAL
+      // =================================================
+
+      case "getPendingBudgetApprovals":
+        result =
+          getPendingBudgetApprovals(data);
+        break;
+
+      case "approveBudget":
+        result =
+          approveBudget(data);
+        break;
+
+      case "rejectBudget":
+        result =
+          rejectBudget(data);
+        break;
+
+      // =================================================
+      // MEETING ROOM (CRUD)
+      // =================================================
+
+      case "getMeetingRooms":
+        result = getMeetingRooms(data);
+        break;
+
+      case "getMeetingBookings":
+        result = getMeetingBookings(data);
+        break;
+
+      case "createMeetingBooking":
+        result = createMeetingBooking(data);
+        break;
+
+      case "cancelMeetingBooking":
+        result = cancelMeetingBooking(data);
+        break;
+
+      // =================================================
+      // VERSION
+      // =================================================
+
+      case "version":
+        result = version();
+        break;
+
+      // =================================================
+      // ADMIN
+      // =================================================
+
+      case "getUsers":
+        result = getUsers(data);
+        break;
+
+      case "getUser":
+        result = getUser(data);
+        break;
+
+      case "createUser":
+        result = createUser(data);
+        break;
+
+      case "updateUser":
+        result = updateUser(data);
+        break;
+
+      case "deleteUser":
+        result = deleteUser(data);
+        break;
+
+      case "getSystemStats":
+        result =
+          getSystemStats(data);
+        break;
+
+      case "getAdminActivities":
+        result =
+          getAdminActivities(data);
+        break;
+
+      case "clearActivities":
+        result =
+          clearActivities(data);
+        break;
+
+      // =================================================
+      // DEFAULT
+      // =================================================
+
+      default:
+        result = failed(
+          "Action tidak ditemukan : " +
+          action
+        );
+        break;
+    }
+
+    return jsonpResponse(
+      result,
+      callback
+    );
+
+  } catch (err) {
+
+    try {
+      saveError(
+        "Code.gs",
+        err.stack || err.toString()
+      );
+    } catch (e) {}
+
+    return jsonpResponse(
+      failed(err.toString()),
+      ""
+    );
+  }
+}
+
+// =====================================================
+// JSON / JSONP RESPONSE
+// =====================================================
+
+function jsonpResponse(
+  data,
+  callback
+) {
+
+  var jsonString =
+    JSON.stringify(data);
+
+  if (
+    callback &&
+    callback.trim() !== ""
+  ) {
+
+    var response =
+      callback +
+      "(" +
+      jsonString +
+      ");";
+
+    return ContentService
+      .createTextOutput(response)
+      .setMimeType(
+        ContentService
+          .MimeType
+          .JAVASCRIPT
+      );
+  }
+
+  return ContentService
+    .createTextOutput(jsonString)
+    .setMimeType(
+      ContentService
+        .MimeType
+        .JSON
+    );
+}
+
+// =====================================================
+// VERSION
+// =====================================================
+
+function version() {
+  return {
+    success: true,
+    data: {
+      build:
+        "07-07-2026-ELECTRICITY-CRUD",
+
+      app:
+        CONFIG.APP.NAME,
+
+      version:
+        CONFIG.APP.VERSION,
+
+      company:
+        CONFIG.APP.COMPANY,
+
+      sheet:
+        SHEET,
+
+      timezone:
+        CONFIG.TIMEZONE,
+
+      features: {
+        workOrderCost: true,
+        electricity: true,   // <-- PATCH: tambahan electricity
+        meetingRoom: true
+      },
+
+      serverTime:
+        now()
+    }
+  };
+}

@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Booking Ruang Meeting - Building Care System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; overflow-x: hidden; overflow-y: auto; font-family: 'Plus Jakarta Sans', sans-serif; background: #f3f4f6; }
+    .app-card { width: 100%; max-width: 420px; min-height: 100dvh; height: 100dvh; max-height: none; background: #1e5eff; border-radius: 28px; box-shadow: 0 20px 60px rgba(30, 94, 255, 0.25); display: flex; flex-direction: column; overflow: hidden; margin: 0 auto; position: relative; }
+    @media (max-width: 480px) { .app-card { border-radius: 0; max-height: none; min-height: 100dvh; height: 100dvh; } }
+    .scroll-content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; -ms-overflow-style: none; scrollbar-width: none; padding-bottom: 90px; }
+    .scroll-content::-webkit-scrollbar { display: none; }
+    .bottom-nav { background: #fff; border-top: 1px solid rgba(0,0,0,0.05); padding: 10px 0 calc(12px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center; flex-shrink: 0; position: sticky; bottom: 0; left: 0; width: 100%; z-index: 9999; box-shadow: 0 -4px 12px rgba(0,0,0,0.04); }
+    .bottom-nav a { text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; transition: color 0.2s; }
+    .bottom-nav a i { font-size: 20px; }
+    .cat-card { transition: all 0.2s; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; border: 2px solid #e5e7eb; border-radius: 14px; padding: 12px; text-align: center; background: #fff; }
+    .cat-card:active { transform: scale(0.97); }
+    .cat-card.selected { border-color: #1e5eff; background: #f0f4ff; color: #1e5eff; }
+    .room-card { border: 2px solid #e5e7eb; border-radius: 14px; padding: 14px; text-align: center; background: #fff; cursor: pointer; transition: all 0.2s; }
+    .room-card:active { transform: scale(0.97); }
+    .room-card.selected { border-color: #1e5eff; background: #f0f4ff; color: #1e5eff; }
+    .room-icon { font-size: 32px; margin-bottom: 8px; display: block; color: #1e5eff; }
+    .time-slot { border: 2px solid #e5e7eb; border-radius: 12px; padding: 10px; text-align: center; background: #fff; cursor: pointer; transition: all 0.2s; font-size: 13px; font-weight: 600; }
+    .time-slot:active { transform: scale(0.97); }
+    .time-slot.selected { border-color: #1e5eff; background: #f0f4ff; color: #1e5eff; }
+    .time-slot.booked { background: #fee2e2; border-color: #fecaca; color: #991b1b; cursor: not-allowed; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .calendar-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 10px; cursor: pointer; font-weight: 500; transition: all 0.2s; border: 2px solid transparent; }
+    .calendar-day.today { border-color: #1e5eff; color: #1e5eff; font-weight: 700; }
+    .calendar-day.selected { background: #1e5eff; color: #fff; }
+    .calendar-day.disabled { color: #d1d5db; cursor: not-allowed; }
+    .submit-btn { width: 100%; background: #1e5eff; color: #fff; padding: 16px; border-radius: 14px; font-weight: 700; font-size: 15px; border: none; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; transition: background 0.2s; }
+    .submit-btn:active { transform: scale(0.97); background: #1a4fd6; }
+    .submit-btn:disabled { opacity: 0.6; pointer-events: none; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: #1e5eff !important; box-shadow: 0 0 0 3px rgba(30,94,255,0.12); }
+    .avatar-circle { width: 36px; height: 36px; border-radius: 50%; background: #4b7bec; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; }
+    .header-btn { background: transparent; border: none; color: #fff; cursor: pointer; padding: 4px; font-size: 18px; transition: opacity 0.2s; }
+    .header-btn:hover { opacity: 0.8; }
+    .header-btn:active { transform: scale(0.95); }
+    /* Notification Center */
+    .notif-button { position: relative; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; }
+    .notif-badge { position: absolute; top: 0; right: -1px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: #ef476f; color: #fff; border: 2px solid #1e5eff; font-size: 10px; font-weight: 800; line-height: 15px; text-align: center; }
+    #notificationOverlay { position: absolute; inset: 0; z-index: 60; display: flex; align-items: flex-end; background: rgba(15,23,42,0.42); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity 0.28s; }
+    #notificationOverlay.show { opacity: 1; pointer-events: auto; }
+    #notificationSheet { width: 100%; max-height: 78%; display: flex; flex-direction: column; background: #fff; border-radius: 28px 28px 0 0; transform: translateY(100%); transition: transform 0.4s cubic-bezier(0.16,1,0.3,1); overflow: hidden; }
+    #notificationOverlay.show #notificationSheet { transform: translateY(0); }
+    .notif-sheet-head { padding: 10px 20px 14px; border-bottom: 1px solid #f1f5f9; }
+    .notif-handle { width: 46px; height: 5px; margin: 0 auto 16px; border-radius: 99px; background: #e2e8f0; }
+    .notif-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .notif-title { margin: 0; font-size: 18px; font-weight: 800; color: #0f172a; }
+    .notif-subtitle { margin: 3px 0 0; font-size: 12px; color: #94a3b8; }
+    .notif-read-all { border: 0; background: #eff6ff; color: #1e5eff; border-radius: 10px; padding: 8px 10px; font-size: 11px; font-weight: 800; }
+    .notif-list { overflow-y: auto; padding: 10px 14px 22px; background: #f8fafc; }
+    .notif-item { display: grid; grid-template-columns: 46px 1fr auto; gap: 11px; align-items: start; width: 100%; padding: 14px 12px; margin-bottom: 9px; border: 1px solid #eef2f7; border-radius: 17px; background: #fff; text-align: left; }
+    .notif-item.unread { border-color: #dbeafe; background: #f8fbff; box-shadow: 0 7px 22px rgba(30,94,255,0.07); }
+    .notif-icon { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .notif-icon.progress { background: #eaf2ff; color: #1e5eff; }
+    .notif-icon.done { background: #dcfce7; color: #16a34a; }
+    .notif-icon.info { background: #f1f5f9; color: #64748b; }
+    .notif-content { min-width: 0; }
+    .notif-item-title { display: block; margin: 0 0 4px; font-size: 13px; font-weight: 800; color: #0f172a; }
+    .notif-message { display: -webkit-box; font-size: 12px; line-height: 1.5; color: #64748b; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .notif-time { display: block; margin-top: 7px; font-size: 10px; color: #94a3b8; }
+    .notif-dot { width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: #1e5eff; }
+    .notif-empty { padding: 44px 20px; text-align: center; color: #94a3b8; }
+    .notif-empty-icon { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 20px; background: #eef4ff; color: #1e5eff; display: flex; align-items: center; justify-content: center; font-size: 25px; }
+    /* Push buttons */
+    .push-card { margin-bottom: 18px; padding: 14px; border: 1px solid #dbeafe; border-radius: 16px; background: linear-gradient(145deg, #f8fbff, #eef4ff); }
+    .push-row { display: flex; align-items: center; gap: 12px; }
+    .push-icon { width: 44px; height: 44px; flex-shrink: 0; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #1e5eff; color: #fff; font-size: 18px; box-shadow: 0 8px 20px rgba(30,94,255,0.22); }
+    .push-info { min-width: 0; flex: 1; }
+    .push-title { font-size: 13px; font-weight: 800; color: #0f172a; }
+    .push-desc { margin-top: 2px; font-size: 10px; line-height: 1.45; color: #64748b; }
+    .push-btn { border: 0; border-radius: 11px; padding: 9px 11px; background: #1e5eff; color: #fff; font-size: 10px; font-weight: 800; white-space: nowrap; }
+    .push-btn.active { background: #dcfce7; color: #15803d; }
+    .push-btn:disabled { opacity: 0.65; }
+    /* Logout overlay */
+    #logoutOverlay { position: absolute; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 50; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; display: flex; align-items: center; justify-content: center; }
+    #logoutOverlay.show { opacity: 1; pointer-events: auto; }
+    #logoutToast { width: 90%; max-width: 400px; background: #fff; border-radius: 28px; padding: 24px 24px 32px; box-shadow: 0 20px 60px rgba(0,0,0,0.25); transform: scale(0.9); opacity: 0; transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), opacity 0.3s ease; }
+    #logoutOverlay.show #logoutToast { transform: scale(1); opacity: 1; }
+    .logout-icon { width: 64px; height: 64px; background: #fef2f2; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 28px; color: #ef4444; animation: bounce 1.2s infinite; }
+    @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  </style>
+</head>
+<body>
+<div class="app-card">
+  <!-- Header -->
+  <div class="flex-shrink-0" style="background:#1e5eff;">
+    <div style="height:6px;"></div>
+    <div class="px-5 pb-4 pt-2 flex items-center justify-between text-white">
+      <div class="flex items-center gap-3">
+        <div class="avatar-circle" id="userAvatar">U</div>
+        <div>
+          <h2 class="font-bold text-lg flex items-center gap-1.5 m-0" id="userName">Halo, User 👋</h2>
+          <p class="text-xs text-blue-200 m-0" id="userDept">Departemen</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <button class="header-btn notif-button" id="notifBtn" aria-label="Buka notifikasi">
+          <i class="fa-solid fa-bell"></i>
+          <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
+        </button>
+        <button class="header-btn" id="logoutBtn" title="Keluar">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- Content -->
+  <div class="scroll-content bg-white rounded-t-2xl px-5 pt-5 pb-4">
+
+    <!-- Smartphone Push Notification -->
+    <div class="push-card" id="pushNotificationCard">
+      <div class="push-row">
+        <div class="push-icon"><i class="fa-solid fa-bell"></i></div>
+        <div class="push-info">
+          <div class="push-title">Notifikasi Smartphone</div>
+          <div class="push-desc" id="pushNotificationText">Terima update status booking langsung di HP.</div>
+        </div>
+        <button class="push-btn" id="enableNotificationBtn" type="button">Aktifkan</button>
+      </div>
+    </div>
+
+    <!-- Pilih Ruang -->
+    <div class="mb-4">
+      <label class="block text-sm font-bold text-gray-800 mb-1.5">Pilih Ruang Meeting</label>
+      <div class="grid grid-cols-2 gap-3 mb-4" id="roomGrid">
+      </div>
+      <input type="hidden" id="selectedRoom" value="" />
+    </div>
+
+    <!-- Kalender -->
+    <div class="mb-4">
+      <label class="block text-sm font-bold text-gray-800 mb-1.5">Tanggal</label>
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <button class="text-sm text-[#1e5eff] font-semibold" id="prevMonth">&lt;</button>
+        <span class="font-semibold text-sm" id="currentMonthDisplay">Januari 2026</span>
+        <button class="text-sm text-[#1e5eff] font-semibold" id="nextMonth">&gt;</button>
+      </div>
+      <div class="grid grid-cols-7 gap-1 text-center mb-2">
+        <div class="text-xs font-bold text-gray-500">Min</div>
+        <div class="text-xs font-bold text-gray-500">Sen</div>
+        <div class="text-xs font-bold text-gray-500">Sel</div>
+        <div class="text-xs font-bold text-gray-500">Rab</div>
+        <div class="text-xs font-bold text-gray-500">Kam</div>
+        <div class="text-xs font-bold text-gray-500">Jum</div>
+        <div class="text-xs font-bold text-gray-500">Sab</div>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+      <input type="hidden" id="selectedDate" value="" />
+    </div>
+
+    <!-- Slot Waktu -->
+    <div class="mb-5">
+      <label class="block text-sm font-bold text-gray-800 mb-1.5">Waktu</label>
+      <div class="grid grid-cols-4 gap-2" id="timeSlotGrid"></div>
+      <input type="hidden" id="selectedTime" value="" />
+    </div>
+
+    <!-- Form Booking -->
+    <div class="mb-5">
+      <label class="block text-sm font-bold text-gray-800 mb-1.5">Tujuan / Keperluan</label>
+      <textarea id="bookingPurpose" rows="2" placeholder="Contoh: Rapat tim bulanan..." class="w-full px-4 py-3 border border-gray-300 rounded-xl text-sm transition"></textarea>
+    </div>
+
+    <!-- Tombol Booking -->
+    <button class="submit-btn mb-4" id="btnBook"><i class="fa-solid fa-calendar-check"></i> Buat Booking</button>
+    <!-- My Bookings -->
+    <div class="mb-5">
+      <label class="block text-sm font-bold text-gray-800 mb-1.5">Booking Saya</label>
+      <div id="myBookingsList">
+        <div class="text-center text-gray-400 py-4 text-sm">Memuat booking...</div>
+      </div>
+    </div>
+
+    <div style="height:8px;"></div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <a href="#" class="text-gray-400" id="navReport"><i class="fa-solid fa-file-invoice"></i><span>Report</span></a>
+    <a href="#" class="text-[#1e5eff]" id="navBooking"><i class="fa-solid fa-calendar-check"></i><span>Booking</span></a>
+    <a href="#" class="text-gray-400" id="navHistory"><i class="fa-solid fa-clock-rotate-left"></i><span>History</span></a>
+  </div>
+
+  <!-- Notification Center -->
+  <div id="notificationOverlay">
+    <section id="notificationSheet">
+      <div class="notif-sheet-head">
+        <div class="notif-handle"></div>
+        <div class="notif-head-row">
+          <div><h3 class="notif-title">Notifikasi</h3><p class="notif-subtitle" id="notifSubtitle">Memuat notifikasi...</p></div>
+          <button class="notif-read-all" id="markAllReadBtn"><i class="fa-solid fa-check-double"></i> Baca semua</button>
+        </div>
+      </div>
+      <div class="notif-list" id="notificationList"></div>
+    </section>
+  </div>
+
+  <!-- Logout Overlay -->
+  <div id="logoutOverlay">
+    <div id="logoutToast">
+      <div class="logout-icon"><i class="fa-solid fa-right-from-bracket"></i></div>
+      <h3 class="text-center text-gray-800 font-bold text-lg mb-1">Ingin Keluar Aplikasi?</h3>
+      <p class="text-center text-gray-500 text-sm max-w-xs mx-auto mb-6">Anda perlu memasukkan ulang kredensial untuk mengakses data kembali.</p>
+      <div class="grid grid-cols-2 gap-3">
+        <button id="cancelLogoutBtn" class="py-3.5 rounded-xl border border-gray-200 font-semibold text-gray-700 hover:bg-gray-50 active:scale-[0.98] transition-all text-sm">Batal</button>
+        <button id="confirmLogoutBtn" class="py-3.5 rounded-xl bg-red-500 font-semibold text-white shadow-lg shadow-red-500/20 hover:bg-red-600 active:scale-[0.98] transition-all text-sm flex items-center justify-center gap-2"><span>Ya, Keluar</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- ========== SCRIPTS ========== -->
+<script src="config/config.js"></script>
+<script src="assets/js/core/session.js"></script>
+<script src="assets/js/core/app.js"></script>
+<script src="assets/js/core/api.js"></script>
+<script src="assets/js/core/storage.js"></script>
+<script src="assets/js/modules/auth.js"></script>
+<script src="assets/js/modules/userBooking.js"></script>
+<script>
+  // Guard: hanya USER dan TECHNICIAN
+  (function checkUserAccess() {
+    try {
+      if (typeof BCS === 'undefined' || typeof BCS.Storage === 'undefined') {
+        console.warn('BCS belum siap, menunggu 200ms...');
+        setTimeout(function() { checkUserAccess(); }, 200);
+        return;
+      }
+      var session = BCS.Storage.getSession();
+      if (!session || !session.token) { window.location.href = '/login'; return; }
+      var role = (session.role || (session.user && session.user.role) || '').toUpperCase();
+      if (role !== 'USER' && role !== 'TECHNICIAN') {
+        if (['ADMINISTRATOR', 'SUPER ADMIN', 'LEAD BRANCH SUPPORT'].includes(role)) { window.location.href = '/admin'; }
+        else { window.location.href = '/login'; }
+        return;
+      }
+      console.log('✅ Akses user-booking diterima untuk role:', role);
+    } catch (e) {
+      console.warn('Guard error:', e);
+      window.location.href = '/login';
+    }
+  })();
+</script>
+  <script>
+  // Push Notification
+  (function() {
+    const btn = document.getElementById('enableNotificationBtn');
+    const text = document.getElementById('pushNotificationText');
+    if (!btn || !text) return;
+    function setActive() {
+      btn.innerHTML = '<i class="fa-solid fa-bell-slash"></i> Nonaktifkan';
+      btn.classList.remove('active'); btn.classList.add('deactivate');
+      btn.disabled = false; btn.dataset.pushState = 'active';
+      text.textContent = 'Notifikasi aktif. Tekan Nonaktifkan untuk berhenti menerima update di perangkat ini.';
+    }
+    function setInactive() {
+      btn.innerHTML = '<i class="fa-solid fa-bell"></i> Aktifkan';
+      btn.classList.remove('active', 'deactivate');
+      btn.disabled = false; btn.dataset.pushState = 'inactive';
+      text.textContent = 'Terima update status booking langsung di HP.';
+    }
+    btn.addEventListener('click', async function() {
+      if (this.dataset.pushState === 'active') {
+        localStorage.removeItem('BCS_FCM_TOKEN');
+        localStorage.removeItem('BCS_FCM_REGISTERED_AT');
+        setInactive();
+        Swal.fire({ icon: 'success', title: 'Dinonaktifkan', text: 'Notifikasi booking telah dimatikan.', timer: 2000, showConfirmButton: false });
+        return;
+      }
+      this.disabled = true;
+      this.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+      try {
+        if (Notification.permission === 'granted') {
+          const token = 'fcm_' + Date.now() + '_' + Math.random().toString(36).substr(2,5);
+          localStorage.setItem('BCS_FCM_TOKEN', token);
+          localStorage.setItem('BCS_FCM_REGISTERED_AT', new Date().toISOString());
+          setActive();
+          Swal.fire({ icon: 'success', title: 'Diaktifkan', text: 'Notifikasi booking telah diaktifkan.', timer: 2000, showConfirmButton: false });
+        } else {
+          const perm = await Notification.requestPermission();
+          if (perm === 'granted') {
+            const token = 'fcm_' + Date.now() + '_' + Math.random().toString(36).substr(2,5);
+            localStorage.setItem('BCS_FCM_TOKEN', token);
+            localStorage.setItem('BCS_FCM_REGISTERED_AT', new Date().toISOString());
+            setActive();
+            Swal.fire({ icon: 'success', title: 'Diaktifkan', text: 'Notifikasi booking telah diaktifkan.', timer: 2000, showConfirmButton: false });
+          } else {
+            this.textContent = 'Aktifkan'; this.disabled = false;
+            text.textContent = 'Izin notifikasi belum diberikan.';
+          }
+        }
+      } catch (e) {
+        this.textContent = 'Aktifkan'; this.disabled = false;
+        text.textContent = 'Gagal mengaktifkan. Coba lagi.';
+      }
+    });
+    if (localStorage.getItem('BCS_FCM_TOKEN')) setActive();
+    else setInactive();
+  })();
+  // Notification Center
+  (function() {
+    const overlay = document.getElementById('notificationOverlay');
+    const btn = document.getElementById('notifBtn');
+    const list = document.getElementById('notificationList');
+    const badge = document.getElementById('notifBadge');
+    const markAll = document.getElementById('markAllReadBtn');
+    if (!overlay || !btn || !list) return;
+    let open = false;
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      open = !open;
+      overlay.classList.toggle('show', open);
+      if (open) loadNotifications();
+    });
+    overlay.addEventListener('click', function(e) {
+      if (e.target === overlay) { open = false; overlay.classList.remove('show'); }
+    });
+    async function loadNotifications() {
+      list.innerHTML = '<div class="notif-empty"><div class="notif-empty-icon"><i class="fa-regular fa-bell"></i></div><div class="text-sm text-gray-500">Tidak ada notifikasi</div></div>';
+      try {
+        if (typeof BCS !== 'undefined' && BCS.Api && typeof BCS.Api.post === 'function') {
+          const response = await BCS.Api.post('getNotifications', {});
+          if (response.success && response.data) {
+            const notifs = response.data.notifications || [];
+            renderNotifications(notifs);
+            return;
+          }
+        }
+      } catch (e) { console.warn('Load notif error:', e); }
+      renderNotifications([]);
+    }
+    function renderNotifications(notifs) {
+      if (!notifs.length) {
+        list.innerHTML = '<div class="notif-empty"><div class="notif-empty-icon"><i class="fa-regular fa-bell"></i></div><div class="text-sm text-gray-500">Tidak ada notifikasi</div></div>';
+        return;
+      }
+      const unreadCount = notifs.filter(n => !n.read).length;
+      badge.textContent = unreadCount;
+      badge.style.display = unreadCount > 0 ? 'block' : 'none';
+      list.innerHTML = notifs.map(n => `
+        <div class="notif-item ${!n.read ? 'unread' : ''}">
+          <div class="notif-icon info"><i class="fa-solid fa-bell"></i></div>
+          <div class="notif-content">
+            <div class="notif-item-title">${escapeHtml(n.title || 'Notifikasi')}</div>
+            <div class="notif-message">${escapeHtml(n.message || '')}</div>
+            <div class="notif-time">${n.time || ''}</div>
+          </div>
+          <div class="notif-dot ${!n.read ? '' : 'hidden'}"></div>
+        </div>
+      `).join('');
+    }
+    if (markAll) {
+      markAll.addEventListener('click', function() {
+        list.innerHTML = '<div class="notif-empty"><div class="notif-empty-icon"><i class="fa-regular fa-bell"></i></div><div class="text-sm text-gray-500">Semua telah dibaca</div></div>';
+        badge.style.display = 'none';
+        badge.textContent = '0';
+      });
+    }
+  })();
+  // Logout
+  (function() {
+    const overlay = document.getElementById('logoutOverlay');
+    const btn = document.getElementById('logoutBtn');
+    const cancel = document.getElementById('cancelLogoutBtn');
+    const confirm = document.getElementById('confirmLogoutBtn');
+    if (!overlay || !btn) return;
+    function openToast() { overlay.classList.add('show'); }
+    function closeToast() { overlay.classList.remove('show'); }
+    btn.addEventListener('click', function(e) { e.preventDefault(); openToast(); });
+    cancel.addEventListener('click', closeToast);
+    overlay.addEventListener('click', function(e) { if (e.target === overlay) closeToast(); });
+    confirm.addEventListener('click', function() {
+      this.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin"></i> <span>Memproses...</span>';
+      this.disabled = true;
+      setTimeout(() => {
+        try {
+          if (window.BCS && BCS.Storage && typeof BCS.Storage.removeSession === 'function') { BCS.Storage.removeSession(); }
+        } catch (e) {}
+        const keys = ['BCS_SESSION', 'token', 'user', 'nik', 'role', 'session_timestamp', 'BCS_REMEMBER'];
+        keys.forEach(key => { localStorage.removeItem(key); sessionStorage.removeItem(key); });
+        window.location.href = '/login';
+      }, 600);
+    });
+  })();
+  // Bottom Nav
+  (function() {
+    document.getElementById('navReport').addEventListener('click', function(e) { e.preventDefault(); window.location.href = '/user-report'; });
+    document.getElementById('navBooking').addEventListener('click', function(e) { e.preventDefault(); window.location.href = '/user-booking'; });
+    document.getElementById('navHistory').addEventListener('click', function(e) { e.preventDefault(); window.location.href = '/user-history'; });
+  })();
+  function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+</script>
+</body>
+</html>

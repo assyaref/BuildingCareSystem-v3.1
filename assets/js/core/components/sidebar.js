@@ -14,9 +14,9 @@
     const MENUS = [
         { href: "dashboard",  icon: "bi-grid-fill",               label: "Dashboard Monitoring",  tone: "blue" },
         { href: "report",     icon: "bi-file-earmark-plus-fill",  label: "Report",     tone: "green" },
+        { href: "meeting-room", icon: "bi-door-open-fill",        label: "Booking Ruang Meeting", tone: "purple" },
         { href: "history",    icon: "bi-clock-fill",              label: "History",    tone: "amber" },
         { href: "electricity", icon: "bi-lightning-charge-fill",  label: "Electricity", tone: "yellow" },
-        { href: "meeting-room", icon: "bi-door-open-fill",        label: "Booking Ruang Meeting", tone: "purple" },
         { divider: true },
         { href: "wo",         icon: "bi-clipboard2-check-fill",   label: "Work Order", tone: "blue", mobilePrimary: true },
         { href: "budget",     icon: "bi-wallet2",                 label: "Budget",     tone: "green" },

@@ -229,15 +229,21 @@
         try {
             const response = await BCS.API.call('createMeetingBooking', formData);
             if (response.success) {
-                BCS.UI.showToast('Booking ruang meeting berhasil dibuat!', 'success');
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'success', title: 'Berhasil!', text: 'Booking ruang meeting berhasil dibuat!', timer: 2000 });
+                }
                 const modal = bootstrap.Modal.getInstance(DOM.bookingModal);
                 modal.hide();
                 loadBookings();
             } else {
-                BCS.UI.showToast(response.message || 'Gagal membuat booking', 'danger');
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'error', title: 'Gagal!', text: response.message || 'Gagal membuat booking', timer: 2000 });
+                }
             }
         } catch (err) {
-            BCS.UI.showToast('Error: ' + err.message, 'danger');
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'error', title: 'Error!', text: err.message, timer: 2000 });
+            }
         }
     }
 

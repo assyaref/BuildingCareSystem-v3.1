@@ -788,44 +788,51 @@ function _mrStatusColor(s){ s=String(s||"").toUpperCase(); return ({PENDING:"#d9
 
 function _mrBookingEmailHtml(title, intro, booking, extraHtml, ctaUrl, ctaLabel){
   var status=_mrStr(booking.status).toUpperCase();
-  var badgeColor=_mrStatusColor(status);
-  var badgeBg = ({PENDING:"#fef3c7",APPROVED:"#dcfce7",REJECTED:"#fee2e2",CANCELLED:"#f3f4f6",COMPLETED:"#dbeafe",EXPIRED:"#f3e8ff"})[status]||"#f1f5f9";
+  var statusLabel=_mrStatusLabel(status);
+  var statusColor="#1e5eff";
+  if(status==="APPROVED")statusColor="#16a34a";
+  if(status==="REJECTED")statusColor="#dc2626";
+  if(status==="CANCELLED")statusColor="#64748b";
   var rows=[
     ["Kode Booking", _mrStr(booking.booking_code)],
-    ["Nama Pegawai", _mrStr(booking.employee_name)],
-    ["NIK", _mrStr(booking.employee_id)],
-    ["Departemen", _mrStr(booking.department)],
-    ["Perusahaan", _mrStr(booking.company)],
-    ["Judul Meeting", _mrStr(booking.meeting_title)],
-    ["Agenda", _mrStr(booking.agenda)],
+    ["Nama Pemohon", _mrStr(booking.employee_name)],
+    ["Departemen", _mrStr(booking.department||"-")],
     ["Ruang Meeting", _mrStr(booking.room_name)],
-    ["Tanggal", _mrStr(booking.booking_date)],
+    ["Judul Meeting", _mrStr(booking.title||"-")],
+    ["Tanggal Booking", _mrStr(booking.booking_date)],
     ["Waktu", _mrStr(booking.start_time)+" - "+_mrStr(booking.end_time)+" WIB"],
     ["Jumlah Peserta", String(_mrNum(booking.participant_count,0))+" orang"],
-    ["Fasilitas", _mrFormatFacilities(booking.requested_facilities) || "-"],
-    ["Waktu Pengajuan", _mrStr(booking.created_at)],
-    ["Status", _mrStatusLabel(status)]
+    ["Status", '<span style="display:inline-block;padding:4px 12px;border-radius:8px;background:'+statusColor+'15;color:'+statusColor+';font-weight:700;font-size:12px">'+statusLabel+'</span>']
   ];
-  var rowsHtml=rows.map(function(r){ return '<tr><td style="padding:8px 0;color:#64748b;width:170px;vertical-align:top">'+r[0]+'</td><td style="padding:8px 0;color:#0f172a;font-weight:600">'+String(r[1]||"-")+'</td></tr>'; }).join("");
-  return '<div style="font-family:Arial,sans-serif;background:#f4f7fb;padding:24px">'+
-    '<div style="max-width:680px;margin:auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #e5e7eb">'+
-      '<div style="background:#1e5eff;color:#fff;padding:24px 28px">'+
-        '<div style="font-size:12px;opacity:.9;letter-spacing:.4px">BUILDING CARE SYSTEM</div>'+
-        '<h2 style="margin:6px 0 0;font-size:24px">'+title+'</h2>'+
-        '<div style="margin-top:8px;font-size:13px;opacity:.9">Radiant Group Duri</div>'+
-      '</div>'+
-      '<div style="padding:24px 28px;color:#334155">'+
-        '<p style="margin-top:0;line-height:1.7">'+intro+'</p>'+
-        '<div style="margin:16px 0 20px"><span style="display:inline-block;padding:8px 14px;border-radius:999px;background:'+badgeBg+';color:'+badgeColor+';font-weight:800;font-size:12px">'+_mrStatusLabel(status)+'</span></div>'+
-        '<table style="width:100%;border-collapse:collapse;font-size:14px">'+rowsHtml+'</table>'+
-        (extraHtml||'')+
-        '<div style="margin-top:24px">'+
-          '<a href="'+ctaUrl+'" style="display:inline-block;background:#1e5eff;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700">'+ctaLabel+'</a>'+
-        '</div>'+
-      '</div>'+
-      '<div style="padding:16px 28px;background:#f8fafc;color:#94a3b8;font-size:12px;line-height:1.7">Email ini dikirim otomatis oleh Building Care System. Mohon tidak membalas email ini.<br>System developed by <a href="https://api.whatsapp.com/send?phone=6282167472765&text=Haii%20..%F0%9F%91%8B" style="color:#1e5eff;text-decoration:none;font-weight:700">assyaref.dev</a></div>'+
-    '</div></div>';
-}
+  var rowsHtml=rows.map(function(r){ return '<tr><td style="padding:10px 0;color:#64748b;font-size:14px;width:140px;vertical-align:top;font-weight:500">'+r[0]+'</td><td style="padding:10px 0;color:#0f172a;font-size:14px;font-weight:600">'+String(r[1]||"-")+'</td></tr>'; }).join("");
+  var agendaHtml=booking.agenda?'<tr><td style="padding:10px 0;color:#64748b;font-size:14px;width:140px;vertical-align:top;font-weight:500">Agenda</td><td style="padding:10px 0;color:#0f172a;font-size:14px">'+_mrStr(booking.agenda)+'</td></tr>':'';
+  var notesHtml=booking.notes?'<tr><td style="padding:10px 0;color:#64748b;font-size:14px;width:140px;vertical-align:top;font-weight:500">Catatan</td><td style="padding:10px 0;color:#0f172a;font-size:14px">'+_mrStr(booking.notes)+'</td></tr>':'';
+  return '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body style="margin:0;padding:0;background:#f8fafc;font-family:Arial,sans-serif">'+
+    '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f8fafc;padding:20px 0">'+
+      '<tr><td align="center">'+
+        '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.06)">'+
+          '<tr><td style="background:linear-gradient(135deg,#1e5eff,#0d4ed8);padding:28px 28px 24px">'+
+            '<div style="color:rgba(255,255,255,0.85);font-size:12px;letter-spacing:1px;font-weight:600;margin-bottom:8px">BUILDING CARE SYSTEM</div>'+
+            '<h1 style="margin:0;font-size:20px;color:#fff;font-weight:800;line-height:1.3">'+title+'</h1>'+
+          '</td></tr>'+
+          '<tr><td style="padding:28px">'+
+            '<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#334155">'+intro+'</p>'+
+            '<div style="background:#f8fafc;border-radius:14px;padding:20px;margin-bottom:24px">'+
+              '<table width="100%" cellpadding="0" cellspacing="0" border="0">'+rowsHtml+agendaHtml+notesHtml+'</table>'+
+            '</div>'+
+            (extraHtml||'')+
+            '<div style="text-align:center;margin-top:28px">'+
+              '<a href="'+ctaUrl+'" style="display:inline-block;background:#1e5eff;color:#fff;padding:14px 36px;border-radius:14px;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 8px 20px rgba(30,94,255,0.25)">'+ctaLabel+'</a>'+
+            '</div>'+
+          '</td></tr>'+
+          '<tr><td style="background:#f8fafc;padding:20px;text-align:center;border-top:1px solid #e2e8f0">'+
+            '<p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.5">Email ini dikirim otomatis oleh Building Care System.<br>Mohon tidak membalas email ini.<br><a href="https://api.whatsapp.com/send?phone=6282167472765" style="color:#1e5eff;text-decoration:none;font-weight:600">assyaref.dev</a></p>'+
+          '</td></tr>'+
+        '</table>'+
+      '</td></tr>'+
+    '</table></body></html>';
+ }
+
 
 function _mrNotifyBookingCreated(booking, room){
   var recipients=_mrGetAdminRecipients();

@@ -54,12 +54,12 @@ const UserBookingModule=(()=>{
     $('openBookingBtn').addEventListener('click',()=>openBookingModal());
     $('closeBookingModal').addEventListener('click',closeBookingModal);
     $('cancelFormBtn').addEventListener('click',closeBookingModal);
-    $('bookingModal').addEventListener('click',e=>{ if(e.target.id==='bookingModal') closeBookingModal(); });
+    $('bookingModal').addEventListener('click',e=>{ if(e.target.id==='bookingModal'||e.target.classList.contains('modal-sheet')||e.target.classList.contains('sheet')) closeBookingModal(); });
     $('detailModal').addEventListener('click',e=>{ if(e.target.id==='detailModal') closeDetailModal(); });
     $('closeDetailModal').addEventListener('click',closeDetailModal);
     $('submitBookingBtn').addEventListener('click',submitBooking);
     $('formRoom').addEventListener('change',onRoomChange);
-    ['formTitle','formAgenda','formDate','formStart','formEnd','formParticipants','formNotes'].forEach(id=>$(id).addEventListener('input',updateSummary));
+    ['formTitle','formAgenda','formDate','formStart','formEnd','formParticipants','formNotes','formRoom'].forEach(id=>$(id).addEventListener('input',updateSummary));
     $('filterSearch').addEventListener('input',renderRooms);
     $('filterCapacity').addEventListener('input',renderRooms);
     $('filterDate').addEventListener('change',()=>{ loadAvailability(); });

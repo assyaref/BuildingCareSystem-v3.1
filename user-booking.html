@@ -2,19 +2,19 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Booking Ruang Meeting - Building Care System</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <style>
-    *{box-sizing:border-box} html,body{margin:0;padding:0;min-height:100%;overflow-x:hidden;font-family:'Plus Jakarta Sans',sans-serif;background:#f3f4f6}
+    *{box-sizing:border-box} html,body{margin:0;padding:0;min-height:100%;overflow-x:hidden;font-family:'Plus Jakarta Sans',sans-serif;background:#f3f4f6;-webkit-tap-highlight-color:transparent}
     .app-card{width:100%;max-width:420px;min-height:100dvh;height:100dvh;background:#1e5eff;border-radius:28px;box-shadow:0 20px 60px rgba(30,94,255,.25);display:flex;flex-direction:column;overflow:hidden;margin:0 auto;position:relative}
     @media(max-width:480px){.app-card{border-radius:0}}
-    .scroll-content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:100px}
+    .scroll-content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
     .scroll-content::-webkit-scrollbar{display:none}
-    .bottom-nav{background:#fff;border-top:1px solid rgba(0,0,0,.05);padding:10px 0 calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;flex-shrink:0;position:sticky;bottom:0;left:0;width:100%;z-index:9999;box-shadow:0 -4px 12px rgba(0,0,0,.04)}
+    .bottom-nav{background:#fff;border-top:1px solid rgba(0,0,0,.05);padding:10px 0 calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;flex-shrink:0;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:420px;z-index:50;box-shadow:0 -4px 12px rgba(0,0,0,.04)}
     .bottom-nav a{text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700}
     .bottom-nav a i{font-size:20px}
     .avatar-circle{width:36px;height:36px;border-radius:50%;background:#4b7bec;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
@@ -42,15 +42,16 @@
     .btn-secondary{background:#eff6ff;color:#1e5eff;border:none;padding:10px 12px;border-radius:10px;font-size:12px;font-weight:700}
     .chip{padding:7px 12px;border-radius:999px;background:#f3f4f6;color:#64748b;font-size:11px;font-weight:700;border:1px solid transparent;white-space:nowrap}
     .chip.active{background:#1e5eff;color:#fff}
-    .modal-sheet{position:absolute;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-end;z-index:80;backdrop-filter:blur(4px)}
-    .modal-sheet.show{display:flex}
-    .sheet{background:#fff;border-radius:24px 24px 0 0;overflow:hidden;animation:slideIn 0.3s ease forwards}
-    @keyframes slideIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-    .sheet{width:100%;max-height:90%;background:#fff;border-radius:24px 24px 0 0;overflow:hidden;display:flex;flex-direction:column}
-    .sheet-head{padding:12px 20px 16px;border-bottom:1px solid #eef2f7;flex-shrink:0}
-    .sheet-handle{width:46px;height:5px;background:#e2e8f0;border-radius:99px;margin:0 auto 12px}
-    .sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:16px 20px 14px}
-    .sheet-footer{flex-shrink:0;padding:12px 20px 24px;border-top:1px solid #eef2f7;background:#fff}
+    .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:flex-end;justify-content:center;z-index:9999;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fadeIn 0.25s ease forwards}
+    .modal-overlay.show{display:flex}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    .bottom-sheet{width:100%;max-width:480px;max-height:92dvh;background:#fff;border-radius:24px 24px 0 0;overflow:hidden;display:flex;flex-direction:column;animation:slideUp 0.35s cubic-bezier(0.4,0,0.2,1) forwards;transform:translateY(100%)}
+    @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+    .sheet-handle{width:40px;height:5px;background:#e2e8f0;border-radius:99px;margin:0 auto 14px;flex-shrink:0}
+    .sheet-header{padding:16px 20px 12px;border-bottom:1px solid #eef2f7;flex-shrink:0;background:#fff;position:sticky;top:0;z-index:10}
+    .sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 20px 16px;overscroll-behavior:contain}
+    .sheet-body::-webkit-scrollbar{display:none}
+    .sheet-footer{flex-shrink:0;padding:14px 20px calc(18px + env(safe-area-inset-bottom));border-top:1px solid #eef2f7;background:#fff;position:sticky;bottom:0;z-index:10}
     .section-title{font-size:13px;font-weight:800;color:#0f172a;margin-bottom:10px}
     .muted{color:#64748b;font-size:12px}
     .facility-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;background:#f8fafc;border:1px solid #e5e7eb;font-size:11px;color:#334155;margin:0 6px 6px 0}
@@ -58,6 +59,13 @@
     .booking-item{border:1px solid #e5e7eb;border-radius:14px;padding:12px;background:#fff;margin-bottom:10px}
     .empty{padding:28px 16px;text-align:center;color:#94a3b8;font-size:13px}
     .mini-label{font-size:12px;font-weight:700;color:#334155;margin-bottom:8px;display:block}
+    .detail-section{margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #f1f5f9}
+    .detail-section:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+    .detail-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0}
+    .detail-label{font-size:12px;color:#64748b;font-weight:500;flex-shrink:0}
+    .detail-value{font-size:13px;font-weight:600;color:#0f172a;text-align:right;word-break:break-word}
+    .loading-skeleton{background:linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%);background-size:200% 100%;animation:pulse 1.5s ease-in-out infinite;border-radius:8px}
+    @keyframes pulse{0%{background-position:200% 0}100%{background-position:-200% 0}}
   </style>
 </head>
 <body>
@@ -129,13 +137,18 @@
     <a href="#" class="text-gray-400" id="navHistory"><i class="fa-solid fa-clock-rotate-left"></i><span>History</span></a>
   </div>
 
-  <div class="modal-sheet" id="bookingModal">
-    <div class="sheet">
-      <div class="sheet-head">
+  <div class="modal-overlay" id="bookingModal" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">
+    <div class="bottom-sheet" id="bookingSheet">
+      <div class="sheet-header">
         <div class="sheet-handle"></div>
-        <div class="flex items-center justify-between gap-3">
-          <div><h3 class="text-lg font-extrabold text-slate-900 m-0">Form Booking Meeting</h3><p class="muted m-0 mt-1">Lengkapi detail reservasi. Booking akan menunggu persetujuan admin.</p></div>
-          <button id="closeBookingModal" class="text-slate-400 text-xl border-0 bg-transparent"><i class="fa-solid fa-xmark"></i></button>
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex-1">
+            <h3 id="bookingModalTitle" class="text-lg font-extrabold text-slate-900 m-0">Form Booking Meeting</h3>
+            <p class="muted m-0 mt-1">Lengkapi detail reservasi. Booking akan menunggu persetujuan admin.</p>
+          </div>
+          <button id="closeBookingModal" class="text-slate-400 text-xl border-0 bg-transparent p-1 hover:text-slate-600 transition-colors" aria-label="Tutup form booking">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
         </div>
       </div>
       <div class="sheet-body">
@@ -143,7 +156,7 @@
           <div class="section-title mb-2">Informasi Pegawai</div>
           <div class="grid grid-cols-2 gap-2 text-xs text-slate-700">
             <div><span class="text-slate-500">Nama</span><div class="font-semibold" id="empName">-</div></div>
-            <div><span class="text-slate-500">NIK</span><div class="font-semibold" id="empNik">-</div></div>
+            <div><span class="text-slate-500">NIK</div><div class="font-semibold" id="empNik">-</div></div>
             <div><span class="text-slate-500">Departemen</span><div class="font-semibold" id="empDept">-</div></div>
             <div><span class="text-slate-500">Email</span><div class="font-semibold break-all" id="empEmail">-</div></div>
           </div>
@@ -167,20 +180,42 @@
           <div class="section-title mb-2">Ringkasan Booking</div>
           <div id="bookingSummary" class="text-xs text-slate-700 space-y-1"></div>
         </div>
+        <div style="height:16px"></div>
       </div>
       <div class="sheet-footer">
         <div class="grid grid-cols-2 gap-3">
-          <button id="cancelFormBtn" class="py-3.5 rounded-xl border border-slate-200 font-bold text-slate-700 bg-white hover:bg-slate-50 transition-colors">Batal</button>
-          <button id="submitBookingBtn" class="py-3.5 rounded-xl bg-[#1e5eff] font-bold text-white hover:bg-blue-600 transition-colors shadow-lg shadow-blue-500/20">Kirim Booking</button>
+          <button id="cancelFormBtn" class="py-3.5 rounded-xl border border-slate-200 font-bold text-slate-700 bg-white hover:bg-slate-50 transition-colors min-h-[48px]">Batal</button>
+          <button id="submitBookingBtn" class="py-3.5 rounded-xl bg-[#1e5eff] font-bold text-white hover:bg-blue-600 transition-colors shadow-lg shadow-blue-500/20 min-h-[48px]">Ajukan Booking</button>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="modal-sheet" id="detailModal">
-    <div class="sheet">
-      <div class="sheet-head"><div class="sheet-handle"></div><div class="flex items-center justify-between"><h3 class="text-lg font-extrabold text-slate-900 m-0">Detail Booking</h3><button id="closeDetailModal" class="text-slate-400 text-xl border-0 bg-transparent"><i class="fa-solid fa-xmark"></i></button></div></div>
-      <div class="sheet-body" id="detailBody"></div>
+  <div class="modal-overlay" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="bottom-sheet" id="detailSheet">
+      <div class="sheet-header">
+        <div class="sheet-handle"></div>
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <h3 id="detailModalTitle" class="text-lg font-extrabold text-slate-900 m-0">Detail Booking</h3>
+            <span id="detailStatusBadge" class="badge-status st-PENDING hidden"></span>
+          </div>
+          <button id="closeDetailModal" class="text-slate-400 text-xl border-0 bg-transparent p-1 hover:text-slate-600 transition-colors" aria-label="Tutup detail booking">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+      <div class="sheet-body" id="detailBody">
+        <div class="space-y-3 p-2">
+          <div class="loading-skeleton h-6 w-3/4"></div>
+          <div class="loading-skeleton h-4 w-full"></div>
+          <div class="loading-skeleton h-4 w-5/6"></div>
+          <div class="loading-skeleton h-4 w-4/5"></div>
+        </div>
+      </div>
+      <div class="sheet-footer hidden" id="detailFooter">
+        <div id="detailActionButtons" class="grid grid-cols-1 gap-3"></div>
+      </div>
     </div>
   </div>
 </div>

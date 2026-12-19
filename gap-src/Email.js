@@ -91,7 +91,7 @@ function bcsBuildInlineLogoOptions_(options) {
 function bcsGetEmailServiceConfig_() {
   var props = PropertiesService.getScriptProperties();
   return {
-    url: String(props.getProperty("EMAIL_SERVICE_URL") || "").trim(),
+    url: String(props.getProperty("EMAIL_SERVICE_URL") || "https://bcs-radiant.vercel.app/api/email/send").trim(),
     token: String(props.getProperty("EMAIL_INTERNAL_TOKEN") || "").trim()
   };
 }
@@ -160,8 +160,8 @@ function bcsSendEmail_(options) {
   }
 
   var svc = bcsGetEmailServiceConfig_();
-  if (!svc.url || !svc.token) {
-    var err = new Error("EMAIL_SERVICE_URL / EMAIL_INTERNAL_TOKEN belum diset di Script Properties. Email tidak dikirim (GmailApp/MailApp tidak digunakan).");
+  if (!svc.token) {
+    var err = new Error("EMAIL_INTERNAL_TOKEN belum diset di GAS Script Properties. Email tidak dikirim (GmailApp/MailApp tidak digunakan).");
     err.code = "EMAIL_SERVICE_NOT_CONFIGURED";
     try { logEmailEventStore_({ timestamp: new Date().toISOString(), module: options.module || "generic", recipient: String(options.to||""), cc: String(options.cc||""), subject: String(options.subject||""), status: "Configuration Missing", error: err.message, provider: "zimbra-smtp-bridge" }); } catch (_) {}
     throw err;
@@ -191,9 +191,11 @@ function bcsSendEmail_(options) {
   }
 
   var msg = (result && (result.message || result.error)) || ("HTTP " + code);
+  var diagnostic = "HTTP " + code + " - " + msg + (text ? " | raw=" + text.slice(0, 300) : "");
+  Logger.log("[MAIL][SMTP_FAIL][BRIDGE] " + diagnostic);
   Logger.log("[MAIL][SMTP_FAIL] " + msg + " | TO=" + options.to + " | SUBJECT=" + options.subject);
   // Log failure to email log sheet (best effort)
-  try { logEmailEventStore_({ timestamp: new Date().toISOString(), module: options.module || "generic", recipient: String(options.to||""), cc: String(options.cc||""), subject: String(options.subject||""), status: (result && result.status) || "Email Delivery Error", error: String(msg).slice(0, 500), correlationId: result && result.correlationId, provider: "zimbra-smtp-bridge" }); } catch (_) {}
+  try { logEmailEventStore_({ timestamp: new Date().toISOString(), module: options.module || "generic", recipient: String(options.to||""), cc: String(options.cc||""), subject: String(options.subject||""), status: (result && result.status) || "Email Delivery Error", error: String(diagnostic).slice(0, 500), correlationId: result && result.correlationId, provider: "zimbra-smtp-bridge" }); } catch (_) {}
   throw new Error(msg);
 }
 

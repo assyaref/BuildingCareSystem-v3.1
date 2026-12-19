@@ -19,12 +19,34 @@ function bcsGetLogoBlob_() {
     var file = DriveApp.getFileById(BCS_LOGO_DRIVE_FILE_ID_);
     var blob = file.getBlob();
     var contentType = String(blob.getContentType() || "").toLowerCase();
+    var bytes = blob.getBytes();
+    var size = bytes ? bytes.length : 0;
+    var name = String(file.getName() || "");
+    Logger.log("[MAIL][LOGO] Drive file loaded: name=" + name + ", mime=" + contentType + ", size=" + size + " bytes, id=" + BCS_LOGO_DRIVE_FILE_ID_);
+
     if (contentType.indexOf("image/") !== 0) {
-      Logger.log("[MAIL][LOGO] File bukan image, contentType=" + contentType);
+      Logger.log("[MAIL][LOGO] INVALID: file bukan image, contentType=" + contentType);
       return null;
     }
-    blob.setName("bcs-logo" + (contentType.indexOf("png") > -1 ? ".png" : (contentType.indexOf("jpeg") > -1 || contentType.indexOf("jpg") > -1 ? ".jpg" : "")));
-    return blob;
+    if (!size || size < 100) {
+      Logger.log("[MAIL][LOGO] INVALID: blob kosong/terlalu kecil, size=" + size);
+      return null;
+    }
+
+    var ext = ".png";
+    if (contentType.indexOf("jpeg") > -1 || contentType.indexOf("jpg") > -1) ext = ".jpg";
+    else if (contentType.indexOf("gif") > -1) ext = ".gif";
+    else if (contentType.indexOf("png") > -1) ext = ".png";
+
+    var safeBlob = blob.copyBlob().setName("bcs-logo" + ext).setContentTypeFromExtension();
+    // Pastikan content type image tetap terjaga setelah setContentTypeFromExtension
+    var finalType = String(safeBlob.getContentType() || "").toLowerCase();
+    if (finalType.indexOf("image/") !== 0) {
+      safeBlob = blob.copyBlob().setName("bcs-logo" + ext);
+      safeBlob.setContentType(contentType);
+    }
+    Logger.log("[MAIL][LOGO] Blob siap: name=" + safeBlob.getName() + ", mime=" + safeBlob.getContentType() + ", size=" + safeBlob.getBytes().length);
+    return safeBlob;
   } catch (e) {
     Logger.log("[MAIL][LOGO] Gagal ambil logo Drive: " + e.toString());
     return null;
@@ -41,16 +63,18 @@ function bcsBuildInlineLogoOptions_(options) {
   if (options.from || options.senderEmail) out.from = String(options.from || options.senderEmail).trim();
 
   var logoBlob = bcsGetLogoBlob_();
+  var hasCid = String(out.htmlBody || "").indexOf("cid:" + BCS_LOGO_CID_) > -1;
+  Logger.log("[MAIL][LOGO] build options: hasCidInHtml=" + hasCid + ", blob=" + (logoBlob ? "YES" : "NO"));
+
   if (logoBlob) {
     out.inlineImages = Object.assign({}, options.inlineImages || {});
     out.inlineImages[BCS_LOGO_CID_] = logoBlob;
-    Logger.log("[MAIL][LOGO] CID inline logo attached (" + BCS_LOGO_CID_ + ")");
+    Logger.log("[MAIL][LOGO] CID inline logo attached (key=" + BCS_LOGO_CID_ + ", cidRef=cid:" + BCS_LOGO_CID_ + ", mime=" + logoBlob.getContentType() + ", bytes=" + logoBlob.getBytes().length + ")");
   } else {
-    // Fallback aman: gunakan asset HTTPS publik jika blob Drive tidak bisa diambil.
-    // (Outlook classic mungkin tetap memblokir gambar remote, tapi lebih baik daripada CID broken.)
-    out.htmlBody = String(out.htmlBody || "").split("cid:" + BCS_LOGO_CID_).join("https://bcs-radiant.vercel.app/assets/img/email/mr-logo.png");
+    // PENTING: jangan ganti CID diam-diam. Biarkan CID tetap agar masalah terlihat di log,
+    // dan tambahkan fallback URL hanya jika memang tidak ada CID (bukan kasus normal).
     if (options.inlineImages) out.inlineImages = options.inlineImages;
-    Logger.log("[MAIL][LOGO] CID logo tidak tersedia, fallback ke URL https");
+    Logger.log("[MAIL][LOGO][WARN] Blob logo tidak tersedia. HTML tetap memakai CID; kirim tanpa inlineImages logo (akan broken jika tidak diperbaiki).");
   }
   if (options.attachments) out.attachments = options.attachments;
   return out;
@@ -91,6 +115,23 @@ function bcsSendEmail_(options) {
     if (options.attachments) gmailOptions.attachments = options.attachments;
   }
 
+  // Diagnostic log (penting untuk audit Outlook CID)
+  try {
+    var html = String(gmailOptions.htmlBody || "");
+    var hasCid = html.indexOf("cid:" + BCS_LOGO_CID_) > -1;
+    var imgKeys = gmailOptions.inlineImages ? Object.keys(gmailOptions.inlineImages) : [];
+    var logoKey = !!(gmailOptions.inlineImages && gmailOptions.inlineImages[BCS_LOGO_CID_]);
+    var logoMeta = "none";
+    if (logoKey) {
+      var b = gmailOptions.inlineImages[BCS_LOGO_CID_];
+      logoMeta = String(b.getContentType && b.getContentType() || "?") + ":" + String((b.getBytes && b.getBytes().length) || 0) + "b";
+    }
+    Logger.log("[MAIL][CID] needsLogo=" + needsBcsLogo + ", hasCidInHtml=" + hasCid + ", hasLogoInlineKey=" + logoKey + ", inlineKeys=[" + imgKeys.join(",") + "], logo=" + logoMeta);
+    if (hasCid && !logoKey) Logger.log("[MAIL][CID][WARN] HTML punya cid:" + BCS_LOGO_CID_ + " tapi inlineImages key TIDAK ADA. Outlook akan broken image.");
+  } catch (diagErr) {
+    Logger.log("[MAIL][CID] diag error: " + diagErr.toString());
+  }
+
   function sendViaGmail(opts) {
     GmailApp.sendEmail(
       String(options.to).trim(),
@@ -108,14 +149,19 @@ function bcsSendEmail_(options) {
     } catch (fromErr) {
       if (!gmailOptions.from) throw fromErr;
       Logger.log("[MAIL][GMAIL_FROM_FAIL] " + fromErr.toString() + " | retry tanpa alamat pengirim custom");
+      // PENTING: clone dari gmailOptions (yang sudah berisi inlineImages/logo), bukan dari options mentah.
       var retryOptions = {
-        htmlBody: options.htmlBody || "",
+        htmlBody: gmailOptions.htmlBody || "",
         name: senderName,
         replyTo: replyTo
       };
-      if (options.cc) retryOptions.cc = options.cc;
-      if (options.inlineImages) retryOptions.inlineImages = options.inlineImages;
-      if (options.attachments) retryOptions.attachments = options.attachments;
+      if (gmailOptions.cc) retryOptions.cc = gmailOptions.cc;
+      if (gmailOptions.inlineImages) retryOptions.inlineImages = gmailOptions.inlineImages;
+      if (gmailOptions.attachments) retryOptions.attachments = gmailOptions.attachments;
+      try {
+        var rk = retryOptions.inlineImages ? Object.keys(retryOptions.inlineImages) : [];
+        Logger.log("[MAIL][RETRY] inlineKeys=[" + rk.join(",") + "], hasCid=" + (String(retryOptions.htmlBody||"").indexOf("cid:"+BCS_LOGO_CID_)>-1));
+      } catch(_re){}
       sendViaGmail(retryOptions);
       Logger.log("[MAIL][GMAIL_OK_FALLBACK_FROM] TO=" + options.to + " | SUBJECT=" + options.subject);
       return true;
@@ -123,18 +169,26 @@ function bcsSendEmail_(options) {
   } catch (gmailErr) {
     Logger.log("[MAIL][GMAIL_FAIL] " + gmailErr.toString());
 
+    // PENTING: clone dari gmailOptions agar inlineImages CID tidak hilang saat fallback.
     var mailOptions = {
       to: String(options.to).trim(),
       subject: String(options.subject || "[BCS] Notification"),
       body: String(options.body || "Building Care System Notification"),
-      htmlBody: options.htmlBody || "",
+      htmlBody: gmailOptions.htmlBody || options.htmlBody || "",
       name: senderName,
       replyTo: replyTo
     };
 
-    if (options.cc) mailOptions.cc = options.cc;
-    if (options.inlineImages) mailOptions.inlineImages = options.inlineImages;
-    if (options.attachments) mailOptions.attachments = options.attachments;
+    if (gmailOptions.cc) mailOptions.cc = gmailOptions.cc;
+    else if (options.cc) mailOptions.cc = options.cc;
+    if (gmailOptions.inlineImages) mailOptions.inlineImages = gmailOptions.inlineImages;
+    else if (options.inlineImages) mailOptions.inlineImages = options.inlineImages;
+    if (gmailOptions.attachments) mailOptions.attachments = gmailOptions.attachments;
+    else if (options.attachments) mailOptions.attachments = options.attachments;
+    try {
+      var mk = mailOptions.inlineImages ? Object.keys(mailOptions.inlineImages) : [];
+      Logger.log("[MAIL][MAILAPP_FALLBACK] inlineKeys=[" + mk.join(",") + "], hasCid=" + (String(mailOptions.htmlBody||"").indexOf("cid:"+BCS_LOGO_CID_)>-1));
+    } catch(_me){}
 
     MailApp.sendEmail(mailOptions);
     Logger.log("[MAIL][MAILAPP_OK] TO=" + options.to + " | SUBJECT=" + options.subject);

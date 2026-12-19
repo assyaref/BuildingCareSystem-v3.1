@@ -1257,6 +1257,18 @@ function markMeetingBookingNotificationRead(data){
     return success({id:id, is_read:true});
   }catch(err){ return failed(err.toString()); }
 }
+function testSendMeetingLogoEmail_(){
+  var to = Session.getEffectiveUser().getEmail();
+  var html = _mrBookingEmailHtml('Tes Logo BCS (CID)', 'Ini email uji untuk verifikasi logo CID di Outlook.', {
+    booking_code:'TEST-LOGO-001', employee_name:'Test User', department:'IT', room_name:'Ruang Uji',
+    meeting_title:'Uji Logo CID', booking_date:new Date(), start_time:'09:00', end_time:'10:00',
+    participant_count:1, requested_facilities:['Proyektor'], agenda:'Uji logo inline CID', status:'PENDING'
+  }, '', 'https://bcs-radiant.vercel.app/user-booking.html', 'Buka BCS');
+  var ok = bcsSendEmail_({to:to, subject:'[BCS][TEST] Logo CID Outlook - ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone()||'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss'), body:'Tes logo CID BCS. Jika logo tidak tampil, cek log [MAIL][CID].', htmlBody:html, name:'Building Care System', replyTo:'building.management-duri@radiant-utama.com'});
+  Logger.log('[TEST] sent=' + ok + ' to=' + to);
+  return ok;
+}
+
 function markAllMeetingBookingNotificationsRead(data){
   try{
     var a=_mrAuth(data||{},{adminOnly:false}); if(!a.ok) return a.err;

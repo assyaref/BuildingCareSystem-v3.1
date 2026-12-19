@@ -70,40 +70,45 @@ const ClockPicker=(function(){
     const closeBtn=overlay.querySelector('.cp-close');
     function renderDigits(){
       digitsEl.innerHTML='';
-      const radius=136;
+      const face=overlay.querySelector('#cpFace');
+      const fSize=face.offsetWidth||300;
+      const center=fSize/2;
+      const handEl=overlay.querySelector('#cpHand');
       if(mode==='hour'){
+        const digitRadius=fSize*0.42;
         for(let h=0;h<24;h++){
-          const ang=angleForHour(h);
-          const p=positionForAngle(ang,radius);
+          const rad=(angleForHour(h)-90)*Math.PI/180;
           const btn=document.createElement('button');
           btn.type='button';
           btn.className='cp-digit'+(h===selH?' active':'');
           btn.textContent=pad2(h);
-          btn.style.left=(p.x-18)+'px';
-          btn.style.top=(p.y-18)+'px';
+          btn.style.left=(center+Math.cos(rad)*digitRadius-18)+'px';
+          btn.style.top=(center+Math.sin(rad)*digitRadius-18)+'px';
           btn.setAttribute('aria-label','Jam '+pad2(h));
           btn.setAttribute('role','button');
           btn.addEventListener('click',()=>{selH=h;selectHour();});
           digitsEl.appendChild(btn);
         }
+        handEl.style.height=Math.round(digitRadius*0.92)+'px';
         handEl.style.transform='translate(-50%,-100%) rotate('+angleForHour(selH)+'deg)';
         noteEl.textContent='Pilih jam, kemudian pilih menit';
         labelEl.textContent='Jam';
       }else{
+        const digitRadius=fSize*0.30;
         for(let m=0;m<60;m+=5){
-          const ang=angleForMinute(m);
-          const p=positionForAngle(ang,radius*0.66);
+          const rad=(angleForMinute(m)-90)*Math.PI/180;
           const btn=document.createElement('button');
           btn.type='button';
           btn.className='cp-digit'+(m===selM?' active':'');
           btn.textContent=pad2(m);
-          btn.style.left=(p.x-18)+'px';
-          btn.style.top=(p.y-18)+'px';
+          btn.style.left=(center+Math.cos(rad)*digitRadius-18)+'px';
+          btn.style.top=(center+Math.sin(rad)*digitRadius-18)+'px';
           btn.setAttribute('aria-label','Menit '+pad2(m));
           btn.setAttribute('role','button');
           btn.addEventListener('click',()=>{selM=m;selectMinute();});
           digitsEl.appendChild(btn);
         }
+        handEl.style.height=Math.round(digitRadius*0.92)+'px';
         handEl.style.transform='translate(-50%,-100%) rotate('+angleForMinute(selM)+'deg)';
         noteEl.textContent='Pilih menit, kemudian klik Simpan';
         labelEl.textContent='Menit';

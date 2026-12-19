@@ -28,6 +28,12 @@ const UserBookingModule=(()=>{
     return date+' '+time+' WIB';
   }
   function fmtTime(t){ const n=normalizeTime24(t); if(n) return n; const dt=new Date(t); if(!isNaN(dt)) return normalizeTime24(dt)||'-'; return t||'-'; }
+  function fmtRange(start,end){
+    const s=fmtTime(start);
+    const e=fmtTime(end);
+    if(!start && !end) return '-';
+    return `${s||'-'} - ${e||'-'} WIB`;
+  }
   function statusLabel(s){ const m={PENDING:'Menunggu Persetujuan',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',COMPLETED:'Selesai'}; return m[String(s||'').toUpperCase()]||s||'-'; }
   function badgeLabel(s){ const m={PENDING:'Menunggu',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',COMPLETED:'Selesai'}; return m[String(s||'').toUpperCase()]||s||'-'; }
   function badgeClass(s){ const k=String(s||'').toUpperCase(); return 'badge-status st-'+k; }

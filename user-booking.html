@@ -251,9 +251,6 @@
           <h2>Histori Booking</h2>
           <p>Pantau status reservasi Anda</p>
         </div>
-        <button class="filter-btn" id="toggleFilterBtn" type="button">
-          <i class="fa-solid fa-sliders"></i>Filter<i class="fa-solid fa-chevron-down chevron"></i>
-        </button>
       </div>
 
       <div class="tabs-scroll">
@@ -262,15 +259,6 @@
         <button class="chip" data-status="APPROVED">Disetujui</button>
         <button class="chip" data-status="REJECTED">Ditolak</button>
         <button class="chip" data-status="CANCELLED">Dibatalkan</button>
-      </div>
-
-      <div class="filter-panel" id="filterPanel">
-        <div class="grid grid-cols-2 gap-2">
-          <div class="col-span-2"><label class="mini-label">Cari Ruang</label><input id="filterSearch" class="field" placeholder="Nama / lokasi ruang..." /></div>
-          <div><label class="mini-label">Tanggal Cek Ketersediaan</label><input id="filterDate" type="date" class="field" /></div>
-          <div><label class="mini-label">Kapasitas Min.</label><input id="filterCapacity" type="number" min="1" class="field" placeholder="Contoh: 10" /></div>
-        </div>
-        <div class="text-[10px] text-slate-500 mt-2">* Filter ini untuk pencarian ruang/ketersediaan, tidak memfilter histori booking.</div>
       </div>
 
       <div id="myBookingList"><div class="empty">Memuat booking...</div></div>

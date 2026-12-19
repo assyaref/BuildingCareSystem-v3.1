@@ -8,8 +8,58 @@
 "use strict";
 
 // =====================================================
+// LOGO BCS (INLINE CID)
+// Sumber: Google Drive file ID (akses memakai akun/script yang sama)
+// =====================================================
+var BCS_LOGO_DRIVE_FILE_ID_ = "1dPxI4jlrC9cUHe80wGvm35pMK2Qlk-ns";
+var BCS_LOGO_CID_ = "bcsLogo";
+
+function bcsGetLogoBlob_() {
+  try {
+    var file = DriveApp.getFileById(BCS_LOGO_DRIVE_FILE_ID_);
+    var blob = file.getBlob();
+    var contentType = String(blob.getContentType() || "").toLowerCase();
+    if (contentType.indexOf("image/") !== 0) {
+      Logger.log("[MAIL][LOGO] File bukan image, contentType=" + contentType);
+      return null;
+    }
+    blob.setName("bcs-logo" + (contentType.indexOf("png") > -1 ? ".png" : (contentType.indexOf("jpeg") > -1 || contentType.indexOf("jpg") > -1 ? ".jpg" : "")));
+    return blob;
+  } catch (e) {
+    Logger.log("[MAIL][LOGO] Gagal ambil logo Drive: " + e.toString());
+    return null;
+  }
+}
+
+function bcsBuildInlineLogoOptions_(options) {
+  var out = {
+    htmlBody: options.htmlBody || "",
+    name: options.name || options.senderName || "Building Care System",
+    replyTo: options.replyTo || "building.management-duri@radiant-utama.com"
+  };
+  if (options.cc) out.cc = options.cc;
+  if (options.from || options.senderEmail) out.from = String(options.from || options.senderEmail).trim();
+
+  var logoBlob = bcsGetLogoBlob_();
+  if (logoBlob) {
+    out.inlineImages = Object.assign({}, options.inlineImages || {});
+    out.inlineImages[BCS_LOGO_CID_] = logoBlob;
+    Logger.log("[MAIL][LOGO] CID inline logo attached (" + BCS_LOGO_CID_ + ")");
+  } else {
+    // Fallback aman: gunakan asset HTTPS publik jika blob Drive tidak bisa diambil.
+    // (Outlook classic mungkin tetap memblokir gambar remote, tapi lebih baik daripada CID broken.)
+    out.htmlBody = String(out.htmlBody || "").split("cid:" + BCS_LOGO_CID_).join("https://bcs-radiant.vercel.app/assets/img/email/mr-logo.png");
+    if (options.inlineImages) out.inlineImages = options.inlineImages;
+    Logger.log("[MAIL][LOGO] CID logo tidak tersedia, fallback ke URL https");
+  }
+  if (options.attachments) out.attachments = options.attachments;
+  return out;
+}
+
+// =====================================================
 // FINAL MAIL TRANSPORT
 // GmailApp utama, MailApp sebagai fallback otomatis.
+// Mendukung inlineImages (CID) dan attachments.
 // =====================================================
 function bcsSendEmail_(options) {
   if (!options || !options.to || String(options.to).indexOf("@") === -1) {
@@ -20,14 +70,26 @@ function bcsSendEmail_(options) {
   var senderEmail = options.from || options.senderEmail || "";
   var replyTo = options.replyTo || "building.management-duri@radiant-utama.com";
 
-  var gmailOptions = {
-    htmlBody: options.htmlBody || "",
-    name: senderName,
-    replyTo: replyTo
-  };
+  var needsBcsLogo = !!(options.useBcsLogo || (options.htmlBody && String(options.htmlBody).indexOf("cid:" + BCS_LOGO_CID_) > -1));
+  var gmailOptions;
 
-  if (options.cc) gmailOptions.cc = options.cc;
-  if (senderEmail) gmailOptions.from = String(senderEmail).trim();
+  if (needsBcsLogo && !(options.inlineImages && options.inlineImages[BCS_LOGO_CID_])) {
+    gmailOptions = bcsBuildInlineLogoOptions_(options);
+    gmailOptions.name = senderName;
+    gmailOptions.replyTo = replyTo;
+    if (options.cc) gmailOptions.cc = options.cc;
+    if (senderEmail) gmailOptions.from = String(senderEmail).trim();
+  } else {
+    gmailOptions = {
+      htmlBody: options.htmlBody || "",
+      name: senderName,
+      replyTo: replyTo
+    };
+    if (options.cc) gmailOptions.cc = options.cc;
+    if (senderEmail) gmailOptions.from = String(senderEmail).trim();
+    if (options.inlineImages) gmailOptions.inlineImages = options.inlineImages;
+    if (options.attachments) gmailOptions.attachments = options.attachments;
+  }
 
   function sendViaGmail(opts) {
     GmailApp.sendEmail(
@@ -52,6 +114,8 @@ function bcsSendEmail_(options) {
         replyTo: replyTo
       };
       if (options.cc) retryOptions.cc = options.cc;
+      if (options.inlineImages) retryOptions.inlineImages = options.inlineImages;
+      if (options.attachments) retryOptions.attachments = options.attachments;
       sendViaGmail(retryOptions);
       Logger.log("[MAIL][GMAIL_OK_FALLBACK_FROM] TO=" + options.to + " | SUBJECT=" + options.subject);
       return true;
@@ -69,6 +133,8 @@ function bcsSendEmail_(options) {
     };
 
     if (options.cc) mailOptions.cc = options.cc;
+    if (options.inlineImages) mailOptions.inlineImages = options.inlineImages;
+    if (options.attachments) mailOptions.attachments = options.attachments;
 
     MailApp.sendEmail(mailOptions);
     Logger.log("[MAIL][MAILAPP_OK] TO=" + options.to + " | SUBJECT=" + options.subject);

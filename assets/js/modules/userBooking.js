@@ -79,7 +79,8 @@ const UserBookingModule=(()=>{
     $('formDate').min = todayStr();
     $('formStart').value = '09:00';
     $('formEnd').value = '10:00';
-    $('filterDate').value = todayStr();
+    const filterDate = $('filterDate');
+    if (filterDate) filterDate.value = todayStr();
   }
 
   function bindEvents(){
@@ -91,11 +92,6 @@ const UserBookingModule=(()=>{
     $('refreshBtn').addEventListener('click',()=>refreshAll());
     $('openBookingBtn').addEventListener('click',()=>openBookingModal());
     on('bottomBookingBtn','click',()=>openBookingModal());
-    on('toggleFilterBtn','click',function(){
-      const panel=$('filterPanel'); if(!panel) return;
-      panel.classList.toggle('show');
-      this.classList.toggle('open',panel.classList.contains('show'));
-    });
     $('closeBookingModal').addEventListener('click',closeBookingModal);
     $('cancelFormBtn').addEventListener('click',closeBookingModal);
     $('bookingModal').addEventListener('click',e=>{ if(e.target.id==='bookingModal') closeBookingModal(); });
@@ -113,9 +109,6 @@ const UserBookingModule=(()=>{
       checkRoomConflict(); updateSummary();
     });
     ['formDate','formStart','formEnd'].forEach(id=>$(id).addEventListener('change',checkRoomConflict));
-    $('filterSearch').addEventListener('input',renderRooms);
-    $('filterCapacity').addEventListener('input',renderRooms);
-    $('filterDate').addEventListener('change',()=>{ loadAvailability(); });
     document.querySelectorAll('.chip[data-status]').forEach(ch=>ch.addEventListener('click',function(){
       document.querySelectorAll('.chip[data-status]').forEach(x=>x.classList.remove('active'));
       this.classList.add('active'); state.filterStatus=this.dataset.status||''; renderMyBookings();
@@ -179,7 +172,8 @@ const UserBookingModule=(()=>{
 
   async function loadAvailability(){
     try{
-      const date=$('filterDate').value || todayStr();
+      const dateEl = $('filterDate');
+      const date = (dateEl && dateEl.value) ? dateEl.value : todayStr();
       const res = await api('getMeetingRoomAvailability', {date});
       const list = res?.data?.availability || res?.availability || [];
       if(list.length){
@@ -211,8 +205,12 @@ const UserBookingModule=(()=>{
   }
 
   function renderRooms(){
-    const q=($('filterSearch').value||'').toLowerCase().trim();
-    const minCap=Number($('filterCapacity').value||0);
+    const searchEl = $('filterSearch');
+    const capEl = $('filterCapacity');
+    const dateEl = $('filterDate');
+    const q=((searchEl && searchEl.value) || '').toLowerCase().trim();
+    const minCap=Number((capEl && capEl.value) || 0);
+    const refDate = (dateEl && dateEl.value) ? dateEl.value : todayStr();
     let rooms=state.rooms.filter(r=>{
       if(!r.is_active && r.is_active!==undefined) return false;
       const hay=[r.room_name,r.location,r.building,r.floor].join(' ').toLowerCase();
@@ -232,7 +230,7 @@ const UserBookingModule=(()=>{
       const bookedSlotsHtml = (()=>{
         if(!a||!Array.isArray(a.bookings)||!a.bookings.length) return '<div class="mt-2 text-[10px] text-green-600 font-medium flex items-center gap-1"><i class="fa-solid fa-circle-check"></i>Belum ada booking pada tanggal ini</div>';
         const items=a.bookings.slice(0,3).map(b=>{
-          const tgl = b.booking_date ? fmtDate(b.booking_date) : fmtDate($('filterDate').value||todayStr());
+          const tgl = b.booking_date ? fmtDate(b.booking_date) : fmtDate(refDate);
           const judul = esc(b.meeting_title||'Meeting');
           return `<div class="w-full px-2 py-1.5 bg-amber-50 border border-amber-200 rounded text-[10px] text-amber-800">
             <div class="font-semibold flex items-center gap-1"><i class="fa-solid fa-clock text-[8px]"></i>${esc(tgl)} • ${fmtTime(b.start_time)}-${fmtTime(b.end_time)} WIB</div>

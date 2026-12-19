@@ -901,7 +901,7 @@ function _mrEmailNoticeFile_(icon, tone){
   return "mr-note-info.png";
 }
 function _mrEmailLogo_(){
-  return _mrEmailPng_("mr-logo.png",56,56,"","Building Care System");
+  return '<img src="cid:bcsLogo" width="56" height="56" alt="Building Care System" style="display:block;width:56px;height:56px;border:0;outline:none;text-decoration:none;">';
 }
 function _mrEmailSpacer_(height){
   var h=_mrNum(height,10)||10;
@@ -1023,8 +1023,8 @@ function _mrBookingEmailHtml(title, intro, booking, extraHtml, ctaUrl, ctaLabel)
   var participants=_mrEsc(String(_mrNum(booking.participant_count,0)))+' orang';
   var facilities=_mrEsc(_mrFormatFacilities(booking.requested_facilities)||'-');
   var year=String((new Date()).getFullYear());
-  var logoUrl='https://lh3.googleusercontent.com/d/1dPxI4jlrC9cUHe80wGvm35pMK2Q1k-ns=s256';
-  var logoLink='https://drive.google.com/file/d/1dPxI4jlrC9cUHe80wGvm35pMK2Q1k-ns/view?usp=sharing';
+  var logoCid='bcsLogo';
+  var logoLink='https://drive.google.com/file/d/1dPxI4jlrC9cUHe80wGvm35pMK2Qlk-ns/view?usp=sharing';
   var appUrl='https://bcs-radiant.vercel.app';
   var cta=_mrEsc(ctaUrl||appUrl);
   var ctaText=_mrEsc(ctaLabel||'BUKA BUILDING CARE SYSTEM');
@@ -1085,7 +1085,7 @@ function _mrBookingEmailHtml(title, intro, booking, extraHtml, ctaUrl, ctaLabel)
             '<tr>'+
               '<td width="74" valign="middle" style="width:74px;padding-right:16px;">'+
                 '<a href="'+_mrEsc(logoLink)+'" target="_blank" style="text-decoration:none;display:inline-block;">'+
-                  '<img src="'+_mrEsc(logoUrl)+'" width="64" height="64" alt="Logo Building Care System" border="0" style="display:block;width:64px;height:64px;border:1px solid rgba(217,184,95,0.45);border-radius:10px;background-color:#ffffff;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;">'+
+                  '<img src="cid:'+_mrEsc(logoCid)+'" width="64" height="64" alt="Logo Building Care System" border="0" style="display:block;width:64px;height:64px;border:1px solid rgba(217,184,95,0.45);border-radius:10px;background-color:#ffffff;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;">'+
                 '</a>'+
               '</td>'+
               '<td valign="middle">'+

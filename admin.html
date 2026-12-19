@@ -2679,7 +2679,6 @@ main.content,
                 if (!cfg.smtp.host) errs.push('SMTP Host wajib diisi.');
                 if (!cfg.smtp.port) errs.push('SMTP Port wajib diisi.');
                 if (cfg.smtp.authEnabled && !cfg.smtp.username) errs.push('SMTP Username wajib diisi saat auth aktif.');
-                if (cfg.smtp.authEnabled && !emailConfigState.hasPassword && !cfg.smtp.password) errs.push('SMTP Password wajib diisi (belum ada password tersimpan).');
                 if (!cfg.sender.email) errs.push('Sender Email wajib diisi.');
                 return errs;
             }
@@ -2737,8 +2736,6 @@ main.content,
             async function testEmailConnection(){
                 clearEmailAlert();
                 var cfg = collectEmailConfigFromUI();
-                // require saved password if none typed
-                if (!cfg.smtp.password && !emailConfigState.hasPassword) { showEmailAlert('warning','SMTP Password belum dikonfigurasi.'); return; }
                 var btn = document.getElementById('btnTestConnection');
                 var old = btn ? btn.innerHTML : '';
                 if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm"></span> Testing...'; }
@@ -2786,6 +2783,49 @@ main.content,
                 }
             }
 
+            var emailLogsTimer = null;
+
+            function normalizeLogsPayload(res){
+                var data = (res && res.data) || {};
+                var logs = null;
+                var total = data && data.total;
+                var page = data && data.page;
+                var limit = data && data.limit;
+                if (Array.isArray(data.logs)) {
+                    logs = data.logs;
+                } else if (Array.isArray(res && res.logs)) {
+                    logs = res.logs;
+                    if (total === undefined) total = res.total;
+                    if (page === undefined) page = res.page;
+                    if (limit === undefined) limit = res.limit;
+                } else if (Array.isArray(data)) {
+                    logs = data;
+                    total = logs.length;
+                    page = 1;
+                    limit = logs.length;
+                } else if (data && Array.isArray(data.data)) {
+                    logs = data.data;
+                    if (total === undefined) total = data.total;
+                    if (page === undefined) page = data.page;
+                    if (limit === undefined) limit = data.limit;
+                }
+                if (!logs) return null;
+                return {
+                    logs: logs,
+                    total: Number(total) > 0 ? Math.floor(Number(total)) : logs.length,
+                    page: Number(page) > 0 ? Math.floor(Number(page)) : 1,
+                    limit: Number(limit) > 0 ? Math.floor(Number(limit)) : logs.length
+                };
+            }
+
+            function fmtWibClock(d){
+                try {
+                    return new Date(d).toLocaleTimeString('id-ID', { timeZone:'Asia/Jakarta', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+                } catch(e) {
+                    return new Date().toLocaleTimeString('id-ID');
+                }
+            }
+
             async function loadEmailLogs(){
                 var tbody = document.getElementById('emailLogsBody');
                 if (!tbody) return;
@@ -2794,16 +2834,16 @@ main.content,
                     var q = encodeURIComponent(String(document.getElementById('emailLogSearch')?.value || '').trim());
                     var status = encodeURIComponent(String(document.getElementById('emailLogStatus')?.value || '').trim());
                     var url = '/api/email/logs?page=' + emailConfigState.logsPage + '&limit=' + emailConfigState.logsLimit + '&q=' + q + '&status=' + status;
-                    var res = await emailApiFetch(url, { method:'GET' });
+                    var res = await emailApiFetch(url, { method:'GET', cache:'no-store' });
                     if (!res || !res.success) throw new Error((res && (res.message || res.error)) || 'Gagal memuat log email.');
-                    var data = res.data || {};
-                    var logs = data.logs || [];
+                    var payload = normalizeLogsPayload(res);
+                    var logs = payload ? payload.logs : [];
                     if (!logs.length) {
                         tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Belum ada log email.</td></tr>';
                     } else {
                         tbody.innerHTML = logs.map(function(l){
                             var st = String(l.status||'-');
-                            var cls = st === 'Email Sent' || st === 'Connection Successful' ? 'active' : (st === 'Configuration Missing' || st === 'SMTP Not Tested' ? 'inactive' : 'inactive');
+                            var cls = st === 'Email Sent' || st === 'Connection Successful' ? 'active' : 'inactive';
                             var err = String(l.error||'');
                             return '<tr>'+
                                 '<td style="padding:10px 16px;font-size:12px;color:var(--text-secondary);white-space:nowrap;">'+escapeHtml(l.timestamp||'-')+'</td>'+
@@ -2816,12 +2856,12 @@ main.content,
                         }).join('');
                     }
                     var info = document.getElementById('emailLogsInfo');
-                    var total = Number(data.total||0);
-                    var page = Number(data.page||1);
-                    var limit = Number(data.limit||20);
+                    var total = payload ? payload.total : logs.length;
+                    var page = payload ? payload.page : emailConfigState.logsPage;
+                    var limit = payload ? payload.limit : emailConfigState.logsLimit;
                     var from = total ? ((page-1)*limit + 1) : 0;
                     var to = Math.min(page*limit, total);
-                    if (info) info.textContent = total ? ('Menampilkan '+from+'-'+to+' dari '+total+' log') : 'Tidak ada log';
+                    if (info) info.textContent = (total ? ('Menampilkan '+from+'-'+to+' dari '+total+' log') : 'Tidak ada log') + ' · Diperbarui ' + fmtWibClock(new Date());
                     document.getElementById('emailLogsPrev').disabled = page <= 1;
                     document.getElementById('emailLogsNext').disabled = (page*limit) >= total;
                 } catch(e) {
@@ -2829,8 +2869,19 @@ main.content,
                 }
             }
 
+            function startEmailLogsAutoRefresh(){
+                if (emailLogsTimer) clearInterval(emailLogsTimer);
+                emailLogsTimer = setInterval(function(){
+                    if (document.visibilityState !== 'visible') return;
+                    if (!emailConfigState.loaded) return;
+                    var card = document.getElementById('emailLogsCard');
+                    if (!card || card.style.display === 'none') return;
+                    loadEmailLogs();
+                }, 30000);
+            }
+
             function bindEmailConfigEvents(){
-                document.getElementById('refreshEmailConfigBtn')?.addEventListener('click', function(){ loadEmailConfig(); loadEmailLogs(); });
+                document.getElementById('refreshEmailConfigBtn')?.addEventListener('click', function(){ emailConfigState.logsPage = 1; loadEmailConfig(); loadEmailLogs(); });
                 document.getElementById('btnSaveEmailConfig')?.addEventListener('click', saveEmailConfig);
                 document.getElementById('btnTestConnection')?.addEventListener('click', testEmailConnection);
                 document.getElementById('btnSendTestEmail')?.addEventListener('click', sendTestEmail);
@@ -2871,6 +2922,14 @@ main.content,
                 bindEmailConfigEvents();
                 await loadEmailConfig();
                 await loadEmailLogs();
+
+                if (!emailConfigState.visibilityBound) {
+                    document.addEventListener('visibilitychange', function(){
+                        if (document.visibilityState === 'visible' && emailConfigState.loaded) loadEmailLogs();
+                    });
+                    emailConfigState.visibilityBound = true;
+                }
+                startEmailLogsAutoRefresh();
 
                 if (location.hash === '#email-config' && card) {
                     setTimeout(function(){ card.scrollIntoView({behavior:'smooth', block:'start'}); }, 250);

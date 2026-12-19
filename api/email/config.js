@@ -13,9 +13,9 @@ module.exports = async function handler(req, res) {
     if (!auth.ok) return json(res, auth.status, { success: false, message: auth.message });
 
     if (req.method === "GET") {
-      const r = await gasPost("getEmailConfig", {}, token);
+      const r = await gasPost("getEmailConfig", {}, ensureServiceToken());
       if (!r || !r.success) return json(res, 400, { success: false, message: (r && r.message) || "Gagal mengambil konfigurasi." });
-      const cfg = normalizeConfig(r.data && r.data.config ? r.data.config : r.data, {});
+      const cfg = normalizeConfig({}, r.data && r.data.config ? r.data.config : r.data || {});
       return json(res, 200, { success: true, data: publicConfig(cfg) });
     }
 

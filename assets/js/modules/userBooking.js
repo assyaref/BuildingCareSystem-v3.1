@@ -263,7 +263,7 @@ const UserBookingModule=(()=>{
       const bookings=(res?.data?.bookings)||[];
       const rows=bookings.length? bookings.map(b=>`<div class="booking-item">
           <div class="flex justify-between gap-2"><div class="font-bold text-sm text-slate-900">${esc(b.meeting_title||'Terbooking')}</div><span class="${badgeClass(b.status)}">${esc(statusLabel(b.status))}</span></div>
-          <div class="text-xs text-slate-500 mt-1">${fmtTime(b.start_time)} - ${fmtTime(b.end_time)} WIB</div>
+          <div class="text-xs text-slate-500 mt-1">${fmtTime(b.start_time)} - ${fmtTime(b.end_time)} WIB · ${esc(b.employee_name||b.employee_id||'Pemesan tidak diketahui')}</div>
         </div>`).join('') : '<div class="empty">Belum ada booking pada tanggal ini.</div>';
       $('detailBody').innerHTML=`<div class="mb-3"><div class="text-sm font-extrabold text-slate-900">${esc(room?.room_name||'Ruang Meeting')}</div><div class="muted">${fmtDate(date)} · Kapasitas ${esc(room?.capacity||'-')} orang</div></div>${rows}`;
       $('detailFooter').classList.add('hidden');

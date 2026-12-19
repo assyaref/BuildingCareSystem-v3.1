@@ -878,79 +878,88 @@ function _mrFormatFacilities(fac){ var arr=_mrJson(fac,[]); if(!Array.isArray(ar
 function _mrStatusLabel(s){ s=String(s||"").toUpperCase(); return ({PENDING:"MENUNGGU PERSETUJUAN",APPROVED:"DISETUJUI",REJECTED:"DITOLAK",CANCELLED:"DIBATALKAN",COMPLETED:"SELESAI",EXPIRED:"KEDALUWARSA"})[s]||s; }
 function _mrStatusColor(s){ s=String(s||"").toUpperCase(); return ({PENDING:"#d97706",APPROVED:"#16a34a",REJECTED:"#dc2626",CANCELLED:"#6b7280",COMPLETED:"#2563eb",EXPIRED:"#9333ea"})[s]||"#334155"; }
 
-function _mrEmailSvg_(name, size, color){
-  var s=size||18, c=color||"#ffffff";
-  var paths={
-    "barcode":'<path d="M4 5v14M8 5v14M11 5v14M14 5v14M17 5v14M20 5v14"/>',
-    "check":'<path d="M20 6L9 17l-5-5"/>',
-    "check-circle":'<circle cx="12" cy="12" r="9"/><path d="M8.3 12.4l2.4 2.4 5-5.4"/>',
-    "users":'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.4a3 3 0 010 5.8"/><path d="M17 14.4c2.4.6 4 2.8 4 5.6"/>',
-    "org":'<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
-    "room":'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 20V4M14.5 12h.01"/>',
-    "meeting":'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 19c0-3 2.7-5.5 6-5.5s6 2.5 6 5.5"/><path d="M15 14.2c2.8.2 5 2.3 5 5.3"/>',
-    "calendar":'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/>',
-    "calendar-check":'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="M8.5 14.6l2.4 2.4 4.8-5.2"/>',
-    "clock":'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.4 2"/>',
-    "doc":'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
-    "bulb":'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-4 10.5c.7.6 1 1.5 1 2.5h6c0-1 .3-1.9 1-2.5A6 6 0 0012 3z"/>',
-    "info":'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
-    "alert":'<path d="M12 3l9 16H3z"/><path d="M12 9v4M12 16h.01"/>',
-    "chevron":'<path d="M9 6l6 6-6 6"/>'
+function _mrEmailAssetBase_(){
+  return "https://bcs-radiant.vercel.app/assets/img/email/";
+}
+function _mrEmailPng_(file, width, height, extraStyle, alt){
+  return '<img src="'+_mrEmailAssetBase_()+file+'" width="'+width+'" height="'+height+'" alt="'+_mrEsc(alt||"")+'" style="display:block;width:'+width+'px;height:'+height+'px;border:0;outline:none;text-decoration:none;'+(extraStyle||'')+'">';
+}
+function _mrEmailIconFile_(icon){
+  var map={
+    barcode:"mr-icon-barcode.png", check:"mr-icon-check.png", "check-circle":"mr-icon-check.png",
+    users:"mr-icon-users.png", org:"mr-icon-org.png", room:"mr-icon-room.png",
+    meeting:"mr-icon-meeting.png", calendar:"mr-icon-calendar.png", clock:"mr-icon-clock.png"
   };
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="'+c+'" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:block">'+(paths[name]||paths.info)+'</svg>';
+  return map[String(icon||"").toLowerCase()]||"mr-icon-calendar.png";
 }
-
+function _mrEmailNoticeFile_(icon, tone){
+  if(tone==="red") return "mr-notice-red.png";
+  if(tone==="slate") return "mr-notice-slate.png";
+  if(tone==="green") return "mr-notice-green.png";
+  if(icon==="doc") return "mr-note-doc.png";
+  if(icon==="bulb") return "mr-note-bulb.png";
+  return "mr-note-info.png";
+}
 function _mrEmailLogo_(){
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="54" height="54" viewBox="0 0 64 64" fill="none" style="display:block">'+
-    '<rect x="9" y="7" width="14" height="49" rx="2" fill="#eaf2ff"/>'+
-    '<rect x="25" y="16" width="17" height="40" rx="2" fill="#bcd8ff"/>'+
-    '<rect x="44" y="25" width="11" height="31" rx="2" fill="#78b0ff"/>'+
-    '<rect x="6" y="55" width="52" height="2.5" rx="1.2" fill="#eaf2ff"/>'+
-    '<rect x="13" y="13" width="3" height="5" fill="#8fb8ee"/><rect x="13" y="22" width="3" height="5" fill="#8fb8ee"/><rect x="13" y="31" width="3" height="5" fill="#8fb8ee"/><rect x="13" y="40" width="3" height="5" fill="#8fb8ee"/>'+
-    '<rect x="30" y="22" width="3" height="5" fill="#ffffff"/><rect x="30" y="31" width="3" height="5" fill="#ffffff"/><rect x="30" y="40" width="3" height="5" fill="#ffffff"/><rect x="35" y="22" width="3" height="5" fill="#ffffff"/><rect x="35" y="31" width="3" height="5" fill="#ffffff"/><rect x="35" y="40" width="3" height="5" fill="#ffffff"/>'+
-    '<rect x="47" y="31" width="2.6" height="5" fill="#eaf2ff"/><rect x="47" y="40" width="2.6" height="5" fill="#eaf2ff"/><rect x="51" y="31" width="2.6" height="5" fill="#eaf2ff"/><rect x="51" y="40" width="2.6" height="5" fill="#eaf2ff"/>'+
-  '</svg>';
+  return _mrEmailPng_("mr-logo.png",56,56,"","Building Care System");
 }
-
-function _mrEmailIconBadge_(icon, bg, size){
-  var s=size||40;
-  return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" bgcolor="'+bg+'" style="width:'+s+'px;height:'+s+'px;background-color:'+bg+';border-radius:'+(s/2)+'px"><tr>'+
-    '<td width="'+s+'" height="'+s+'" align="center" valign="middle" style="width:'+s+'px;height:'+s+'px;text-align:center;vertical-align:middle">'+_mrEmailSvg_(icon, Math.round(s*0.48), '#ffffff')+'</td>'+
-  '</tr></table>';
+function _mrEmailSpacer_(height){
+  var h=_mrNum(height,10)||10;
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td height="'+h+'" style="height:'+h+'px;line-height:'+h+'px;font-size:0">&nbsp;</td></tr></table>';
+}
+function _mrEmailStatusPill_(label, theme){
+  var t=theme||{};
+  return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" bgcolor="'+(t.border||'#bfdbfe')+'" style="background-color:'+(t.border||'#bfdbfe')+';border-collapse:separate;border-radius:999px"><tr><td style="padding:1px">'+
+    '<table role="presentation" cellpadding="0" cellspacing="0" border="0" bgcolor="'+(t.bg||'#dbeafe')+'" style="background-color:'+(t.bg||'#dbeafe')+';border-collapse:separate;border-radius:999px"><tr>'+
+      '<td style="padding:4px 12px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.3;font-weight:800;color:'+(t.accent||'#0b2a5b')+';letter-spacing:.2px;white-space:nowrap">'+_mrEsc(label)+'</td>'+
+    '</tr></table>'+
+  '</td></tr></table>';
 }
 
 function _mrEmailFieldCell_(icon, label, valueHtml){
-  return '<td class="mr-col" width="50%" valign="top" style="padding:6px">'+
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f2f6fc" style="background-color:#f2f6fc;border:1px solid #e8eff9;border-radius:14px">'+
-      '<tr>'+
-        '<td width="54" valign="middle" style="padding:11px 0 11px 11px">'+_mrEmailIconBadge_(icon, '#2457bd', 40)+'</td>'+
-        '<td valign="middle" style="padding:9px 12px 9px 9px">'+
-          '<div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.3;color:#6b7c93;margin-bottom:2px">'+_mrEsc(label)+'</div>'+
-          '<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.35;font-weight:800;color:#0b2a5b;letter-spacing:-.1px">'+valueHtml+'</div>'+
-        '</td>'+
-      '</tr>'+
+  return '<td class="mr-col" width="50%" valign="top" style="width:50%;padding:5px;">'+
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#e8eff9" style="background-color:#e8eff9;border-collapse:separate;border-radius:14px">'+
+      '<tr><td style="padding:1px">'+
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f2f6fc" style="background-color:#f2f6fc;border-collapse:separate;border-radius:13px">'+
+          '<tr>'+
+            '<td width="52" valign="middle" style="width:52px;padding:9px 0 9px 9px;">'+_mrEmailPng_(_mrEmailIconFile_(icon),42,42)+'</td>'+
+            '<td valign="middle" style="padding:9px 12px 9px 9px;">'+
+              '<div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.3;color:#6b7c93;margin:0 0 2px 0;font-weight:700">'+_mrEsc(label)+'</div>'+
+              '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.35;font-weight:800;color:#0b2a5b;margin:0;">'+valueHtml+'</div>'+
+            '</td>'+
+          '</tr>'+
+        '</table>'+
+      '</td></tr>'+
     '</table>'+
   '</td>';
 }
 
 function _mrEmailInfoBox_(icon, label, valueHtml, theme){
   var t=theme||{};
-  var bg=t.bg||'#eef4fc', border=t.border||'#e4eefb', iconColor=t.iconColor||'#2457bd', labelColor=t.labelColor||'#0b2a5b';
-  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="'+bg+'" style="background-color:'+bg+';border:1px solid '+border+';border-radius:14px;margin-top:10px">'+
-    '<tr>'+
-      '<td width="50" valign="middle" style="padding:12px 0 12px 14px">'+_mrEmailSvg_(icon, 24, iconColor)+'</td>'+
-      '<td valign="middle" style="padding:11px 16px 11px 4px">'+
-        '<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.35;font-weight:800;color:'+labelColor+';margin-bottom:2px">'+_mrEsc(label)+'</div>'+
-        '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#43556d">'+valueHtml+'</div>'+
-      '</td>'+
-    '</tr>'+
+  var bg=t.bg||'#eef4fc', border=t.border||'#e4eefb', labelColor=t.labelColor||'#0b2a5b';
+  var file=t.img||_mrEmailNoticeFile_(icon,"");
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="'+border+'" style="background-color:'+border+';border-collapse:separate;border-radius:14px">'+
+    '<tr><td style="padding:1px">'+
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="'+bg+'" style="background-color:'+bg+';border-collapse:separate;border-radius:13px">'+
+        '<tr>'+
+          '<td width="50" valign="top" style="width:50px;padding:12px 0 12px 12px;">'+_mrEmailPng_(file,34,34)+'</td>'+
+          '<td valign="top" style="padding:11px 16px 11px 8px;">'+
+            '<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.35;font-weight:800;color:'+labelColor+';margin:0 0 2px 0;">'+_mrEsc(label)+'</div>'+
+            '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#43556d;margin:0;">'+valueHtml+'</div>'+
+          '</td>'+
+        '</tr>'+
+      '</table>'+
+    '</td></tr>'+
   '</table>';
 }
 
 function _mrEmailSectionTitle_(title){
-  return '<div style="margin:0 0 8px 6px;font-family:Arial,Helvetica,sans-serif;font-size:19px;line-height:1.3;font-weight:800;color:#0b2a5b;letter-spacing:-.1px">'+
-    '<span style="display:inline-block;width:4px;height:20px;background-color:#2457bd;border-radius:3px;margin-right:10px;vertical-align:-4px"></span>'+_mrEsc(title)+
-  '</div>';
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse">'+
+    '<tr>'+
+      '<td width="4" height="20" valign="top" bgcolor="#2457bd" style="width:4px;height:20px;background-color:#2457bd;font-size:0;line-height:0">&nbsp;</td>'+
+      '<td valign="middle" style="padding-left:10px;font-family:Arial,Helvetica,sans-serif;font-size:19px;line-height:1.3;font-weight:800;color:#0b2a5b;letter-spacing:-.1px">'+_mrEsc(title)+'</td>'+
+    '</tr>'+
+  '</table>'+_mrEmailSpacer_(8);
 }
 
 function _mrEmailAgendaBlock_(agenda){
@@ -958,29 +967,35 @@ function _mrEmailAgendaBlock_(agenda){
   if(!lines.length) return '';
   var rows=lines.map(function(line, i){
     return '<tr>'+
-      '<td width="30" valign="top" style="padding:3px 0;font-family:Arial,Helvetica,sans-serif;font-size:15.5px;line-height:1.55;color:#445970">'+(i+1)+'.</td>'+
-      '<td valign="top" style="padding:3px 0;font-family:Arial,Helvetica,sans-serif;font-size:15.5px;line-height:1.55;color:#445970">'+_mrEsc(line)+'</td>'+
+      '<td width="30" valign="top" style="width:30px;padding:3px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#445970;">'+(i+1)+'.</td>'+
+      '<td valign="top" style="padding:3px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#445970;">'+_mrEsc(line)+'</td>'+
     '</tr>';
   }).join('');
-  return '<div style="padding:0 6px">'+
-    '<div style="margin:0 0 8px;font-family:Arial,Helvetica,sans-serif;font-size:19px;line-height:1.3;font-weight:800;color:#0b2a5b;letter-spacing:-.1px"><span style="display:inline-block;width:4px;height:20px;background-color:#2457bd;border-radius:3px;margin-right:10px;vertical-align:-4px"></span>Agenda</div>'+
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#eef4fc" style="background-color:#eef4fc;border:1px solid #e4eefb;border-radius:14px">'+
-      '<tr><td style="padding:14px 20px 14px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'+rows+'</table></td></tr>'+
-    '</table>'+
-  '</div>';
+  return _mrEmailSectionTitle_("Agenda")+
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#e4eefb" style="background-color:#e4eefb;border-collapse:separate;border-radius:14px">'+
+      '<tr><td style="padding:1px">'+
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#eef4fc" style="background-color:#eef4fc;border-collapse:separate;border-radius:13px">'+
+          '<tr><td style="padding:14px 20px 14px 18px;">'+
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse">'+rows+'</table>'+
+          '</td></tr>'+
+        '</table>'+
+      '</td></tr>'+
+    '</table>';
 }
 
 function _mrEmailNotice_(label, text, tone){
+  var tone=String(tone||"").toLowerCase();
   var themes={
-    amber:{bg:"#eef4fc",border:"#e4eefb",icon:"info",iconColor:"#2457bd",labelColor:"#0b2a5b"},
-    blue:{bg:"#eef4fc",border:"#e4eefb",icon:"info",iconColor:"#2457bd",labelColor:"#0b2a5b"},
-    red:{bg:"#fef2f2",border:"#fecaca",icon:"alert",iconColor:"#dc2626",labelColor:"#991b1b"},
-    slate:{bg:"#f1f5f9",border:"#e2e8f0",icon:"info",iconColor:"#475569",labelColor:"#334155"},
-    green:{bg:"#ecfdf5",border:"#a7f3d0",icon:"check-circle",iconColor:"#15803d",labelColor:"#166534"}
+    amber:{bg:"#eef4fc",border:"#e4eefb",labelColor:"#0b2a5b"},
+    blue:{bg:"#eef4fc",border:"#e4eefb",labelColor:"#0b2a5b"},
+    red:{bg:"#fef2f2",border:"#fecaca",labelColor:"#991b1b"},
+    slate:{bg:"#f1f5f9",border:"#e2e8f0",labelColor:"#334155"},
+    green:{bg:"#ecfdf5",border:"#a7f3d0",labelColor:"#166534"}
   };
   var t=themes[tone]||themes.blue;
+  t.img=_mrEmailNoticeFile_("info",tone);
   var body=(text===undefined||text===null)?"":_mrNl2br(text);
-  return '<div style="padding:0 6px">'+_mrEmailInfoBox_(t.icon, label, body, t)+'</div>';
+  return _mrEmailInfoBox_("info", label, body, t);
 }
 
 function _mrBookingEmailHtml(title, intro, booking, extraHtml, ctaUrl, ctaLabel){
@@ -995,7 +1010,7 @@ function _mrBookingEmailHtml(title, intro, booking, extraHtml, ctaUrl, ctaLabel)
     EXPIRED:{accent:"#7e22ce",bg:"#f3e8ff",border:"#d8b4fe"}
   }[status]||{accent:"#0b2a5b",bg:"#dbeafe",border:"#bfdbfe"};
 
-  var statusPill='<span style="display:inline-block;padding:4px 14px;border-radius:999px;background-color:'+statusTheme.bg+';border:1px solid '+statusTheme.border+';color:'+statusTheme.accent+';font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.3;font-weight:800;letter-spacing:.2px">'+_mrEsc(statusLabel)+'</span>';
+  var statusPill=_mrEmailStatusPill_(statusLabel, statusTheme);
   var pairs=[
     {icon:"barcode",label:"Kode Booking",value:_mrStr(booking.booking_code)||"-"},
     {icon:"check-circle",label:"Status",raw:statusPill},
@@ -1012,92 +1027,113 @@ function _mrBookingEmailHtml(title, intro, booking, extraHtml, ctaUrl, ctaLabel)
     var a=pairs[i], b=pairs[i+1];
     fieldsHtml+='<tr>'+
       _mrEmailFieldCell_(a.icon,a.label,a.raw!==undefined?a.raw:_mrEsc(a.value))+
-      (b?_mrEmailFieldCell_(b.icon,b.label,b.raw!==undefined?b.raw:_mrEsc(b.value)):'<td class="mr-col" width="50%" style="padding:6px">&nbsp;</td>')+
+      (b?_mrEmailFieldCell_(b.icon,b.label,b.raw!==undefined?b.raw:_mrEsc(b.value)):'<td class="mr-col" width="50%" style="width:50%;padding:5px;">&nbsp;</td>')+
     '</tr>';
   }
 
   var agendaHtml=_mrEmailAgendaBlock_(booking.agenda);
-  var boxesHtml="";
+  var boxList=[];
   var notes=_mrStr(booking.notes);
-  if(notes) boxesHtml+=_mrEmailInfoBox_("doc","Catatan",_mrNl2br(notes));
+  if(notes) boxList.push(_mrEmailInfoBox_("doc","Catatan",_mrNl2br(notes)));
   var facilities=_mrFormatFacilities(booking.requested_facilities);
-  if(facilities) boxesHtml+=_mrEmailInfoBox_("bulb","Fasilitas",_mrEsc(facilities));
-  if(boxesHtml) boxesHtml='<div style="padding:0 6px">'+boxesHtml+'</div>';
+  if(facilities) boxList.push(_mrEmailInfoBox_("bulb","Fasilitas",_mrEsc(facilities)));
+  var boxesHtml=boxList.join(_mrEmailSpacer_(8));
 
   var ctaBtn='';
   if(ctaUrl){
-    ctaBtn='<tr><td align="center" style="padding:26px 36px 8px">'+
+    var checkImg=_mrEmailPng_("mr-cta-check.png",24,24,"display:inline-block;vertical-align:middle;");
+    var chevImg=_mrEmailPng_("mr-cta-chevron.png",16,16,"display:inline-block;vertical-align:middle;");
+    ctaBtn='<tr><td align="center" style="padding:26px 32px 8px 32px;">'+
       '<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>'+
-        '<td bgcolor="#0b2a5b" style="background-color:#0b2a5b;border-radius:999px">'+
-          '<a href="'+_mrEsc(ctaUrl)+'" target="_blank" style="display:inline-block;padding:12px 28px 12px 22px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;font-weight:800;color:#ffffff;text-decoration:none;border-radius:999px;white-space:nowrap">'+
-            '<span style="display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background-color:#ffffff;color:#0b2a5b;text-align:center;font-size:15px;font-weight:900;vertical-align:middle;margin-right:9px">&#10003;</span>'+
-            '<span style="vertical-align:middle">'+_mrEsc(ctaLabel||'Buka Dashboard')+'</span>'+
-            '<span style="display:inline-block;vertical-align:middle;margin-left:8px">'+_mrEmailSvg_("chevron",16,"#ffffff")+'</span>'+
+        '<td align="center" bgcolor="#0b2a5b" style="background-color:#0b2a5b;border-radius:999px;padding:11px 24px;">'+
+          '<a href="'+_mrEsc(ctaUrl)+'" target="_blank" style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:24px;font-weight:800;color:#ffffff;text-decoration:none;display:inline-block;">'+
+            checkImg+
+            '<span style="display:inline-block;vertical-align:middle;color:#ffffff;font-size:15px;line-height:24px;font-weight:800;">&nbsp;'+_mrEsc(ctaLabel||'Buka Dashboard')+'</span>'+
+            '<span style="display:inline-block;vertical-align:middle;">&nbsp;</span>'+chevImg+
           '</a>'+
         '</td>'+
       '</tr></table>'+
     '</td></tr>';
   }
 
-  return '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>'+_mrEsc(title)+'</title>'+
-    '<style>@media only screen and (max-width:600px){.mr-col{display:block!important;width:100%!important;padding:5px 0!important}.mr-pad{padding-left:22px!important;padding-right:22px!important}.mr-title{font-size:25px!important}.mr-page{padding:12px 6px!important}}</style>'+
+  var headerHtml='<tr><td bgcolor="#082247" class="mr-header-pad" style="background-color:#082247;padding:22px 30px 22px 32px;">'+
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'+
+      '<td valign="middle">'+
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'+
+          '<td width="66" valign="middle" style="width:66px;padding-right:14px;">'+_mrEmailLogo_()+'</td>'+
+          '<td width="1" bgcolor="#35527a" style="width:1px;background-color:#35527a;font-size:0;line-height:0">&nbsp;</td>'+
+          '<td valign="middle" style="padding-left:14px;">'+
+            '<div style="font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.25;font-weight:800;color:#ffffff;letter-spacing:.3px">BUILDING CARE SYSTEM</div>'+
+            '<div style="margin-top:4px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.2;font-weight:700;color:#9ec5ff;letter-spacing:3.6px">RADIANT GROUP</div>'+
+          '</td>'+
+        '</tr></table>'+
+      '</td>'+
+      '<td class="mr-hide-sm" width="230" align="right" valign="middle" style="width:230px;padding-left:10px;">'+_mrEmailPng_("mr-header-accent.png",230,125)+'</td>'+
+    '</tr></table>'+
+  '</td></tr>';
+
+  var heroHtml='<tr><td class="mr-pad" style="padding:30px 32px 0 32px;">'+
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'+
+      '<td width="104" valign="top" style="width:104px;padding:0 16px 0 0;">'+_mrEmailPng_("mr-hero-calendar.png",88,88)+'</td>'+
+      '<td valign="top">'+
+        '<div class="mr-title" style="font-family:Arial,Helvetica,sans-serif;font-size:28px;line-height:1.24;font-weight:800;color:#0b2a5b;letter-spacing:-.5px;margin:0 0 10px 0;">'+_mrEsc(title)+'</div>'+
+        '<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#4f627a;margin:0;">'+_mrEsc(intro)+'</div>'+
+      '</td>'+
+    '</tr></table>'+
+  '</td></tr>';
+
+  var dividerHtml='<tr><td class="mr-pad" style="padding:22px 32px 0 32px;">'+
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td height="1" bgcolor="#e5edf7" style="height:1px;background-color:#e5edf7;font-size:0;line-height:0">&nbsp;</td></tr></table>'+
+  '</td></tr>';
+
+  var detailHtml='<tr><td class="mr-pad" style="padding:20px 26px 0 26px;">'+
+    _mrEmailSectionTitle_("Detail Booking")+
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">'+fieldsHtml+'</table>'+
+  '</td></tr>';
+
+  var agendaRow=agendaHtml?'<tr><td class="mr-pad" style="padding:18px 26px 0 26px;">'+agendaHtml+'</td></tr>':'';
+  var boxesRow=boxesHtml?'<tr><td class="mr-pad" style="padding:14px 26px 0 26px;">'+boxesHtml+'</td></tr>':'';
+  var extraRow=extraHtml?'<tr><td class="mr-pad" style="padding:14px 26px 0 26px;">'+extraHtml+'</td></tr>':'';
+
+  var footerHtml='<tr><td class="mr-pad" style="padding:14px 32px 22px 32px;">'+
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'+
+      '<td width="30%" height="1" bgcolor="#dbe5f1" style="width:30%;height:1px;background-color:#dbe5f1;font-size:0;line-height:0">&nbsp;</td>'+
+      '<td align="center" class="mr-footer-text" style="padding:0 12px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.4;font-weight:700;color:#71839b;white-space:nowrap">Building Care System&nbsp; &bull; &nbsp;Radiant Group</td>'+
+      '<td width="30%" height="1" bgcolor="#dbe5f1" style="width:30%;height:1px;background-color:#dbe5f1;font-size:0;line-height:0">&nbsp;</td>'+
+    '</tr></table>'+
+    _mrEmailSpacer_(9)+
+    '<div align="center" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.4;color:#7b8ca3">Powered by <a href="https://assyaref.dev" target="_blank" style="color:#1f5bbf;font-weight:800;text-decoration:none">assyaref.dev</a></div>'+
+  '</td></tr>';
+
+  var waveHtml='<tr><td style="padding:0;font-size:0;line-height:0;">'+
+    '<img src="'+_mrEmailAssetBase_()+'mr-footer-wave.png" width="720" height="58" alt="" style="display:block;width:100%;max-width:720px;height:auto;border:0;outline:none;text-decoration:none;">'+
+  '</td></tr>';
+
+  return '<!DOCTYPE html><html lang="id" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">'+
+    '<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="x-apple-disable-message-reformatting">'+
+    '<title>'+_mrEsc(title)+'</title>'+
+    '<style>'+
+      '@media only screen and (max-width:620px){'+
+        '.mr-shell{width:100%!important;max-width:100%!important}'+
+        '.mr-pad{padding-left:20px!important;padding-right:20px!important}'+
+        '.mr-header-pad{padding:20px 22px!important}'+
+        '.mr-title{font-size:24px!important;line-height:1.3!important}'+
+        '.mr-col{display:block!important;width:100%!important;padding:5px 0!important}'+
+        '.mr-hide-sm{display:none!important;width:0!important;height:0!important;overflow:hidden!important}'+
+        '.mr-footer-text{white-space:normal!important}'+
+      '}'+
+    '</style>'+
+    '<!--[if mso]><style type="text/css">table,td,div,h1,h2,p,a{font-family:Arial,Helvetica,sans-serif!important;}table{border-collapse:collapse!important;}</style><![endif]-->'+
     '</head>'+
-    '<body style="margin:0;padding:0;background-color:#edf3fa;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%">'+
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#edf3fa" style="background-color:#edf3fa;padding:24px 12px">'+
-      '<tr><td align="center" class="mr-page">'+
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:720px;width:100%">'+
-          '<tr><td bgcolor="#0a254f" class="mr-pad" style="background-color:#0a254f;background-image:linear-gradient(112deg,#082247 0%,#0b2a5b 54%,#1f5cbd 54%,#1f5cbd 77%,#3b8ef2 77%,#3b8ef2 100%);border-radius:28px 28px 0 0;padding:22px 34px 68px">'+
-            '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'+
-              '<td width="66" valign="middle" style="padding-right:16px">'+_mrEmailLogo_()+'</td>'+
-              '<td valign="middle" style="padding-right:16px"><div style="width:1px;height:40px;background-color:rgba(255,255,255,.38);font-size:0;line-height:0">&nbsp;</div></td>'+
-              '<td valign="middle">'+
-                '<div style="font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.25;font-weight:800;color:#ffffff;letter-spacing:.3px">BUILDING CARE SYSTEM</div>'+
-                '<div style="margin-top:4px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.2;font-weight:700;color:#9ec5ff;letter-spacing:3.6px">RADIANT GROUP</div>'+
-              '</td>'+
-            '</tr></table>'+
-          '</td></tr>'+
-          '<tr><td bgcolor="#edf3fa" style="background-color:#edf3fa;padding:0">'+
-            '<div style="margin-top:-48px;position:relative">'+
-            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="background-color:#ffffff;border-radius:28px 28px 0 0">'+
-              '<tr><td class="mr-pad" style="padding:34px 38px 0">'+
-                '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'+
-                  '<td width="96" valign="top" style="padding:0 18px 0 0">'+
-                    '<table role="presentation" cellpadding="0" cellspacing="0" border="0" bgcolor="#e8f1fd" style="width:84px;height:84px;background-color:#e8f1fd;border-radius:42px"><tr>'+
-                      '<td width="84" height="84" align="center" valign="middle" style="width:84px;height:84px;text-align:center;vertical-align:middle">'+_mrEmailSvg_("calendar-check",42,"#2457bd")+'</td>'+
-                    '</tr></table>'+
-                  '</td>'+
-                  '<td valign="top">'+
-                    '<div class="mr-title" style="font-family:Arial,Helvetica,sans-serif;font-size:30px;line-height:1.24;font-weight:800;color:#0b2a5b;letter-spacing:-.5px;max-width:360px">'+_mrEsc(title)+'</div>'+
-                    '<div style="margin-top:12px;font-family:Arial,Helvetica,sans-serif;font-size:16.5px;line-height:1.6;color:#4f627a">'+_mrEsc(intro)+'</div>'+
-                  '</td>'+
-                '</tr></table>'+
-              '</td></tr>'+
-              '<tr><td class="mr-pad" style="padding:22px 38px 0"><div style="height:1px;background-color:#e5edf7;font-size:0;line-height:0">&nbsp;</div></td></tr>'+
-              '<tr><td class="mr-pad" style="padding:20px 32px 0">'+
-                _mrEmailSectionTitle_("Detail Booking")+
-                '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 6px">'+
-                  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'+fieldsHtml+'</table>'+
-                '</td></tr></table>'+
-                (agendaHtml?'<div style="margin-top:18px">'+agendaHtml+'</div>':'')+
-                (boxesHtml?'<div style="margin-top:4px">'+boxesHtml+'</div>':'')+
-                (extraHtml?'<div style="margin-top:10px">'+extraHtml+'</div>':'')+
-              '</td></tr>'+
-              ctaBtn+
-              '<tr><td class="mr-pad" style="padding:14px 36px 24px">'+
-                '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'+
-                  '<td width="34%" style="height:1px;background-color:#dbe5f1;font-size:0;line-height:0">&nbsp;</td>'+
-                  '<td align="center" style="padding:0 14px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.4;font-weight:700;color:#71839b;white-space:nowrap">Building Care System&nbsp; &bull; &nbsp;Radiant Group</td>'+
-                  '<td width="34%" style="height:1px;background-color:#dbe5f1;font-size:0;line-height:0">&nbsp;</td>'+
-                '</tr></table>'+
-                '<div align="center" style="margin-top:9px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.4;color:#7b8ca3">Powered by <a href="https://assyaref.dev" target="_blank" style="color:#1f5bbf;font-weight:800;text-decoration:none">assyaref.dev</a></div>'+
-              '</td></tr>'+
-            '</table>'+
-            '</div>'+
-          '</td></tr>'+
-          '<tr><td bgcolor="#0a254f" style="height:58px;background-color:#0a254f;background-image:linear-gradient(118deg,#082247 0%,#0a254f 55%,#1c5cc0 55%,#1c5cc0 78%,#3b8ef2 78%);border-radius:0 0 28px 28px;font-size:0;line-height:0">&nbsp;</td></tr>'+
-        '</table>'+
-      '</td></tr>'+
-    '</table>'+
+    '<body style="margin:0;padding:0;background-color:#edf3fa;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">'+
+      '<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;color:#edf3fa;">'+_mrEsc(intro)+'</div>'+
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#edf3fa" style="width:100%;background-color:#edf3fa;border-collapse:collapse;">'+
+        '<tr><td align="center" style="padding:24px 12px;">'+
+          '<table role="presentation" class="mr-shell" width="720" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:720px;background-color:#ffffff;border-collapse:collapse;">'+
+            headerHtml+heroHtml+dividerHtml+detailHtml+agendaRow+boxesRow+extraRow+ctaBtn+footerHtml+waveHtml+
+          '</table>'+
+        '</td></tr>'+
+      '</table>'+
     '</body></html>';
 }
 

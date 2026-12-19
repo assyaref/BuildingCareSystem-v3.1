@@ -22,6 +22,14 @@ function doGet(e) {
 
     var action = String(e.parameter.action || "health");
     var callback = String(e.parameter.callback || "");
+    var getData = {};
+    try {
+      getData = JSON.parse(e.parameter.data || "{}");
+    } catch (err) {
+      getData = {};
+    }
+    if (!getData || typeof getData !== "object" || Array.isArray(getData)) getData = {};
+    if (e.parameter.token && !getData.token) getData.token = String(e.parameter.token);
     var result;
 
     switch (action) {
@@ -258,38 +266,48 @@ function doGet(e) {
       // =================================================
 
       case "getMeetingRooms":
-        result = getMeetingRooms({ includeInactive: e.parameter.includeInactive || false });
+        result = getMeetingRooms(Object.assign({}, getData, {
+          includeInactive: e.parameter.includeInactive !== undefined ? e.parameter.includeInactive : (getData.includeInactive || false)
+        }));
         break;
 
       case "getMeetingRoomDetail":
-        result = getMeetingRoomDetail({ id: String(e.parameter.id || "") });
+        result = getMeetingRoomDetail(Object.assign({}, getData, { id: String(e.parameter.id || getData.id || "") }));
         break;
 
       case "getMeetingBookings":
       case "getMyMeetingBookings":
-        result = getMeetingBookings({
-          room_id: String(e.parameter.room_id || e.parameter.room || ""),
-          room: String(e.parameter.room || ""),
-          status: String(e.parameter.status || ""),
-          mine: String(e.parameter.mine || "") === "true",
-          date: String(e.parameter.date || ""),
-          date_from: String(e.parameter.date_from || ""),
-          date_to: String(e.parameter.date_to || "")
-        });
+        result = getMeetingBookings(Object.assign({}, getData, {
+          room_id: String(e.parameter.room_id || e.parameter.room || getData.room_id || ""),
+          room: String(e.parameter.room || getData.room || ""),
+          status: String(e.parameter.status || getData.status || ""),
+          mine: e.parameter.mine !== undefined ? String(e.parameter.mine) === "true" : getData.mine,
+          date: String(e.parameter.date || getData.date || ""),
+          date_from: String(e.parameter.date_from || getData.date_from || ""),
+          date_to: String(e.parameter.date_to || getData.date_to || "")
+        }));
         break;
 
       case "getMeetingBookingDetail":
-        result = getMeetingBookingDetail({ id: String(e.parameter.id || "") });
+        result = getMeetingBookingDetail(Object.assign({}, getData, { id: String(e.parameter.id || getData.id || "") }));
         break;
 
       case "getMeetingRoomSchedule":
+        result = getMeetingRoomSchedule(Object.assign({}, getData, {
+          date: String(e.parameter.date || getData.date || ""),
+          room_id: String(e.parameter.room_id || e.parameter.room || getData.room_id || "")
+        }));
+        break;
+
       case "getMeetingRoomAvailability":
-        result = getMeetingRoomSchedule({ date: String(e.parameter.date || ""), room_id: String(e.parameter.room_id || e.parameter.room || "") });
+        result = getMeetingRoomAvailability(Object.assign({}, getData, {
+          date: String(e.parameter.date || getData.date || "")
+        }));
         break;
 
       case "getMeetingBookingSummary":
       case "getBookingSummary":
-        result = getMeetingBookingSummary({});
+        result = getMeetingBookingSummary(Object.assign({}, getData));
         break;
 
       // =================================================
@@ -706,8 +724,10 @@ function doPost(e) {
         result = getMeetingBookingDetail(data);
         break;
       case "getMeetingRoomSchedule":
-      case "getMeetingRoomAvailability":
         result = getMeetingRoomSchedule(data);
+        break;
+      case "getMeetingRoomAvailability":
+        result = getMeetingRoomAvailability(data);
         break;
       case "getMeetingBookingSummary":
       case "getBookingSummary":
@@ -846,14 +866,13 @@ function jsonpResponse(
 
   var jsonString =
     JSON.stringify(data);
+  var safeCallback = String(callback || "").trim();
+  if (!/^[A-Za-z_$][0-9A-Za-z_$]{0,63}$/.test(safeCallback)) safeCallback = "";
 
-  if (
-    callback &&
-    callback.trim() !== ""
-  ) {
+  if (safeCallback) {
 
     var response =
-      callback +
+      safeCallback +
       "(" +
       jsonString +
       ");";
@@ -885,7 +904,7 @@ function version() {
     success: true,
     data: {
       build:
-        "19-12-2026-MEETING-JOY-UI-EMAIL",
+        "19-12-2026-MEETING-ROOM-IMAGE-ROBUST",
 
       app:
         CONFIG.APP.NAME,

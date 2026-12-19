@@ -4,6 +4,33 @@
   const $=id=>document.getElementById(id);
   const state={rooms:[],bookings:[],selectedDate:new Date(),currentMonth:new Date(),settings:null};
   function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+  function normalizeImageUrl(value){
+    const raw=String(value||'').trim();
+    if(!raw || !/^https?:\/\//i.test(raw)) return '';
+    try{
+      const u=new URL(raw);
+      const host=u.hostname.toLowerCase();
+      const isDrive=host==='drive.google.com'||host.endsWith('.drive.google.com')||host==='drive.usercontent.google.com'||host==='lh3.googleusercontent.com'||host.endsWith('.googleusercontent.com');
+      if(isDrive){
+        let id='';
+        const pm=u.pathname.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
+        if(pm) id=pm[1];
+        if(!id){ const q=u.searchParams.get('id'); if(q && /^[a-zA-Z0-9_-]{10,}$/.test(q)) id=q; }
+        if(id) return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w1200';
+      }
+      return u.href;
+    }catch(e){ return ''; }
+  }
+  function updateRoomImagePreview(){
+    const wrap=$('roomImagePreview'), img=$('roomImagePreviewImg'), err=$('roomImagePreviewError'), input=$('roomImage');
+    if(!wrap||!img||!input) return;
+    const url=normalizeImageUrl(input.value);
+    if(!url){ wrap.classList.add('d-none'); img.classList.add('d-none'); img.removeAttribute('src'); err?.classList.add('d-none'); return; }
+    wrap.classList.remove('d-none'); err?.classList.add('d-none'); img.classList.remove('d-none');
+    img.onload=()=>{ img.classList.remove('d-none'); err?.classList.add('d-none'); };
+    img.onerror=()=>{ img.classList.add('d-none'); err?.classList.remove('d-none'); };
+    img.src=url;
+  }
   function fmtDate(d){ if(!d) return '-'; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}); }
   function fmtDT(d){ if(!d) return '-'; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
   function statusBadge(s){ const up=String(s||'').toUpperCase(); const label={PENDING:'Menunggu',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',EXPIRED:'Kedaluwarsa',COMPLETED:'Selesai'}[up]||up; return '<span class="status-badge s-'+up+'">'+label+'</span>'; }
@@ -22,6 +49,8 @@
     $('prevMonth').addEventListener('click',()=>{ state.currentMonth.setMonth(state.currentMonth.getMonth()-1); renderCalendar(); });
     $('nextMonth').addEventListener('click',()=>{ state.currentMonth.setMonth(state.currentMonth.getMonth()+1); renderCalendar(); });
     $('saveSettingsBtn').addEventListener('click',saveSettings);
+    const roomImageInput=$('roomImage');
+    if(roomImageInput) roomImageInput.addEventListener('input',updateRoomImagePreview);
   }
 
   function loadUser(){
@@ -102,6 +131,7 @@
     $('roomCapacity').value = room?.capacity||'';
     $('roomImage').value = room?.image_url||'';
     $('roomDesc').value = room?.description||'';
+    updateRoomImagePreview();
     $('roomActive').checked = room ? !!room.is_active : true;
     const selected = new Set((Array.isArray(room?.facilities)?room.facilities:[]).map(f=>String(typeof f==='string'?f:(f.name||'')).toLowerCase()));
     const all = [...DEFAULT_FACILITIES];
@@ -115,7 +145,8 @@
   async function saveRoom(){
     const facilities=Array.from($('roomFacilitiesWrap').querySelectorAll('input[type="checkbox"]:checked')).map(i=>i.value).filter(v=>v && v!=='on');
     const other=$('facilityOtherText'); if(other && other.style.display!=='none' && other.value.trim()){ other.value.split(',').map(s=>s.trim()).filter(Boolean).forEach(v=>facilities.push(v)); }
-    const payload={ id:$('roomId').value||undefined, room_name:$('roomName').value.trim(), room_code:$('roomCode').value.trim(), building:$('roomBuilding').value.trim(), floor:$('roomFloor').value.trim(), location:$('roomLocation').value.trim(), capacity:Number($('roomCapacity').value||0), image_url:$('roomImage').value.trim(), description:$('roomDesc').value.trim(), facilities, is_active:$('roomActive').checked };
+    const imageRaw=$('roomImage').value.trim();
+    const payload={ id:$('roomId').value||undefined, room_name:$('roomName').value.trim(), room_code:$('roomCode').value.trim(), building:$('roomBuilding').value.trim(), floor:$('roomFloor').value.trim(), location:$('roomLocation').value.trim(), capacity:Number($('roomCapacity').value||0), image_url:normalizeImageUrl(imageRaw)||imageRaw, description:$('roomDesc').value.trim(), facilities, is_active:$('roomActive').checked };
     if(!payload.room_name) return BCS.Joy.fire({icon:'warning',title:'Validasi',text:'Nama ruang wajib diisi.'});
     if(!payload.capacity || payload.capacity<1) return BCS.Joy.fire({icon:'warning',title:'Validasi',text:'Kapasitas harus lebih dari 0.'});
     const btn=$('saveRoomBtn'); btn.disabled=true; btn.textContent='Menyimpan...';

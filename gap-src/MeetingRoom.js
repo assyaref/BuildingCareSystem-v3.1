@@ -226,6 +226,19 @@ function _mrRoomPublic(room){
     is_active: _mrBool(room.is_active, true)
   };
 }
+function _mrRoomImageMap(includeInactive){
+  var map={};
+  try{
+    _mrGetRooms(includeInactive!==false).forEach(function(r){ map[String(r.id)] = _mrStr(r.image_url); });
+  }catch(e){ Logger.log("[MR] room image map fail: "+e); }
+  return map;
+}
+function _mrLockAcquire(timeoutMs){
+  var lock=LockService.getScriptLock();
+  try{ lock.waitLock(_mrNum(timeoutMs,10000) || 10000); }catch(e){ return null; }
+  return lock;
+}
+function _mrLockRelease(lock){ if(lock){ try{ lock.releaseLock(); }catch(e){} } }
 function _mrNormalizeRoomInput(data){
   var facilities=data.facilities;
   if(typeof facilities==="string"){ try{ facilities=JSON.parse(facilities); }catch(e){ facilities=facilities.split(",").map(function(s){return s.trim();}).filter(Boolean);} }
@@ -404,6 +417,7 @@ function _mrBookingPublic(b, opts){
     booking_code:_mrStr(b.booking_code),
     room_id:_mrStr(b.room_id),
     room_name:_mrStr(b.room_name),
+    room_image_url:_mrStr(opts.room_image_url),
     room:_mrStr(b.room_id),
     user_id:_mrStr(b.user_id),
     employee_name:_mrStr(b.employee_name),
@@ -561,15 +575,15 @@ function createMeetingBooking(data){
     };
 
     // lock to reduce race risk
-    var lock=LockService.getScriptLock();
-    try{ lock.waitLock(10000); }catch(e){}
+    var lock=_mrLockAcquire(10000);
+    if(!lock) return failed("Sistem sedang sibuk memproses booking lain. Silakan coba lagi.");
     try{
       // revalidate conflicts inside lock
       var err2=_mrValidateBooking(input, room, settings, null);
       if(err2) return failed(err2);
       _mrAppend(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS, booking);
     } finally {
-      try{ lock.releaseLock(); }catch(e){}
+      _mrLockRelease(lock);
     }
 
     _mrLog(booking.id, booking.user_id, "CREATE_BOOKING", "", BOOKING_STATUS.PENDING, "Booking dibuat", {room:booking.room_name, date:_mrDateStr(booking.booking_date), start:_mrTimeStr(booking.start_time), end:_mrTimeStr(booking.end_time)});
@@ -578,7 +592,7 @@ function createMeetingBooking(data){
     // notify management (email + in-app)
     try{ _mrNotifyBookingCreated(booking, room); }catch(e){ Logger.log("[MR] notify create fail: "+e); }
 
-    return success({booking:_mrBookingPublic(booking,{includeContact:true})}, "Pengajuan booking berhasil dikirim dan menunggu persetujuan admin.");
+    return success({booking:_mrBookingPublic(booking,{includeContact:true, room_image_url:_mrStr(room.image_url)})}, "Pengajuan booking berhasil dikirim dan menunggu persetujuan admin.");
   }catch(err){ saveError("createMeetingBooking()", err.toString()); return failed(err.toString()); }
 }
 
@@ -594,6 +608,7 @@ function getMeetingBookings(data){
     var dateFrom=_mrStr(data.date_from||data.dateFrom);
     var dateTo=_mrStr(data.date_to||data.dateTo);
     var q=_mrStr(data.q||data.keyword).toLowerCase();
+    var roomImages=_mrRoomImageMap(true);
     var list=rows.filter(function(b){
       if(mineOnly && !_mrCanViewBooking({isAdmin:false, auth:a.auth}, b)) return false;
       if(!mineOnly && !a.isAdmin){
@@ -614,7 +629,7 @@ function getMeetingBookings(data){
     }).map(function(b){
       // hide contact details from other users in general list
       var includeContact = a.isAdmin || _mrCanViewBooking({isAdmin:false,auth:a.auth}, b);
-      var pub=_mrBookingPublic(b,{includeContact:includeContact});
+      var pub=_mrBookingPublic(b,{includeContact:includeContact, room_image_url:roomImages[String(b.room_id)]||""});
       if(!a.isAdmin && !_mrCanViewBooking({isAdmin:false,auth:a.auth}, b)){
         pub.employee_name = "Pegawai"; pub.employee_id=""; pub.department=pub.department||""; pub.email=""; pub.contact_number="";
       }
@@ -639,7 +654,8 @@ function getMeetingBookingDetail(data){
       .filter(function(l){return String(l.booking_id)===String(id);})
       .sort(function(x,y){ return String(y.created_at).localeCompare(String(x.created_at)); })
       .map(function(l){ return {id:l.id, action:l.action, old_status:l.old_status, new_status:l.new_status, description:l.description, actor_id:l.actor_id, created_at:l.created_at}; });
-    return success({booking:_mrBookingPublic(b,{includeContact:a.isAdmin || _mrCanViewBooking({isAdmin:false,auth:a.auth},b)}), logs:logs});
+    var room=_mrFindById(SHEET.MEETING_ROOMS || "MEETING_ROOMS", MEETING_ROOM_HEADERS, b.room_id);
+    return success({booking:_mrBookingPublic(b,{includeContact:a.isAdmin || _mrCanViewBooking({isAdmin:false,auth:a.auth},b), room_image_url:room?_mrStr(room.image_url):""}), logs:logs});
   }catch(err){ saveError("getMeetingBookingDetail()", err.toString()); return failed(err.toString()); }
 }
 function approveMeetingBooking(data){
@@ -647,33 +663,31 @@ function approveMeetingBooking(data){
     data=data||{}; var a=_mrAuth(data,{adminOnly:true}); if(!a.ok) return a.err;
     _mrExpirePendingBookings();
     var id=_mrStr(data.id||data.booking_id); if(!id) return failed("ID booking wajib diisi.");
-    var booking=_mrFindById(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS, id);
-    if(!booking) return failed("Booking tidak ditemukan.");
-    var st=String(booking.status||"").toUpperCase();
-    if(st!==BOOKING_STATUS.PENDING) return failed("Hanya booking berstatus PENDING yang dapat disetujui.");
-
-    var room=_mrFindById(SHEET.MEETING_ROOMS || "MEETING_ROOMS", MEETING_ROOM_HEADERS, booking.room_id);
-    if(!room) return failed("Ruang meeting tidak ditemukan.");
-    if(!_mrBool(room.is_active,true)) return failed("Ruang meeting tidak aktif.");
-
-    var settings=_mrSettings();
-    var input=_mrNormalizeBookingInput(booking, {});
-    var err=_mrValidateBooking(input, room, settings, id); // revalidate conflicts excluding this booking
-    if(err) return failed("Tidak dapat menyetujui booking. "+err);
-
-    var lock=LockService.getScriptLock();
-    try{ lock.waitLock(10000); }catch(e){}
+    var lock=_mrLockAcquire(10000);
+    if(!lock) return failed("Sistem sedang sibuk memproses booking lain. Silakan coba lagi.");
+    var booking=null, updated=null, room=null;
     try{
-      var err2=_mrValidateBooking(input, room, settings, id);
-      if(err2) return failed("Tidak dapat menyetujui booking. "+err2);
+      booking=_mrFindById(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS, id);
+      if(!booking) return failed("Booking tidak ditemukan.");
+      var st=String(booking.status||"").toUpperCase();
+      if(st!==BOOKING_STATUS.PENDING) return failed("Hanya booking berstatus PENDING yang dapat disetujui.");
+
+      room=_mrFindById(SHEET.MEETING_ROOMS || "MEETING_ROOMS", MEETING_ROOM_HEADERS, booking.room_id);
+      if(!room) return failed("Ruang meeting tidak ditemukan.");
+      if(!_mrBool(room.is_active,true)) return failed("Ruang meeting tidak aktif.");
+
+      var settings=_mrSettings();
+      var input=_mrNormalizeBookingInput(booking, {});
+      var err=_mrValidateBooking(input, room, settings, id); // revalidate conflicts excluding this booking
+      if(err) return failed("Tidak dapat menyetujui booking. "+err);
       var patch={status:BOOKING_STATUS.APPROVED, approved_by:_mrStr(a.auth.user.email||a.auth.user.name||""), approved_at:_mrNow(), updated_at:_mrNow(), rejection_reason:""};
       _mrUpdateById(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS, id, patch);
       _mrLog(id, patch.approved_by, "APPROVE_BOOKING", BOOKING_STATUS.PENDING, BOOKING_STATUS.APPROVED, "Booking disetujui", {});
       saveActivity(patch.approved_by, "APPROVE_MEETING_BOOKING", "Meeting Booking", "Menyetujui booking "+booking.booking_code);
-      var updated=Object.assign({}, booking, patch);
-      try{ _mrNotifyBookingStatus(updated, "APPROVED"); }catch(e){ Logger.log("[MR] approve notify fail: "+e); }
-      return success({booking:_mrBookingPublic(updated,{includeContact:true})}, "Booking berhasil disetujui.");
-    } finally { try{ lock.releaseLock(); }catch(e){} }
+      updated=Object.assign({}, booking, patch);
+    } finally { _mrLockRelease(lock); }
+    try{ _mrNotifyBookingStatus(updated, "APPROVED"); }catch(e){ Logger.log("[MR] approve notify fail: "+e); }
+    return success({booking:_mrBookingPublic(updated,{includeContact:true, room_image_url:_mrStr(room&&room.image_url)})}, "Booking berhasil disetujui.");
   }catch(err){ saveError("approveMeetingBooking()", err.toString()); return failed(err.toString()); }
 }
 
@@ -683,17 +697,23 @@ function rejectMeetingBooking(data){
     var id=_mrStr(data.id||data.booking_id); if(!id) return failed("ID booking wajib diisi.");
     var reason=_mrStr(data.reason||data.rejection_reason);
     if(!reason) return failed("Alasan penolakan wajib diisi.");
-    var booking=_mrFindById(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS, id);
-    if(!booking) return failed("Booking tidak ditemukan.");
-    var st=String(booking.status||"").toUpperCase();
-    if(st!==BOOKING_STATUS.PENDING) return failed("Hanya booking berstatus PENDING yang dapat ditolak.");
-    var patch={status:BOOKING_STATUS.REJECTED, rejection_reason:reason, approved_by:_mrStr(a.auth.user.email||a.auth.user.name||""), approved_at:_mrNow(), updated_at:_mrNow()};
-    _mrUpdateById(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS, id, patch);
-    _mrLog(id, patch.approved_by, "REJECT_BOOKING", BOOKING_STATUS.PENDING, BOOKING_STATUS.REJECTED, "Booking ditolak: "+reason, {reason:reason});
-    saveActivity(patch.approved_by, "REJECT_MEETING_BOOKING", "Meeting Booking", "Menolak booking "+booking.booking_code);
-    var updated=Object.assign({}, booking, patch);
+    var lock=_mrLockAcquire(10000);
+    if(!lock) return failed("Sistem sedang sibuk memproses booking lain. Silakan coba lagi.");
+    var booking=null, updated=null;
+    try{
+      booking=_mrFindById(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS, id);
+      if(!booking) return failed("Booking tidak ditemukan.");
+      var st=String(booking.status||"").toUpperCase();
+      if(st!==BOOKING_STATUS.PENDING) return failed("Hanya booking berstatus PENDING yang dapat ditolak.");
+      var patch={status:BOOKING_STATUS.REJECTED, rejection_reason:reason, approved_by:_mrStr(a.auth.user.email||a.auth.user.name||""), approved_at:_mrNow(), updated_at:_mrNow()};
+      _mrUpdateById(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS, id, patch);
+      _mrLog(id, patch.approved_by, "REJECT_BOOKING", BOOKING_STATUS.PENDING, BOOKING_STATUS.REJECTED, "Booking ditolak: "+reason, {reason:reason});
+      saveActivity(patch.approved_by, "REJECT_MEETING_BOOKING", "Meeting Booking", "Menolak booking "+booking.booking_code);
+      updated=Object.assign({}, booking, patch);
+    } finally { _mrLockRelease(lock); }
+    var room=_mrFindById(SHEET.MEETING_ROOMS || "MEETING_ROOMS", MEETING_ROOM_HEADERS, updated.room_id);
     try{ _mrNotifyBookingStatus(updated, "REJECTED"); }catch(e){ Logger.log("[MR] reject notify fail: "+e); }
-    return success({booking:_mrBookingPublic(updated,{includeContact:true})}, "Booking berhasil ditolak.");
+    return success({booking:_mrBookingPublic(updated,{includeContact:true, room_image_url:room?_mrStr(room.image_url):""})}, "Booking berhasil ditolak.");
   }catch(err){ saveError("rejectMeetingBooking()", err.toString()); return failed(err.toString()); }
 }
 
@@ -702,26 +722,32 @@ function cancelMeetingBooking(data){
     data=data||{}; var a=_mrAuth(data,{adminOnly:false}); if(!a.ok) return a.err;
     var id=_mrStr(data.id||data.booking_id); if(!id) return failed("ID booking wajib diisi.");
     var reason=_mrStr(data.reason||data.cancellation_reason);
-    var booking=_mrFindById(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS, id);
-    if(!booking) return failed("Booking tidak ditemukan.");
-    if(!_mrCanViewBooking(a, booking)) return failed("Akses ditolak.");
-    var st=String(booking.status||"").toUpperCase();
-    if([BOOKING_STATUS.CANCELLED, BOOKING_STATUS.REJECTED, BOOKING_STATUS.COMPLETED, BOOKING_STATUS.EXPIRED].indexOf(st)!==-1) return failed("Booking tidak dapat dibatalkan.");
-    // employee can cancel own only when PENDING/APPROVED; admin can cancel any with reason
-    if(!a.isAdmin){
-      var uid=_mrStr(a.auth.user.email||a.auth.user.nik||"");
-      if(uid !== _mrStr(booking.user_id) && uid !== _mrStr(booking.email)) return failed("Anda tidak dapat membatalkan booking ini.");
-      // optional rule: cannot cancel past start
-      if(_mrDateStr(booking.booking_date) < _mrToday()) return failed("Booking yang sudah lewat tidak dapat dibatalkan.");
-    } else {
-      if(!reason) return failed("Alasan pembatalan wajib diisi oleh admin.");
-    }
-    var patch={status:BOOKING_STATUS.CANCELLED, cancellation_reason:reason, updated_at:_mrNow()};
-    _mrUpdateById(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS, id, patch);
-    _mrLog(id, _mrStr(a.auth.user.email||a.auth.user.nik||""), "CANCEL_BOOKING", st, BOOKING_STATUS.CANCELLED, "Booking dibatalkan"+(reason?": "+reason:""), {reason:reason});
-    var updated=Object.assign({}, booking, patch);
+    var lock=_mrLockAcquire(10000);
+    if(!lock) return failed("Sistem sedang sibuk memproses booking lain. Silakan coba lagi.");
+    var booking=null, updated=null;
+    try{
+      booking=_mrFindById(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS, id);
+      if(!booking) return failed("Booking tidak ditemukan.");
+      if(!_mrCanViewBooking(a, booking)) return failed("Akses ditolak.");
+      var st=String(booking.status||"").toUpperCase();
+      if([BOOKING_STATUS.CANCELLED, BOOKING_STATUS.REJECTED, BOOKING_STATUS.COMPLETED, BOOKING_STATUS.EXPIRED].indexOf(st)!==-1) return failed("Booking tidak dapat dibatalkan.");
+      // employee can cancel own only when PENDING/APPROVED; admin can cancel any with reason
+      if(!a.isAdmin){
+        var uid=_mrStr(a.auth.user.email||a.auth.user.nik||"");
+        if(uid !== _mrStr(booking.user_id) && uid !== _mrStr(booking.email)) return failed("Anda tidak dapat membatalkan booking ini.");
+        // optional rule: cannot cancel past start
+        if(_mrDateStr(booking.booking_date) < _mrToday()) return failed("Booking yang sudah lewat tidak dapat dibatalkan.");
+      } else {
+        if(!reason) return failed("Alasan pembatalan wajib diisi oleh admin.");
+      }
+      var patch={status:BOOKING_STATUS.CANCELLED, cancellation_reason:reason, updated_at:_mrNow()};
+      _mrUpdateById(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS, id, patch);
+      _mrLog(id, _mrStr(a.auth.user.email||a.auth.user.nik||""), "CANCEL_BOOKING", st, BOOKING_STATUS.CANCELLED, "Booking dibatalkan"+(reason?": "+reason:""), {reason:reason});
+      updated=Object.assign({}, booking, patch);
+    } finally { _mrLockRelease(lock); }
+    var room=_mrFindById(SHEET.MEETING_ROOMS || "MEETING_ROOMS", MEETING_ROOM_HEADERS, updated.room_id);
     try{ _mrNotifyBookingStatus(updated, "CANCELLED"); }catch(e){ Logger.log("[MR] cancel notify fail: "+e); }
-    return success({booking:_mrBookingPublic(updated,{includeContact:true})}, "Booking berhasil dibatalkan.");
+    return success({booking:_mrBookingPublic(updated,{includeContact:true, room_image_url:room?_mrStr(room.image_url):""})}, "Booking berhasil dibatalkan.");
   }catch(err){ saveError("cancelMeetingBooking()", err.toString()); return failed(err.toString()); }
 }
 
@@ -732,13 +758,14 @@ function getMeetingRoomSchedule(data){
     var date=_mrDateStr(data.date||data.booking_date) || _mrToday();
     var roomId=_mrStr(data.room_id||data.room);
     var rows=_mrRows(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS);
+    var roomImages=_mrRoomImageMap(true);
     var bookings=rows.filter(function(b){
       if(_mrDateStr(b.booking_date)!==String(date)) return false;
       if(roomId && String(b.room_id)!==String(roomId)) return false;
       var st=String(b.status||"").toUpperCase();
       return [BOOKING_STATUS.PENDING, BOOKING_STATUS.APPROVED].indexOf(st)!==-1;
     }).map(function(b){
-      var pub=_mrBookingPublic(b,{includeContact:a.isAdmin});
+      var pub=_mrBookingPublic(b,{includeContact:a.isAdmin, room_image_url:roomImages[String(b.room_id)]||""});
       // for employee calendar, hide private details of others
       if(!a.isAdmin && !_mrCanViewBooking({isAdmin:false,auth:a.auth}, b)){
         pub.meeting_title = (stLabel(pub.status)==="Disetujui"?"Terbooking":"Menunggu Persetujuan");
@@ -1151,7 +1178,7 @@ function getMeetingRoomAvailability(data){
     var availability=rooms.map(function(r){
       var rb=bookings.filter(function(b){ return String(b.room_id)===String(r.id); });
       var status=rb.length===0?"AVAILABLE":(rb.length>=4?"FULL":"PARTIAL");
-      return {room_id:r.id, room_name:r.room_name, capacity:r.capacity, status:status, bookings:rb.map(function(b){ return {start_time:_mrTimeStr(b.start_time),end_time:_mrTimeStr(b.end_time),status:b.status}; })};
+      return {room_id:r.id, room_name:r.room_name, capacity:r.capacity, image_url:_mrStr(r.image_url), status:status, bookings:rb.map(function(b){ return {start_time:_mrTimeStr(b.start_time),end_time:_mrTimeStr(b.end_time),status:b.status}; })};
     });
     return success({date:date, availability:availability});
   }catch(err){ saveError("getMeetingRoomAvailability()", err.toString()); return failed(err.toString()); }

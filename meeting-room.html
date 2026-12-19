@@ -766,7 +766,15 @@
           <div class="col-md-4"><label class="form-label">Lantai</label><input id="roomFloor" class="form-control"></div>
           <div class="col-md-4"><label class="form-label">Lokasi</label><input id="roomLocation" class="form-control" placeholder="Contoh: Lantai 2, Sayap A"></div>
           <div class="col-md-4"><label class="form-label">Kapasitas Maksimum *</label><input id="roomCapacity" type="number" min="1" class="form-control"></div>
-          <div class="col-md-8"><label class="form-label">URL Gambar (opsional)</label><input id="roomImage" class="form-control" placeholder="https://..."></div>
+          <div class="col-12">
+            <label class="form-label">URL Gambar (opsional)</label>
+            <input id="roomImage" class="form-control" placeholder="https://drive.google.com/file/d/.../view">
+            <div class="mini mt-1">Tempel link Google Drive (share link) atau URL gambar. Link Drive otomatis dikonversi menjadi preview.</div>
+            <div class="mt-2 d-none" id="roomImagePreview">
+              <img id="roomImagePreviewImg" alt="Preview gambar ruang" style="max-width:100%;max-height:180px;border-radius:12px;object-fit:cover;border:1px solid #e2e8f0;background:#f1f5f9" />
+              <div class="mini text-danger mt-1 d-none" id="roomImagePreviewError">Gambar tidak dapat dimuat. Pastikan link dapat diakses publik atau gunakan URL gambar langsung.</div>
+            </div>
+          </div>
           <div class="col-12"><label class="form-label">Deskripsi</label><textarea id="roomDesc" class="form-control" rows="2"></textarea></div>
           <div class="col-12"><label class="form-label">Fasilitas</label><div id="roomFacilitiesWrap" class="d-flex flex-wrap"></div><div class="mini">Centang fasilitas yang tersedia di ruang ini.</div></div>
           <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="roomActive" checked><label class="form-check-label" for="roomActive">Ruang aktif (dapat dibooking)</label></div></div>

@@ -1,7 +1,7 @@
 "use strict";
 const UserBookingModule=(()=>{
   const TAG="UserBooking";
-  const state={user:{},rooms:[],bookings:[],availability:[],summary:{},selectedRoomId:"",filterStatus:"",settings:null};
+  const state={user:{},rooms:[],bookings:[],availability:[],summary:{},selectedRoomId:"",filterStatus:"",settings:null,submitting:false,cancellingId:""};
   const $=id=>document.getElementById(id);
   function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));}
   function fmtDate(d){ if(!d) return "-"; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}); }
@@ -15,6 +15,28 @@ const UserBookingModule=(()=>{
   function parseFacilities(v){ if(Array.isArray(v)) return v.map(f=>typeof f==='string'?f:(f.name||'')).filter(Boolean); if(typeof v==='string') return v.split(',').map(f=>f.trim()).filter(Boolean); return []; }
   function facilityIcon(name){ const n=String(name||'').toLowerCase(); if(n.includes('tv')||n.includes('led')) return 'fa-solid fa-tv'; if(n.includes('proyektor')||n.includes('projector')) return 'fa-solid fa-video'; if(n.includes('whiteboard')) return 'fa-solid fa-chalkboard'; if(n.includes('sound')||n.includes('audio')||n.includes('speaker')) return 'fa-solid fa-volume-high'; if(n.includes('ac')||n.includes('pendingin')) return 'fa-solid fa-snowflake'; if(n.includes('wifi')) return 'fa-solid fa-wifi'; return 'fa-solid fa-check'; }
   function roomPhoto(seed){ const photos=['https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=420&q=80','https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&w=420&q=80','https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=420&q=80','https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=420&q=80']; const s=String(seed||'room'); let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return photos[h%photos.length]; }
+  function normalizeImageUrl(value){
+    const raw=String(value||'').trim();
+    if(!raw || !/^https?:\/\//i.test(raw)) return '';
+    try{
+      const u=new URL(raw);
+      const host=u.hostname.toLowerCase();
+      const isDrive=host==='drive.google.com'||host.endsWith('.drive.google.com')||host==='drive.usercontent.google.com'||host==='lh3.googleusercontent.com'||host.endsWith('.googleusercontent.com');
+      if(isDrive){
+        let id='';
+        const pm=u.pathname.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
+        if(pm) id=pm[1];
+        if(!id){ const q=u.searchParams.get('id'); if(q && /^[a-zA-Z0-9_-]{10,}$/.test(q)) id=q; }
+        if(id) return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w1200';
+      }
+      return u.href;
+    }catch(e){ return ''; }
+  }
+  function roomImgMarkup(className, raw, seed, alt){
+    const fallback=roomPhoto(seed);
+    const src=normalizeImageUrl(raw)||fallback;
+    return `<img class="${className}" src="${esc(src)}" data-fallback="${esc(fallback)}" onerror="this.onerror=null;this.src=this.dataset.fallback" alt="${esc(alt)}" loading="lazy">`;
+  }
   function todayStr(){ const n=new Date(); return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,'0')+"-"+String(n.getDate()).padStart(2,'0'); }
   function timeNow(){ const n=new Date(); return String(n.getHours()).padStart(2,'0')+":"+String(n.getMinutes()).padStart(2,'0'); }
   function toMin(t){ const m=String(t||'').match(/(\d{1,2}):(\d{2})/); return m? (+m[1])*60+(+m[2]) : -1; }
@@ -143,7 +165,8 @@ const UserBookingModule=(()=>{
   }
 
   async function refreshAll(){
-    await Promise.all([loadRooms(), loadSummary(), loadMyBookings(), loadAvailability()]);
+    await loadRooms();
+    await Promise.all([loadSummary(), loadMyBookings(), loadAvailability()]);
   }
 
   async function loadRooms(){
@@ -161,17 +184,32 @@ const UserBookingModule=(()=>{
       const date=$('filterDate').value || todayStr();
       const res = await api('getMeetingRoomAvailability', {date});
       const list = res?.data?.availability || res?.availability || [];
-      state.availability = list;
+      if(list.length){
+        state.availability = list;
+      } else if(Array.isArray(res?.data?.bookings || res?.bookings)){
+        const byRoom={};
+        (res?.data?.bookings || res?.bookings || []).forEach(b=>{
+          const key=String(b.room_id||'');
+          if(!key) return;
+          (byRoom[key] ||= []).push(b);
+        });
+        state.availability = state.rooms.map(r=>{
+          const rb=byRoom[String(r.id)]||[];
+          return {room_id:r.id, status: rb.length===0?'AVAILABLE':(rb.length>=4?'FULL':'PARTIAL'), bookings:rb};
+        });
+      } else {
+        state.availability = [];
+      }
       renderRooms();
     }catch(e){ console.warn('availability fail', e); state.availability=[]; renderRooms(); }
   }
 
   function roomAvailStatus(roomId){
     const a=state.availability.find(x=>String(x.room_id)===String(roomId));
-    if(!a) return {label:'Tersedia', class:'st-AVAILABLE', raw:'AVAILABLE'};
-    if(a.status==='FULL') return {label:'Penuh', class:'st-FULL', raw:'FULL'};
-    if(a.status==='PARTIAL') return {label:'Terpakai', class:'st-PARTIAL', raw:'PARTIAL'};
-    return {label:'Tersedia', class:'st-AVAILABLE', raw:'AVAILABLE'};
+    if(!a) return {label:'Tersedia', class:'st-AVAILABLE', raw:'AVAILABLE', icon:'fa-solid fa-circle-check'};
+    if(a.status==='FULL') return {label:'Penuh', class:'st-FULL', raw:'FULL', icon:'fa-solid fa-circle-xmark'};
+    if(a.status==='PARTIAL') return {label:'Terpakai', class:'st-PARTIAL', raw:'PARTIAL', icon:'fa-solid fa-clock'};
+    return {label:'Tersedia', class:'st-AVAILABLE', raw:'AVAILABLE', icon:'fa-solid fa-circle-check'};
   }
 
   function renderRooms(){
@@ -200,11 +238,11 @@ const UserBookingModule=(()=>{
       const fac=parseFacilities(r.facilities).slice(0,4).map(f=>`<span class="facility-pill"><i class="${facilityIcon(f)}"></i>${esc(f)}</span>`).join('');
       const conflictNote = (()=>{ const a=state.availability.find(x=>String(x.room_id)===String(r.id)); if(!a||!Array.isArray(a.bookings)||sMin<0||eMin<0||eMin<=sMin) return ''; const conflict=a.bookings.some(b=>{const bs=toMin(b.start_time),be=toMin(b.end_time); return bs>=0&&be>=0&&sMin<be&&eMin>bs;}); return conflict?'<div class="text-[9px] text-red-500 font-bold mt-1">Tidak tersedia pada jam yang dipilih</div>':''; })();
       return `<div class="room-card ${String(state.selectedRoomId)===String(r.id)?'selected':''}" data-room-id="${esc(r.id)}" onclick="UserBooking.selectRoom('${esc(r.id)}')">
-        <img class="room-photo" src="${roomPhoto(r.id||r.room_name)}" alt="${esc(r.room_name)}" loading="lazy">
+        ${roomImgMarkup('room-photo', r.image_url||r.room_image_url||r.imageUrl, r.id||r.room_name, r.room_name)}
         <div class="room-body">
           <div class="flex items-start justify-between gap-2">
             <div class="room-name">${esc(r.room_name)}</div>
-            <span class="${av.class}">${av.label}</span>
+            <span class="room-status ${av.class}" aria-label="Status ruang: ${esc(av.label)}"><i class="${av.icon}"></i>${esc(av.label)}</span>
           </div>
           <div class="room-capacity"><i class="fa-solid fa-users"></i>Kapasitas ${esc(r.capacity)} orang</div>
           <div class="room-facilities">${fac || '<span class="text-[9px] text-slate-400">Fasilitas belum diatur</span>'}</div>
@@ -296,6 +334,7 @@ const UserBookingModule=(()=>{
   }
 
   async function submitBooking(){
+    if(state.submitting) return;
     const room=state.rooms.find(r=>String(r.id)===String($('formRoom').value));
     const payload={
       room_id: $('formRoom').value,
@@ -328,7 +367,7 @@ const UserBookingModule=(()=>{
       BCS.Joy.fire({icon:'warning',title:'Periksa Kembali Data',html:'<ul style="text-align:left;margin:0;padding-left:18px">'+[...new Set(errors)].map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>',confirmButtonColor:'#1e5eff'}); return;
     }
 
-    const btn=$('submitBookingBtn'); btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...';
+    const btn=$('submitBookingBtn'); state.submitting=true; btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...';
     try{
       const res=await api('createMeetingBooking', payload);
       if(res && res.success){
@@ -355,7 +394,7 @@ const UserBookingModule=(()=>{
         BCS.Joy.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal mengirim booking.',confirmButtonColor:'#1e5eff'});
       }
     }catch(e){ console.error(e); BCS.Joy.fire({icon:'error',title:'Error',text:e.message||String(e),confirmButtonColor:'#1e5eff'}); }
-    finally{ btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-paper-plane"></i> Ajukan Booking'; }
+    finally{ state.submitting=false; btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-paper-plane"></i> Ajukan Booking'; }
   }
 
   function resetForm(){
@@ -387,7 +426,7 @@ const UserBookingModule=(()=>{
       const capacity=room.capacity||b.room_capacity||b.participant_count||'-';
       return `<div class="booking-item">
         <div class="flex items-start gap-3">
-          <img class="booking-photo" src="${roomPhoto(b.room_id||roomName)}" alt="${esc(roomName)}" loading="lazy">
+          ${roomImgMarkup('booking-photo', room.image_url||b.room_image_url||b.image_url, b.room_id||roomName, roomName)}
           <div class="min-w-0 flex-1">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
@@ -526,9 +565,11 @@ const UserBookingModule=(()=>{
   }
 
   async function cancelBooking(id){
-    const ok = await BCS.Joy.fire({icon:'warning',title:'Batalkan Booking?',text:'Booking yang dibatalkan tidak dapat dikembalikan.',showCancelButton:true,confirmButtonText:'Ya, Batalkan',cancelButtonText:'Batal',confirmButtonColor:'#dc2626'});
-    if(!ok.isConfirmed) return;
+    if(state.cancellingId) return;
+    state.cancellingId=String(id||'');
     try{
+      const ok = await BCS.Joy.fire({icon:'warning',title:'Batalkan Booking?',text:'Booking yang dibatalkan tidak dapat dikembalikan.',showCancelButton:true,confirmButtonText:'Ya, Batalkan',cancelButtonText:'Batal',confirmButtonColor:'#dc2626'});
+      if(!ok.isConfirmed) return;
       const existing=state.bookings.find(b=>String(b.id)===String(id))||{};
       const res=await api('cancelMeetingBooking',{id});
       if(res && res.success){ 
@@ -553,6 +594,7 @@ const UserBookingModule=(()=>{
       }
       else BCS.Joy.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal membatalkan booking.'});
     }catch(e){ BCS.Joy.fire({icon:'error',title:'Error',text:e.message||String(e)}); }
+    finally{ state.cancellingId=''; }
   }
 
   async function loadSummary(){

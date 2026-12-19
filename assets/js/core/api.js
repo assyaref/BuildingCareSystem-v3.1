@@ -28,6 +28,8 @@ const API_URL = (typeof CONFIG !== 'undefined' && CONFIG.API?.URL) ||
 const API_UNREACHABLE_MESSAGE =
     "Server tidak dapat dihubungi. Silakan coba lagi beberapa saat. " +
     "Jika masih gagal, hubungi admin (server Apps Script perlu dicek).";
+const API_REQUEST_TIMEOUT_MS = 20000;
+const API_JSONP_TIMEOUT_MS = 20000;
 
 const Api = (() => {
     let loadingCounter = 0;
@@ -57,21 +59,38 @@ const Api = (() => {
 
             console.log(`[API] ${method} ${action}`, payload);
 
-            const response = await fetch(API_URL, {
-                method: 'POST',
-                mode: 'cors',
-                cache: 'no-cache',
-                headers: {'Content-Type':'text/plain;charset=utf-8','Accept':'application/json'},
-                body: JSON.stringify(payload)
-            });
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timeoutId = controller ? setTimeout(() => controller.abort(), API_REQUEST_TIMEOUT_MS) : null;
+            let response;
+            try {
+                response = await fetch(API_URL, {
+                    method: 'POST',
+                    mode: 'cors',
+                    cache: 'no-cache',
+                    headers: {'Content-Type':'text/plain;charset=utf-8','Accept':'application/json'},
+                    body: JSON.stringify(payload),
+                    signal: controller ? controller.signal : undefined
+                });
+            } finally {
+                if (timeoutId) clearTimeout(timeoutId);
+            }
 
             if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
             const text = await response.text();
             console.log('[API] Response:', text);
+            if (!text || !text.trim()) {
+                return {success:false,message:"Respons server kosong.",code:"EMPTY_RESPONSE"};
+            }
 
             let result;
             try { result = JSON.parse(text); }
-            catch (e) { result = {success:true,message:text||"Request sent",data:{}}; }
+            catch (e) {
+                console.error('[API] Invalid JSON response:', e);
+                return {success:false,message:"Respons server tidak valid (bukan JSON).",code:"INVALID_JSON"};
+            }
+            if (!result || typeof result !== 'object' || Array.isArray(result)) {
+                return {success:false,message:"Format respons server tidak valid.",code:"INVALID_RESPONSE"};
+            }
 
             if (result?.success === false &&
                 ["Session expired","Session Expired","Token expired"].includes(result.message)) {
@@ -83,7 +102,11 @@ const Api = (() => {
             return result;
         } catch (error) {
             console.error("[API] Request failed:", error);
-            if (/CORS|Failed to fetch|NetworkError|Load failed/i.test(error.message)) {
+            const message = String(error?.message || "");
+            if (error?.name === 'AbortError' || /AbortError|operation was aborted/i.test(message)) {
+                return {success:false,message:"Waktu permintaan habis. Silakan coba lagi.",code:"REQUEST_TIMEOUT"};
+            }
+            if (/CORS|Failed to fetch|NetworkError|Load failed/i.test(message)) {
                 const jsonp = await requestJsonp(action, data);
                 if (jsonp && jsonp.success === false && /^JSONP request/.test(jsonp.message || "")) {
                     console.error("[API] Server Apps Script tidak merespons. Cek: " + API_URL + "?action=health");
@@ -91,7 +114,7 @@ const Api = (() => {
                 }
                 return jsonp;
             }
-            return {success:false,message:error.message||"Request failed"};
+            return {success:false,message:message||"Request failed"};
         } finally {
             hideLoading();
         }
@@ -111,20 +134,23 @@ const Api = (() => {
                 const script=document.createElement('script');
                 script.src=`${API_URL}?${params.toString()}`;
                 script.async=true;
-
-                const timeout=setTimeout(()=>{
-                    script.remove(); delete window[callbackName];
-                    resolve({success:false,message:"JSONP request timeout"});
-                },15000);
-
-                window[callbackName]=response=>{
-                    clearTimeout(timeout); script.remove(); delete window[callbackName];
-                    resolve(response||{success:true,data:{}});
+                let settled=false;
+                let timeout=null;
+                const finish=response=>{
+                    if(settled) return;
+                    settled=true;
+                    if(timeout) clearTimeout(timeout);
+                    try{ script.remove(); }catch(e){}
+                    try{ delete window[callbackName]; }catch(e){}
+                    if(!response || typeof response!=='object' || Array.isArray(response)){
+                        resolve({success:false,message:"JSONP response tidak valid"});
+                    } else {
+                        resolve(response);
+                    }
                 };
-                script.onerror=()=>{
-                    clearTimeout(timeout); script.remove(); delete window[callbackName];
-                    resolve({success:false,message:"JSONP request failed"});
-                };
+                timeout=setTimeout(()=>finish({success:false,message:"JSONP request timeout"}),API_JSONP_TIMEOUT_MS);
+                window[callbackName]=finish;
+                script.onerror=()=>finish({success:false,message:"JSONP request failed"});
                 document.body.appendChild(script);
             } catch(error) {
                 resolve({success:false,message:error.message||"JSONP request failed"});

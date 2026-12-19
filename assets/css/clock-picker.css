@@ -1,0 +1,36 @@
+.clock-picker-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:100000;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:cpFadeIn .25s ease forwards;padding:16px}
+.clock-picker-overlay.show{display:flex}
+.clock-picker-panel{width:100%;max-width:340px;max-height:92dvh;background:#fff;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;animation:cpScaleIn .3s cubic-bezier(.4,0,.2,1) forwards;transform:scale(.94);box-shadow:0 25px 60px -12px rgba(0,0,0,.35)}
+.clock-picker-header{padding:20px 24px 12px;border-bottom:1px solid #eef2f7;display:flex;align-items:center;justify-content:space-between;background:#fff}
+.clock-picker-title{font-size:14px;font-weight:800;color:#0f172a;letter-spacing:-.1px}
+.clock-picker-sub{font-size:10.5px;color:#64748b;margin-top:2px;display:block}
+.clock-picker-close{width:32px;height:32px;border-radius:50%;border:0;background:#f8fafc;color:#64748b;display:grid;place-items:center;font-size:16px;cursor:pointer;flex-shrink:0}
+.clock-picker-close:hover{background:#eef2f7;color:#0f172a}
+.clock-picker-body{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;position:relative}
+.clock-picker-face{position:relative;width:240px;height:240px;border-radius:50%;background:#f8fafc;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;box-shadow:0 10px 30px rgba(15,23,42,.06)}
+.clock-picker-face::before{content:"";position:absolute;inset:-1px;border-radius:50%;border:1px solid #cbd5e1;opacity:.5;pointer-events:none}
+.clock-picker-center{position:relative;z-index:4;width:20px;height:20px;border-radius:50%;background:#2563eb;box-shadow:0 2px 6px rgba(37,99,235,.3);transition:transform .15s ease}
+.clock-picker-hand{position:absolute;top:50%;left:50%;width:2px;height:92px;background:#2563eb;transform-origin:top center;transform:translate(-50%,-100%) rotate(0deg);transition:transform .25s cubic-bezier(.4,0,.2,1);z-index:3;pointer-events:none}
+.clock-picker-hand::after{content:"";position:absolute;top:-2px;left:-4px;width:10px;height:10px;border-radius:50%;background:#2563eb}
+.clock-picker-digit{position:absolute;width:28px;height:28px;border-radius:50%;border:0;background:transparent;color:#64748b;font-size:12px;font-weight:800;cursor:pointer;display:grid;place-items:center;transition:all .18s ease;z-index:2}
+.clock-picker-digit:hover{background:#eef5ff;color:#2563eb;transform:scale(1.08)}
+.clock-picker-digit.active{background:#2563eb;color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.35)}
+.clock-picker-digit.disabled{color:#cbd5e1;cursor:not-allowed;pointer-events:none}
+.clock-picker-selected{margin-bottom:14px;text-align:center}
+.clock-picker-selected-big{font-size:40px;font-weight:900;color:#0f172a;line-height:1}
+.clock-picker-selected-label{font-size:11px;color:#64748b;font-weight:800;text-transform:uppercase;letter-spacing:.1em}
+.clock-picker-mode{display:flex;gap:8px;margin-bottom:14px}
+.clock-picker-mode-btn{flex:1;padding:8px 12px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;color:#64748b;font-size:11px;font-weight:800;cursor:pointer;transition:all .18s ease}
+.clock-picker-mode-btn.active{background:#eff6ff;color:#1e5eff;border-color:#bfdbfe}
+.clock-picker-mode-btn:not(.active):hover{background:#f8fafc;border-color:#cbd5e1}
+.clock-picker-footer{flex-shrink:0;width:100%;box-sizing:border-box;padding:14px 24px 20px;border-top:1px solid #eef2f7;background:#fff;display:flex;justify-content:flex-end;gap:10px}
+.clock-picker-footer button{flex:0 0 auto}
+.clock-picker-note{font-size:10px;color:#94a3b8;text-align:center;margin-bottom:8px}
+.clock-picker-dot{width:6px;height:6px;border-radius:50%;background:#cbd5e1;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1}
+@keyframes cpFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes cpScaleIn{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.clock-picker-trigger{width:34px;height:34px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;color:#2563eb;display:grid;place-items:center;font-size:14px;cursor:pointer;transition:all .18s ease;vertical-align:middle}
+.clock-picker-trigger:hover{background:#f8fafc;border-color:#bfdbfe}
+.clock-picker-trigger:active{transform:scale(.95)}
+.clock-picker-digit{min-width:28px}
+@media(max-width:420px){.clock-picker-face{width:200px;height:200px}.clock-picker-hand{height:74px}.clock-picker-digit{width:24px;height:24px;font-size:11px}}

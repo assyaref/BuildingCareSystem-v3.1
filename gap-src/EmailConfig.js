@@ -125,6 +125,15 @@ function getEmailLogsStore_(params) {
     var q = safeString(params.q).toLowerCase();
     var module = safeString(params.module).toLowerCase();
     var status = safeString(params.status).toLowerCase();
+    var since = safeString(params.since);
+    if (since) {
+      var sinceWib = since;
+      // Jika since dalam format ISO, konversi ke WIB agar cocok dengan format kolom Timestamp (yyyy-MM-dd HH:mm:ss)
+      if (/^\d{4}-\d{2}-\d{2}T/.test(since)) {
+        try { sinceWib = Utilities.formatDate(new Date(since), (typeof CONFIG !== "undefined" && CONFIG.TIMEZONE) || "Asia/Jakarta", "yyyy-MM-dd HH:mm:ss"); } catch (_) { sinceWib = since; }
+      }
+      if (sinceWib) rows = rows.filter(function(r){ return String(r.timestamp || "") > sinceWib; });
+    }
     if (q) {
       rows = rows.filter(function(r){
         var hay = [r.module,r.recipient,r.cc,r.subject,r.status,r.error,r.correlationId].join(" ").toLowerCase();

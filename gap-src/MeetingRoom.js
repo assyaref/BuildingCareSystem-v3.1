@@ -457,15 +457,35 @@ function _mrCanViewBooking(authCtx, booking){
   var uid=_mrStr(authCtx.auth.user.email||authCtx.auth.user.nik||"");
   return uid && (uid===_mrStr(booking.user_id) || uid===_mrStr(booking.email));
 }
+function _mrParseExpiresAt(expStr){
+  if(!expStr) return 0;
+  var s=String(expStr).trim();
+  if(!s) return 0;
+  // ISO 8601 with timezone offset (new format): "2026-12-19T18:52:45+07:00"
+  if(s.indexOf('T')!==-1 && (s.indexOf('+')!==-1 || s.indexOf('-')>10 || s.indexOf('Z')!==-1)){
+    var ms=new Date(s).getTime();
+    if(!isNaN(ms)) return ms;
+  }
+  // Legacy format: "yyyy-MM-dd HH:mm:ss" in Jakarta time (no timezone)
+  var m=s.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})$/);
+  if(m){
+    var ms=Date.UTC(parseInt(m[1],10),parseInt(m[2],10)-1,parseInt(m[3],10),parseInt(m[4],10),parseInt(m[5],10),parseInt(m[6],10))-(7*60*60*1000);
+    if(!isNaN(ms)) return ms;
+  }
+  var ms2=new Date(s).getTime();
+  if(!isNaN(ms2)) return ms2;
+  return 0;
+}
 function _mrExpirePendingBookings(){
   var sheetName=SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS";
   var rows=_mrRows(sheetName, MEETING_BOOKING_HEADERS);
   var nowMs=_mrNowDate().getTime();
+  var graceMs=60*1000;
   var changed=[];
   rows.forEach(function(b){
     if(String(b.status).toUpperCase()!==BOOKING_STATUS.PENDING) return;
-    var exp=b.expires_at ? new Date(b.expires_at).getTime() : 0;
-    if(exp && exp < nowMs){
+    var exp=_mrParseExpiresAt(b.expires_at);
+    if(exp && exp < nowMs - graceMs){
       _mrUpdateById(sheetName, MEETING_BOOKING_HEADERS, b.id, {status:BOOKING_STATUS.EXPIRED, updated_at:_mrNow()});
       _mrLog(b.id, "SYSTEM", "EXPIRE_BOOKING", BOOKING_STATUS.PENDING, BOOKING_STATUS.EXPIRED, "Booking pending kedaluwarsa", {expires_at:b.expires_at});
       changed.push(b.id);
@@ -541,7 +561,7 @@ function createMeetingBooking(data){
 
     var nowStr=_mrNow();
     var expMs=new Date().getTime() + (_mrNum(settings.pending_expiration_minutes,30)*60*1000);
-    var expStr=Utilities.formatDate(new Date(expMs), CONFIG.TIMEZONE, CONFIG.DATE_FORMAT.DATETIME);
+    var expStr=Utilities.formatDate(new Date(expMs), CONFIG.TIMEZONE, "yyyy-MM-dd'T'HH:mm:ss") + "+07:00";
     var user=a.auth.user;
     var booking={
       id: Utilities.getUuid(),

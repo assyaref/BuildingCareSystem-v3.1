@@ -128,6 +128,8 @@
       if($('setEmailSender')) $('setEmailSender').value=state.settings.email_sender||'';
       if($('setEmailCc')) $('setEmailCc').value=state.settings.email_cc||'';
       initTime24Inputs();
+      ClockPicker.attach($('setStart'));
+      ClockPicker.attach($('setEnd'));
     }catch(e){ console.warn(e); }
   }
   async function saveSettings(){

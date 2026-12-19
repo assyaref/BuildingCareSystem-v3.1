@@ -1,7 +1,7 @@
 "use strict";
 const UserBookingModule=(()=>{
   const TAG="UserBooking";
-  const state={user:{},rooms:[],bookings:[],availability:[],summary:{},selectedRoomId:"",filterStatus:"",settings:null,submitting:false,cancellingId:""};
+  const state={user:{},rooms:[],bookings:[],availability:[],summary:{},selectedRoomId:"",filterStatus:"",settings:null,submitting:false,cancellingId:"",expiresTimer:null};
   const $=id=>document.getElementById(id);
   function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));}
   const TZ='Asia/Jakarta';
@@ -124,6 +124,8 @@ const UserBookingModule=(()=>{
     $('formEnd').value = '10:00';
     if ($('formDepartment')) $('formDepartment').value = getUserDept();
     initTime24Inputs();
+    ClockPicker.attach($('formStart'));
+    ClockPicker.attach($('formEnd'));
     const filterDate = $('filterDate');
     if (filterDate) filterDate.value = todayStr();
   }
@@ -210,6 +212,7 @@ const UserBookingModule=(()=>{
         else if($('detailModal').classList.contains('show')) closeDetailModal();
       }
     });
+    window.addEventListener('beforeunload',stopExpirationTimer);
   }
 
   function openBookingModal(roomId){
@@ -638,8 +641,41 @@ const UserBookingModule=(()=>{
           </div>
           <button class="detail-pill" onclick="UserBooking.detail('${esc(b.id)}')">Detail<i class="fa-solid fa-arrow-right"></i></button>
         </div>
+        ${status==='PENDING' && b.expires_at ? `<div class="expires-countdown" id="exp-${b.id}"><i class="fa-regular fa-clock"></i>Kedaluwarsa dalam <span class="expires-value" id="expval-${b.id}">--</span></div>` : ''}
       </div>`;
     }).join('');
+    startExpirationTimer();
+  }
+
+  function startExpirationTimer(){
+    if(state.expiresTimer) clearInterval(state.expiresTimer);
+    state.expiresTimer=setInterval(()=>{
+      const now=Date.now();
+      let anyPending=false;
+      state.bookings.forEach(b=>{
+        if(String(b.status||'').toUpperCase()!=='PENDING' || !b.expires_at) return;
+        anyPending=true;
+        const el=document.getElementById('expval-'+b.id);
+        const wrap=document.getElementById('exp-'+b.id);
+        if(!el) return;
+        const expMs=new Date(b.expires_at).getTime();
+        const diffMs=expMs-now;
+        if(diffMs<=0){
+          el.textContent='Sudah kedaluwarsa';
+          el.style.color='#dc2626';
+          if(wrap) wrap.style.color='#dc2626';
+          return;
+        }
+        const diffMin=Math.floor(diffMs/60000);
+        const diffSec=Math.floor((diffMs%60000)/1000);
+        el.textContent=diffMin+' menit '+diffSec+' detik';
+      });
+      if(!anyPending && state.expiresTimer){ clearInterval(state.expiresTimer); state.expiresTimer=null; }
+    },1000);
+  }
+
+  function stopExpirationTimer(){
+    if(state.expiresTimer){ clearInterval(state.expiresTimer); state.expiresTimer=null; }
   }
 
   async function showBookingDetail(id){
@@ -687,6 +723,20 @@ const UserBookingModule=(()=>{
         <div class="detail-row"><span class="detail-label">Jam Selesai</span><span class="detail-value">${fmtTime(b.end_time)} WIB</span></div>
         <div class="detail-row"><span class="detail-label">Durasi</span><span class="detail-value">${esc(duration)}</span></div>
       </div>`;
+      if(status==='PENDING' && b.expires_at){
+        const expMs=new Date(b.expires_at).getTime();
+        const nowMs=Date.now();
+        const diffMs=expMs-nowMs;
+        let expText='-';
+        const expColor=diffMs>0?'#b91c1c':'#64748b';
+        if(diffMs>0){ const dm=Math.floor(diffMs/60000); const ds=Math.floor((diffMs%60000)/1000); expText=dm+' menit '+ds+' detik lagi'; }
+        else expText='Sudah kedaluwarsa';
+        html+=`<div class="detail-section">
+          <div class="section-title mb-2">Kedaluwarsa Pengajuan</div>
+          <div class="detail-row"><span class="detail-label">Waktu Kedaluwarsa</span><span class="detail-value">${fmtDT(b.expires_at)} WIB</span></div>
+          <div class="detail-row"><span class="detail-label">Sisa Waktu</span><span class="detail-value" style="color:${expColor}">${expText}</span></div>
+        </div>`;
+      }
 
       html+=`<div class="detail-section">
         <div class="section-title mb-2">Peserta</div>

@@ -47,6 +47,11 @@ function normalizeLogsResponse(r) {
     return timestampToMs(b && b.timestamp) - timestampToMs(a && a.timestamp);
   });
 
+  var latestTimestamp = "";
+  if (logs && logs.length) {
+    latestTimestamp = logs[0] && logs[0].timestamp ? String(logs[0].timestamp) : "";
+  }
+
   var totalN = Number(total);
   var pageN = Number(page);
   var limitN = Number(limit);
@@ -57,7 +62,8 @@ function normalizeLogsResponse(r) {
       logs: logs,
       total: Number.isFinite(totalN) && totalN > 0 ? Math.floor(totalN) : logs.length,
       page: Number.isFinite(pageN) && pageN > 0 ? Math.floor(pageN) : 1,
-      limit: Number.isFinite(limitN) && limitN > 0 ? Math.floor(limitN) : logs.length
+      limit: Number.isFinite(limitN) && limitN > 0 ? Math.floor(limitN) : logs.length,
+      latestTimestamp: latestTimestamp
     }
   };
 }
@@ -79,8 +85,9 @@ module.exports = async function handler(req, res) {
     const q = String(url.searchParams.get("q") || "").trim();
     const module = String(url.searchParams.get("module") || "").trim();
     const status = String(url.searchParams.get("status") || "").trim();
+    const since = String(url.searchParams.get("since") || "").trim();
 
-    const r = await gasPost("getEmailLogs", { page, limit, q, module, status }, token);
+    const r = await gasPost("getEmailLogs", { page, limit, q, module, status, since }, token);
     return json(res, 200, normalizeLogsResponse(r));
   } catch (err) {
     return json(res, 400, { success: false, message: err.message || "Gagal mengambil log email.", code: err.code || "LOGS_FAILED" });

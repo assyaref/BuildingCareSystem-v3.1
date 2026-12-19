@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="assets/css/clock-picker.css" />
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <style>
     *{box-sizing:border-box}
@@ -111,6 +112,9 @@
     .meta-copy{display:flex;flex-direction:column;min-width:0}
     .meta-copy strong{font-size:10px;color:#334155;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .meta-copy span{color:#9aa8bd;font-size:8.5px;white-space:nowrap}
+    .expires-countdown{font-size:9px;font-weight:800;color:#b91c1c;margin-top:6px;display:flex;align-items:center;gap:4px}
+    .expires-countdown i{font-size:9px;color:#dc2626}
+    .expires-countdown .expires-value{color:#b91c1c}
     .detail-pill{margin-left:auto;border:1px solid #dbeafe;background:#fff;color:#2563eb;border-radius:999px;padding:7px 10px;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;flex-shrink:0}
     .detail-pill i{font-size:8px}
     .rooms-head{display:flex;align-items:center;gap:10px;margin:0 2px 12px}
@@ -444,6 +448,7 @@
 <script src="assets/js/core/app.js"></script>
 <script src="assets/js/core/api.js"></script>
 <script src="assets/js/core/storage.js"></script>
+<script src="assets/js/components/clock-picker.js"></script>
 <script src="assets/js/modules/auth.js"></script>
 <script src="assets/js/modules/userBooking.js"></script>
 </body>

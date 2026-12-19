@@ -1,0 +1,133 @@
+:root {
+    --monitor-card-radius: 14px;
+}
+
+.content .enterprise-card,
+.content .card.enterprise-card {
+    border: 1px solid #e7eaf0;
+    border-radius: var(--monitor-card-radius);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, .035);
+    overflow: hidden;
+}
+
+.content .enterprise-card .card-header,
+.content .card.enterprise-card .card-header {
+    min-height: 58px;
+    padding: 14px 18px;
+    background: #fff;
+    border-bottom: 1px solid #edf0f4;
+}
+
+.monthly-chart {
+    height: 280px !important;
+    padding: 4px 8px 0;
+}
+
+.cost-analysis-card .card-body {
+    background: #fff;
+}
+
+.cost-metric {
+    min-height: 104px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    border: 1px solid #e8ebf1;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: none;
+    padding: 14px 10px;
+}
+
+.cost-metric::before {
+    display: none;
+}
+
+.cost-metric-label {
+    min-height: auto;
+    margin: 0 0 10px;
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .35px;
+    text-transform: uppercase;
+}
+
+.cost-metric-value {
+    font-size: 20px;
+    line-height: 1.05;
+}
+
+.cost-metric-note {
+    margin-top: 8px;
+    color: #94a3b8;
+    font-size: 9px;
+}
+
+.cost-metric.blue .cost-metric-value { color: #2563eb; }
+.cost-metric.green .cost-metric-value { color: #16a34a; }
+.cost-metric.orange .cost-metric-value { color: #f59e0b; }
+.cost-metric.purple .cost-metric-value { color: #9333ea; }
+
+.cost-chart-box {
+    height: 310px;
+    min-height: 310px;
+    border: 1px solid #e8ebf1;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: none;
+    padding: 16px;
+}
+
+.cost-chart-title {
+    margin: 0 0 8px;
+    color: #334155;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .35px;
+    text-transform: uppercase;
+}
+
+.cost-chart-canvas {
+    height: 260px;
+    min-height: 260px;
+}
+
+#costCategoryChart {
+    max-width: 100%;
+}
+
+[data-theme="dark"] .content .enterprise-card,
+[data-theme="dark"] .content .card.enterprise-card,
+[data-theme="dark"] .cost-metric,
+[data-theme="dark"] .cost-chart-box {
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .content .enterprise-card .card-header,
+[data-theme="dark"] .content .card.enterprise-card .card-header,
+[data-theme="dark"] .cost-metric,
+[data-theme="dark"] .cost-chart-box,
+[data-theme="dark"] .cost-analysis-card .card-body {
+    background: var(--bg-card);
+}
+
+@media (max-width: 991.98px) {
+    .monthly-chart {
+        height: 250px !important;
+    }
+
+    .cost-chart-box {
+        height: 290px;
+        min-height: 290px;
+    }
+
+    .cost-chart-canvas {
+        height: 240px;
+        min-height: 240px;
+    }
+}
+

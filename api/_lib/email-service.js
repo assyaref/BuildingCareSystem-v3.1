@@ -82,11 +82,17 @@ function validEmail(e) {
 function normalizeConfig(input, existing) {
   const src = input || {};
   const prev = existing || {};
+  const prevSmtp = prev.smtp || {};
   const enc = (src.smtp && (src.smtp.encryption || src.smtp.secureMode)) || (prev.smtp && prev.smtp.encryption) || DEFAULTS.smtp.encryption;
   const encryption = ["STARTTLS", "SSL_TLS", "NONE"].includes(String(enc).toUpperCase().replace(/[-\s]/g, "_"))
     ? String(enc).toUpperCase().replace(/[-\s]/g, "_").replace("SSLTLS", "SSL_TLS") : "STARTTLS";
-  const portNum = Number(src.smtp && src.smtp.port);
-  const port = Number.isFinite(portNum) && portNum > 0 ? portNum : (encryption === "SSL_TLS" ? 465 : 587);
+  const srcPortNum = Number(src.smtp && src.smtp.port);
+  const prevPortNum = Number(prevSmtp.port);
+  const port = Number.isFinite(srcPortNum) && srcPortNum > 0
+    ? srcPortNum
+    : (Number.isFinite(prevPortNum) && prevPortNum > 0
+      ? prevPortNum
+      : (encryption === "SSL_TLS" ? 465 : 587));
 
   const routing = {};
   for (const k of Object.keys(DEFAULTS.routing)) {
@@ -101,7 +107,6 @@ function normalizeConfig(input, existing) {
     };
   }
 
-  const prevSmtp = prev.smtp || {};
   let passwordEnc = prevSmtp.passwordEnc || "";
   const incomingPass = src.smtp && src.smtp.password;
   const clearPass = src.smtp && (src.smtp.clearPassword === true || src.smtp.password === "__CLEAR__");
@@ -305,7 +310,7 @@ async function sendMailWithConfig(cfg, message, meta, token) {
   } catch (err) {
     const diag = classifyError(err);
     baseLog.status = diag.status;
-    baseLog.error = safeStr(diag.safe + (err && err.code ? ` (${err.code})` : ""), 500);
+      baseLog.error = safeStr((err && err.code === "CONFIG_INVALID" && err.message ? err.message : diag.safe) + (err && err.code ? ` (${err.code})` : ""), 500);
     await logDelivery(baseLog, token);
     return { ok: false, correlationId: cid, status: diag.status, message: diag.safe, code: err && err.code };
   }

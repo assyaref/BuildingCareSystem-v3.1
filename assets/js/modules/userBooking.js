@@ -224,15 +224,8 @@ const UserBookingModule=(()=>{
       return true;
     });
     const sMin=toMin(start), eMin=toMin(end);
-    rooms = rooms.filter(r=>{
-      if(sMin<0||eMin<0||eMin<=sMin) return true;
-      const a=state.availability.find(x=>String(x.room_id)===String(r.id));
-      if(!a || !Array.isArray(a.bookings)) return true;
-      const conflict=a.bookings.some(b=>{ const bs=toMin(b.start_time), be=toMin(b.end_time); return bs>=0&&be>=0 && sMin<be && eMin>bs; });
-      return !conflict;
-    });
 
-    if(!rooms.length){ $('roomList').innerHTML='<div class="empty">Tidak ada ruang yang sesuai filter.</div>'; return; }
+    if(!rooms.length){ $('roomList').innerHTML='<div class="empty">Belum ada ruang meeting yang tersedia.</div>'; return; }
     $('roomList').innerHTML = rooms.map(r=>{
       const av=roomAvailStatus(r.id);
       const a=state.availability.find(x=>String(x.room_id)===String(r.id));

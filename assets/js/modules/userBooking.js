@@ -6,12 +6,12 @@ const UserBookingModule=(()=>{
   function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));}
   function fmtDate(d){ if(!d) return "-"; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}); }
   function fmtDT(d){ if(!d) return "-"; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' WIB'; }
-  function fmtTime(t){ return t || '-'; }
+  function fmtTime(t){ const m=String(t||'').match(/(\d{1,2}):(\d{2})/); if(!m) return t||'-'; const h=Math.min(23,parseInt(m[1],10)); return `${String(h).padStart(2,'0')}:${m[2]}`; }
   function statusLabel(s){ const m={PENDING:'Menunggu Persetujuan',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',EXPIRED:'Kedaluwarsa',COMPLETED:'Selesai'}; return m[String(s||'').toUpperCase()]||s||'-'; }
   function badgeLabel(s){ const m={PENDING:'Menunggu',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',EXPIRED:'Kedaluwarsa',COMPLETED:'Selesai'}; return m[String(s||'').toUpperCase()]||s||'-'; }
   function badgeClass(s){ const k=String(s||'').toUpperCase(); return 'badge-status st-'+k; }
   function fmtDay(d){ if(!d) return ''; const dt=new Date(d); if(isNaN(dt)) return ''; return dt.toLocaleDateString('id-ID',{weekday:'long'}); }
-  function fmtTime12(t){ const m=String(t||'').match(/(\d{1,2}):(\d{2})/); if(!m) return t||'-'; let h=+m[1]; const ap=h>=12?'PM':'AM'; h=h%12||12; return `${String(h).padStart(2,'0')}:${m[2]} ${ap}`; }
+  function fmtTime12(t){ return fmtTime(t); }
   function parseFacilities(v){ if(Array.isArray(v)) return v.map(f=>typeof f==='string'?f:(f.name||'')).filter(Boolean); if(typeof v==='string') return v.split(',').map(f=>f.trim()).filter(Boolean); return []; }
   function facilityIcon(name){ const n=String(name||'').toLowerCase(); if(n.includes('tv')||n.includes('led')) return 'fa-solid fa-tv'; if(n.includes('proyektor')||n.includes('projector')) return 'fa-solid fa-video'; if(n.includes('whiteboard')) return 'fa-solid fa-chalkboard'; if(n.includes('sound')||n.includes('audio')||n.includes('speaker')) return 'fa-solid fa-volume-high'; if(n.includes('ac')||n.includes('pendingin')) return 'fa-solid fa-snowflake'; if(n.includes('wifi')) return 'fa-solid fa-wifi'; return 'fa-solid fa-check'; }
   function roomPhoto(seed){ const photos=['https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=420&q=80','https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&w=420&q=80','https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=420&q=80','https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=420&q=80']; const s=String(seed||'room'); let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return photos[h%photos.length]; }
@@ -235,8 +235,45 @@ const UserBookingModule=(()=>{
     if(!rooms.length){ $('roomList').innerHTML='<div class="empty">Tidak ada ruang yang sesuai filter.</div>'; return; }
     $('roomList').innerHTML = rooms.map(r=>{
       const av=roomAvailStatus(r.id);
+      const a=state.availability.find(x=>String(x.room_id)===String(r.id));
       const fac=parseFacilities(r.facilities).slice(0,4).map(f=>`<span class="facility-pill"><i class="${facilityIcon(f)}"></i>${esc(f)}</span>`).join('');
-      const conflictNote = (()=>{ const a=state.availability.find(x=>String(x.room_id)===String(r.id)); if(!a||!Array.isArray(a.bookings)||sMin<0||eMin<0||eMin<=sMin) return ''; const conflict=a.bookings.some(b=>{const bs=toMin(b.start_time),be=toMin(b.end_time); return bs>=0&&be>=0&&sMin<be&&eMin>bs;}); return conflict?'<div class="text-[9px] text-red-500 font-bold mt-1">Tidak tersedia pada jam yang dipilih</div>':''; })();
+      const bookedCount=a?.bookings?.length||0;
+      const totalSlots=12;
+      const availableSlots=totalSlots-bookedCount;
+      const conflictNote = (()=>{ if(!a||!Array.isArray(a.bookings)||sMin<0||eMin<0||eMin<=sMin) return ''; const conflict=a.bookings.some(b=>{const bs=toMin(b.start_time),be=toMin(b.end_time); return bs>=0&&be>=0&&sMin<be&&eMin>bs;}); return conflict?'<div class="text-[9px] text-red-500 font-bold mt-1 flex items-center gap-1 bg-red-50 px-2 py-1 rounded"><i class="fa-solid fa-triangle-exclamation"></i>Tidak tersedia pada jam yang dipilih</div>':''; })();
+      const bookedSlotsHtml = (()=>{
+        if(!a||!Array.isArray(a.bookings)||!a.bookings.length) return '<div class="mt-2 text-[10px] text-green-600 font-medium flex items-center gap-1"><i class="fa-solid fa-circle-check"></i>Belum ada booking hari ini</div>';
+        const slots=a.bookings.slice(0,3).map(b=>`<span class="inline-flex items-center gap-1 px-2 py-1 bg-amber-50 border border-amber-200 rounded text-[10px] text-amber-700 font-medium"><i class="fa-solid fa-clock text-[8px]"></i>${fmtTime(b.start_time)}-${fmtTime(b.end_time)}</span>`).join('');
+        const more=a.bookings.length>3?`<span class="text-[10px] text-slate-500 font-medium">+${a.bookings.length-3} jadwal lain</span>`:'';
+        return `<div class="mt-2 flex flex-wrap gap-1.5 items-center">
+          <div class="w-full text-[9px] text-slate-500 font-semibold uppercase tracking-wide">Jadwal Terbooking:</div>
+          ${slots}${more}
+        </div>`;
+      })();
+      const availRec = (()=>{
+        if(av.raw==='AVAILABLE') return `<div class="mt-2 p-2 bg-green-50 border border-green-200 rounded-lg">
+          <div class="flex items-center gap-1.5 text-[11px] text-green-700 font-bold">
+            <i class="fa-solid fa-circle-check"></i>
+            <span>Status: Tersedia Penuh</span>
+          </div>
+          <div class="text-[9.5px] text-green-600 mt-1">✅ Rekomendasi: Ruangan siap booking kapan saja, semua slot waktu tersedia</div>
+        </div>`;
+        if(av.raw==='PARTIAL') return `<div class="mt-2 p-2 bg-amber-50 border border-amber-200 rounded-lg">
+          <div class="flex items-center gap-1.5 text-[11px] text-amber-700 font-bold">
+            <i class="fa-solid fa-clock"></i>
+            <span>Status: Sebagian Terpakai (${availableSlots} slot tersedia)</span>
+          </div>
+          <div class="text-[9.5px] text-amber-600 mt-1">⚠️ Rekomendasi: Ruangan masih memiliki slot kosong di luar jam yang sudah terbooking</div>
+        </div>`;
+        if(av.raw==='FULL') return `<div class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg">
+          <div class="flex items-center gap-1.5 text-[11px] text-red-700 font-bold">
+            <i class="fa-solid fa-circle-xmark"></i>
+            <span>Status: Penuh Semua Slot</span>
+          </div>
+          <div class="text-[9.5px] text-red-600 mt-1">❌ Rekomendasi: Semua slot hari ini sudah penuh, silakan pilih tanggal lain</div>
+        </div>`;
+        return '';
+      })();
       return `<div class="room-card ${String(state.selectedRoomId)===String(r.id)?'selected':''}" data-room-id="${esc(r.id)}" onclick="UserBooking.selectRoom('${esc(r.id)}')">
         ${roomImgMarkup('room-photo', r.image_url||r.room_image_url||r.imageUrl, r.id||r.room_name, r.room_name)}
         <div class="room-body">
@@ -246,9 +283,11 @@ const UserBookingModule=(()=>{
           </div>
           <div class="room-capacity"><i class="fa-solid fa-users"></i>Kapasitas ${esc(r.capacity)} orang</div>
           <div class="room-facilities">${fac || '<span class="text-[9px] text-slate-400">Fasilitas belum diatur</span>'}</div>
+          ${bookedSlotsHtml}
           ${conflictNote}
+          ${availRec}
         </div>
-        <button class="room-arrow" onclick="event.stopPropagation();UserBooking.openSchedule('${esc(r.id)}')" aria-label="Lihat jadwal"><i class="fa-regular fa-calendar"></i></button>
+        <button class="room-arrow" onclick="event.stopPropagation();UserBooking.openSchedule('${esc(r.id)}')" aria-label="Lihat jadwal lengkap"><i class="fa-regular fa-calendar"></i></button>
       </div>`;
     }).join('');
   }

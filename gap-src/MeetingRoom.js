@@ -1023,7 +1023,8 @@ function _mrBookingEmailHtml(title, intro, booking, extraHtml, ctaUrl, ctaLabel)
   var participants=_mrEsc(String(_mrNum(booking.participant_count,0)))+' orang';
   var facilities=_mrEsc(_mrFormatFacilities(booking.requested_facilities)||'-');
   var year=String((new Date()).getFullYear());
-  var logoUrl=_mrEmailAssetBase_()+'mr-logo.png';
+  var logoUrl='https://lh3.googleusercontent.com/d/1dPxI4jlrC9cUHe80wGvm35pMK2Q1k-ns=s256';
+  var logoLink='https://drive.google.com/file/d/1dPxI4jlrC9cUHe80wGvm35pMK2Q1k-ns/view?usp=sharing';
   var appUrl='https://bcs-radiant.vercel.app';
   var cta=_mrEsc(ctaUrl||appUrl);
   var ctaText=_mrEsc(ctaLabel||'BUKA BUILDING CARE SYSTEM');
@@ -1083,7 +1084,7 @@ function _mrBookingEmailHtml(title, intro, booking, extraHtml, ctaUrl, ctaLabel)
           '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">'+
             '<tr>'+
               '<td width="74" valign="middle" style="width:74px;padding-right:16px;">'+
-                '<a href="'+_mrEsc(appUrl)+'" target="_blank" style="text-decoration:none;display:inline-block;">'+
+                '<a href="'+_mrEsc(logoLink)+'" target="_blank" style="text-decoration:none;display:inline-block;">'+
                   '<img src="'+_mrEsc(logoUrl)+'" width="64" height="64" alt="Logo Building Care System" style="display:block;width:64px;height:64px;border:1px solid rgba(217,184,95,0.45);border-radius:10px;background-color:#ffffff;">'+
                 '</a>'+
               '</td>'+

@@ -317,7 +317,7 @@ const UserBookingModule=(()=>{
       document.querySelectorAll('.field.invalid').forEach(el=>el.classList.remove('invalid'));
       invalid.forEach(id=>$(id)&&$(id).classList.add('invalid'));
       if(invalid[0] && $(invalid[0])) $(invalid[0]).scrollIntoView({behavior:'smooth',block:'center'});
-      Swal.fire({icon:'warning',title:'Validasi',html:'<ul style="text-align:left;margin:0;padding-left:18px">'+[...new Set(errors)].map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>',confirmButtonColor:'#1e5eff'}); return;
+      BCS.Joy.fire({icon:'warning',title:'Periksa Kembali Data',html:'<ul style="text-align:left;margin:0;padding-left:18px">'+[...new Set(errors)].map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>',confirmButtonColor:'#1e5eff'}); return;
     }
 
     const btn=$('submitBookingBtn'); btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...';
@@ -328,12 +328,25 @@ const UserBookingModule=(()=>{
         resetForm();
         await refreshAll();
         const b=res.data?.booking || {};
-        Swal.fire({icon:'success',title:'Booking Terkirim',html:'Kode booking: <b>'+esc(b.booking_code||'-')+'</b><br>Status: <b>Menunggu Persetujuan Admin</b>',confirmButtonColor:'#1e5eff'});
+        BCS.Joy.success({
+          kicker:'Pengajuan Terkirim',
+          title:'Booking Ruang Terkirim',
+          subtitle:'Pengajuan booking Anda berhasil dikirim dan menunggu persetujuan Admin.',
+          code:b.booking_code,
+          meta:[
+            {icon:'room',label:'Ruang',value:b.room_name||room?.room_name||payload.room_id},
+            {icon:'calendar',label:'Tanggal',value:b.booking_date||payload.booking_date},
+            {icon:'clock',label:'Waktu',value:(b.start_time||payload.start_time)+' - '+(b.end_time||payload.end_time)+' WIB'},
+            {icon:'user',label:'Peserta',value:(b.participant_count||payload.participant_count)+' orang'}
+          ],
+          note:'Anda akan menerima notifikasi setelah Admin menyetujui atau menolak booking ini.',
+          timer:3200
+        });
         if(b.id) setTimeout(()=> showBookingDetail(b.id), 500);
       } else {
-        Swal.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal mengirim booking.',confirmButtonColor:'#1e5eff'});
+        BCS.Joy.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal mengirim booking.',confirmButtonColor:'#1e5eff'});
       }
-    }catch(e){ console.error(e); Swal.fire({icon:'error',title:'Error',text:e.message||String(e),confirmButtonColor:'#1e5eff'}); }
+    }catch(e){ console.error(e); BCS.Joy.fire({icon:'error',title:'Error',text:e.message||String(e),confirmButtonColor:'#1e5eff'}); }
     finally{ btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-paper-plane"></i> Ajukan Booking'; }
   }
 
@@ -488,17 +501,31 @@ const UserBookingModule=(()=>{
   }
 
   async function cancelBooking(id){
-    const ok = await Swal.fire({icon:'warning',title:'Batalkan Booking?',text:'Booking yang dibatalkan tidak dapat dikembalikan.',showCancelButton:true,confirmButtonText:'Ya, Batalkan',cancelButtonText:'Batal',confirmButtonColor:'#dc2626'});
+    const ok = await BCS.Joy.fire({icon:'warning',title:'Batalkan Booking?',text:'Booking yang dibatalkan tidak dapat dikembalikan.',showCancelButton:true,confirmButtonText:'Ya, Batalkan',cancelButtonText:'Batal',confirmButtonColor:'#dc2626'});
     if(!ok.isConfirmed) return;
     try{
+      const existing=state.bookings.find(b=>String(b.id)===String(id))||{};
       const res=await api('cancelMeetingBooking',{id});
       if(res && res.success){ 
-        Swal.fire({icon:'success',title:'Berhasil',text:res.message||'Booking dibatalkan.',timer:1600,showConfirmButton:false}); 
+        const b=res?.data?.booking||existing;
+        BCS.Joy.success({
+          kicker:'Booking Dibatalkan',
+          title:'Booking Dibatalkan',
+          subtitle:res.message||'Booking berhasil dibatalkan.',
+          code:b.booking_code,
+          meta:[
+            {icon:'room',label:'Ruang',value:b.room_name||'-'},
+            {icon:'calendar',label:'Tanggal',value:b.booking_date||'-'},
+            {icon:'clock',label:'Waktu',value:(b.start_time||'-')+' - '+(b.end_time||'-')+' WIB'}
+          ],
+          note:'Slot ruang meeting sudah tersedia kembali untuk pemohon lain.',
+          timer:3000
+        });
         closeDetailModal(); 
         await refreshAll(); 
       }
-      else Swal.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal membatalkan booking.'});
-    }catch(e){ Swal.fire({icon:'error',title:'Error',text:e.message||String(e)}); }
+      else BCS.Joy.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal membatalkan booking.'});
+    }catch(e){ BCS.Joy.fire({icon:'error',title:'Error',text:e.message||String(e)}); }
   }
 
   async function loadSummary(){

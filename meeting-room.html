@@ -12,167 +12,558 @@
 
     <link rel="icon" type="image/png" href="assets/img/logo.png">
 
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/dashboard.css">
     <style>
-      .status-badge{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:700}
-      .s-PENDING{background:#fef3c7;color:#92400e}.s-APPROVED{background:#dcfce7;color:#166534}.s-REJECTED{background:#fee2e2;color:#991b1b}.s-CANCELLED{background:#f3f4f6;color:#475569}.s-EXPIRED{background:#f3e8ff;color:#7e22ce}.s-COMPLETED{background:#dbeafe;color:#1d4ed8}
-      .room-admin-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;padding:16px}
-      .mini{font-size:12px;color:#64748b}
-      .modal .form-label{font-size:12px;font-weight:600}
-      .facility-chip{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid #e5e7eb;border-radius:999px;font-size:12px;margin:0 6px 6px 0;background:#f8fafc}
-    </style>
-
-    <style>
         :root {
-            --bg-body: #f0f4ff;
-            --bg-card: #ffffff;
-            --border-color: #e2e8f0;
-            --text-primary: #0f172a;
-            --accent-color: #2563eb;
-            --accent-soft: #dbeafe;
+            --mr-bg: #eef4ff;
+            --mr-surface: #ffffff;
+            --mr-ink: #0f172a;
+            --mr-muted: #64748b;
+            --mr-line: rgba(148, 163, 184, .22);
+            --mr-blue: #2563eb;
+            --mr-violet: #7c3aed;
+            --mr-teal: #0d9488;
+            --mr-green: #16a34a;
+            --mr-amber: #f59e0b;
+            --mr-rose: #e11d48;
+            --mr-shadow: 0 18px 45px rgba(30, 64, 175, .10);
+            --mr-soft-shadow: 0 10px 24px rgba(15, 23, 42, .05);
         }
 
         [data-theme="dark"] {
-            --bg-body: #0f172a;
-            --bg-card: #1e293b;
-            --border-color: #334155;
-            --text-primary: #f1f5f9;
-            --accent-color: #60a5fa;
-            --accent-soft: #1e3a5f;
+            --mr-bg: #0b1220;
+            --mr-surface: #111827;
+            --mr-ink: #f8fafc;
+            --mr-muted: #9ca3af;
+            --mr-line: rgba(148, 163, 184, .18);
+            --mr-shadow: 0 18px 45px rgba(0, 0, 0, .30);
+            --mr-soft-shadow: 0 10px 24px rgba(0, 0, 0, .22);
         }
 
         body {
-            font-family: 'Poppins', sans-serif;
-            background: var(--bg-body);
-            color: var(--text-primary);
+            font-family: 'Plus Jakarta Sans', 'Poppins', sans-serif;
+            background:
+                radial-gradient(1100px 520px at 6% -6%, rgba(37, 99, 235, .12), transparent 62%),
+                radial-gradient(900px 520px at 98% -2%, rgba(168, 85, 247, .12), transparent 58%),
+                radial-gradient(900px 620px at 55% 112%, rgba(14, 165, 233, .10), transparent 62%),
+                var(--mr-bg) !important;
+            color: var(--mr-ink);
         }
 
-        .room-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 20px;
-            transition: all 0.3s ease;
+        .content { position: relative; }
+
+        .mini {
+            font-size: 11.5px;
+            color: var(--mr-muted);
         }
 
-        .room-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 12px 40px rgba(37, 99, 235, 0.15);
-        }
-
-        .room-card.selected {
-            border-color: var(--accent-color);
-            background: var(--accent-soft);
-        }
-
-        .room-icon {
-            width: 60px;
-            height: 60px;
-            border-radius: 12px;
+        /* HERO */
+        .mr-hero {
+            position: relative;
+            overflow: hidden;
             display: flex;
             align-items: center;
-            justify-content: center;
-            background: linear-gradient(135deg, #2563eb, #1d4ed8);
-            color: white;
-            font-size: 24px;
+            justify-content: space-between;
+            gap: 18px;
+            flex-wrap: wrap;
+            padding: 26px 28px;
+            border-radius: 26px;
+            background: linear-gradient(120deg, #1e3a8a 0%, #1d4ed8 44%, #6d28d9 100%);
+            box-shadow: 0 26px 60px rgba(30, 64, 175, .28);
+            color: #fff;
+            margin-bottom: 22px;
         }
-
-        .booking-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 16px;
+        .mr-hero::before,
+        .mr-hero::after {
+            content: "";
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .mr-hero::before {
+            width: 260px; height: 260px;
+            right: -70px; top: -130px;
+            background: radial-gradient(circle, rgba(255,255,255,.24), transparent 68%);
+        }
+        .mr-hero::after {
+            width: 320px; height: 320px;
+            left: 34%; bottom: -240px;
+            background: radial-gradient(circle, rgba(244,114,182,.32), transparent 66%);
+        }
+        .mr-hero-copy { position: relative; z-index: 2; min-width: 0; }
+        .mr-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .16);
+            border: 1px solid rgba(255, 255, 255, .22);
+            color: #dbeafe;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .14em;
+            text-transform: uppercase;
             margin-bottom: 12px;
         }
-
-        .booking-confirmed {
-            border-left: 4px solid #22c55e;
+        .mr-eyebrow::before {
+            content: "";
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: #4ade80;
+            box-shadow: 0 0 0 3px rgba(74, 222, 128, .25);
+        }
+        .mr-hero h3 {
+            margin: 0 0 6px;
+            font-size: 1.72rem;
+            font-weight: 800;
+            letter-spacing: -.03em;
+            color: #fff;
+        }
+        .mr-hero p {
+            margin: 0;
+            font-size: 13px;
+            line-height: 1.55;
+            color: #dbeafe;
+            max-width: 480px;
+        }
+        .mr-hero-actions {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .mr-hero .dark-toggle {
+            width: 44px; height: 44px;
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,.3);
+            background: rgba(255,255,255,.14);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            transition: all .25s ease;
+        }
+        .mr-hero .dark-toggle:hover { background: rgba(255,255,255,.24); transform: translateY(-2px); }
+        .mr-hero .user-profile-card {
+            min-width: auto;
+            padding: 10px 14px !important;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,.3);
+            background: rgba(255,255,255,.14);
+            box-shadow: none;
+            backdrop-filter: blur(10px);
+        }
+        .mr-hero .avatar {
+            background: linear-gradient(135deg, #fbbf24, #f472b6) !important;
+            box-shadow: 0 10px 22px rgba(244, 114, 182, .35);
+        }
+        .mr-hero .profile-name { color: #fff !important; font-weight: 700; }
+        .mr-hero .role-badge {
+            display: inline-block;
+            margin-top: 3px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(255,255,255,.18) !important;
+            color: #e0e7ff !important;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .08em;
         }
 
-        .booking-pending {
-            border-left: 4px solid #f59e0b;
+        /* STAT CARDS */
+        .mr-stats {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 22px;
         }
+        @media (max-width: 1250px) { .mr-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (max-width: 640px) { .mr-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .mr-stat {
+            position: relative;
+            overflow: hidden;
+            padding: 15px 16px 14px;
+            border-radius: 18px;
+            background: var(--mr-surface);
+            border: 1px solid var(--mr-line);
+            box-shadow: var(--mr-soft-shadow);
+            transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+        }
+        .mr-stat:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 44px rgba(30, 64, 175, .15);
+            border-color: rgba(37, 99, 235, .25);
+        }
+        .mr-stat::after {
+            content: "";
+            position: absolute;
+            right: -30px; top: -38px;
+            width: 100px; height: 100px;
+            border-radius: 50%;
+            background: var(--tint);
+            opacity: .7;
+        }
+        .mr-stat-icon {
+            width: 38px; height: 38px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            margin-bottom: 10px;
+            color: #fff;
+            font-size: 1rem;
+            background: linear-gradient(135deg, var(--tone), var(--tone-2));
+            box-shadow: 0 10px 22px var(--glow);
+            position: relative;
+            z-index: 1;
+        }
+        .mr-stat-label {
+            position: relative;
+            z-index: 1;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .09em;
+            text-transform: uppercase;
+            color: var(--mr-muted);
+        }
+        .mr-stat-value {
+            position: relative;
+            z-index: 1;
+            margin: 2px 0 0;
+            font-size: 1.7rem;
+            line-height: 1.1;
+            font-weight: 800;
+            color: var(--tone);
+            letter-spacing: -.03em;
+        }
+        .mr-stat-sub {
+            position: relative;
+            z-index: 1;
+            font-size: 10px;
+            color: var(--mr-muted);
+            margin-top: 2px;
+        }
+        .mr-stat-blue   { --tone: #2563eb; --tone-2: #38bdf8; --tint: rgba(37,99,235,.15);  --glow: rgba(37,99,235,.26); }
+        .mr-stat-violet { --tone: #7c3aed; --tone-2: #c084fc; --tint: rgba(124,58,237,.15); --glow: rgba(124,58,237,.26); }
+        .mr-stat-teal   { --tone: #0d9488; --tone-2: #2dd4bf; --tint: rgba(13,148,136,.15); --glow: rgba(13,148,136,.24); }
+        .mr-stat-amber  { --tone: #d97706; --tone-2: #fbbf24; --tint: rgba(245,158,11,.18); --glow: rgba(217,119,6,.24); }
+        .mr-stat-green  { --tone: #16a34a; --tone-2: #4ade80; --tint: rgba(22,163,74,.15);  --glow: rgba(22,163,74,.24); }
+        .mr-stat-rose   { --tone: #e11d48; --tone-2: #fb7185; --tint: rgba(225,29,72,.15);  --glow: rgba(225,29,72,.24); }
 
-        .time-badge {
+        /* PANELS */
+        .mr-panel {
+            position: relative;
+            overflow: hidden;
+            padding: 22px;
+            border-radius: 22px;
+            background: var(--mr-surface);
+            border: 1px solid var(--mr-line);
+            box-shadow: var(--mr-shadow);
+        }
+        .mr-panel-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .mr-panel-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .mr-panel-icon {
+            width: 42px; height: 42px;
+            flex: 0 0 42px;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            font-size: 1.05rem;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            box-shadow: 0 10px 22px rgba(37, 99, 235, .25);
+        }
+        .mr-panel-icon.green  { background: linear-gradient(135deg, #16a34a, #2dd4bf); box-shadow: 0 10px 22px rgba(22, 163, 74, .25); }
+        .mr-panel-icon.rose   { background: linear-gradient(135deg, #e11d48, #f472b6); box-shadow: 0 10px 22px rgba(225, 29, 72, .22); }
+        .mr-panel-icon.amber  { background: linear-gradient(135deg, #d97706, #fbbf24); box-shadow: 0 10px 22px rgba(217, 119, 6, .22); }
+        .mr-panel h5 {
+            margin: 0;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--mr-ink);
+        }
+        .mr-subtle { font-size: 11.5px; color: var(--mr-muted); line-height: 1.5; }
+
+        /* FORMS & BUTTONS */
+        .form-control, .form-select {
+            border-radius: 12px;
+            border: 1px solid var(--mr-line);
+            background-color: var(--mr-surface);
+            color: var(--mr-ink);
+            font-size: 13px;
+            padding: 10px 12px;
+            font-family: inherit;
+        }
+        .form-control::placeholder { color: #94a3b8; }
+        .form-control:focus, .form-select:focus {
+            border-color: rgba(37, 99, 235, .55);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, .12);
+            background-color: var(--mr-surface);
+            color: var(--mr-ink);
+        }
+        .form-label {
+            margin-bottom: 6px;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: .07em;
+            text-transform: uppercase;
+            color: var(--mr-muted);
+        }
+        .form-check-input { accent-color: #7c3aed; }
+        .btn {
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 12.5px;
+            padding: 9px 16px;
+            transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+        }
+        .btn:hover { transform: translateY(-1px); }
+        .btn-sm { padding: 7px 12px; font-size: 11.5px; border-radius: 10px; }
+        .btn-primary {
+            border: 0;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            box-shadow: 0 10px 22px rgba(37, 99, 235, .24);
+        }
+        .btn-primary:hover { background: linear-gradient(135deg, #1d4ed8, #6d28d9); box-shadow: 0 14px 26px rgba(37, 99, 235, .3); }
+        .btn-outline-primary {
+            color: var(--mr-blue);
+            border-color: rgba(37, 99, 235, .35);
+            background: rgba(37, 99, 235, .06);
+        }
+        .btn-outline-primary:hover { background: var(--mr-blue); border-color: var(--mr-blue); color: #fff; }
+        .btn-outline-secondary { border-color: var(--mr-line); color: var(--mr-muted); background: transparent; }
+        .btn-outline-secondary:hover { background: rgba(148, 163, 184, .14); color: var(--mr-ink); border-color: var(--mr-line); }
+        .btn-success { border: 0; background: linear-gradient(135deg, #16a34a, #22c55e); box-shadow: 0 8px 18px rgba(22, 163, 74, .22); }
+        .btn-danger  { border: 0; background: linear-gradient(135deg, #dc2626, #f43f5e); box-shadow: 0 8px 18px rgba(220, 38, 38, .2); }
+        .btn-outline-warning { border-color: rgba(217, 119, 6, .4); color: #b45309; }
+        .btn-outline-success { border-color: rgba(22, 163, 74, .4); color: #15803d; }
+
+        /* TABLE */
+        .mr-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .mr-table thead th {
+            background: linear-gradient(180deg, rgba(248, 250, 252, .95), rgba(238, 242, 255, .95));
+            color: #475569;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            border: 0;
+            padding: 12px 14px;
+            white-space: nowrap;
+        }
+        [data-theme="dark"] .mr-table thead th { background: rgba(30, 41, 59, .85); color: #cbd5e1; }
+        .mr-table thead th:first-child { border-radius: 12px 0 0 12px; }
+        .mr-table thead th:last-child { border-radius: 0 12px 12px 0; }
+        .mr-table tbody td {
+            padding: 13px 14px;
+            border-color: rgba(148, 163, 184, .14);
+            font-size: 12.5px;
+            vertical-align: middle;
+            color: var(--mr-ink);
+        }
+        .mr-table tbody tr { transition: background .2s ease; }
+        .mr-table tbody tr:hover { background: rgba(37, 99, 235, .045); }
+        .mr-code {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 8px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1d4ed8;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 800;
+        }
+        [data-theme="dark"] .mr-code { background: rgba(37,99,235,.18); border-color: rgba(96,165,250,.35); color: #93c5fd; }
+
+        /* STATUS BADGES */
+        .status-badge {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 4px 10px;
-            border-radius: 8px;
-            background: var(--accent-soft);
-            color: var(--accent-color);
-            font-size: 13px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: .02em;
+            white-space: nowrap;
+        }
+        .status-badge::before {
+            content: "";
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+            box-shadow: 0 0 0 3px rgba(148, 163, 184, .12);
+        }
+        .s-PENDING   { background: #fef3c7; color: #92400e; }
+        .s-APPROVED  { background: #dcfce7; color: #166534; }
+        .s-REJECTED  { background: #fee2e2; color: #991b1b; }
+        .s-CANCELLED { background: #f1f5f9; color: #475569; }
+        .s-EXPIRED   { background: #f3e8ff; color: #7e22ce; }
+        .s-COMPLETED { background: #dbeafe; color: #1d4ed8; }
+
+        /* ROOM CARDS */
+        .room-admin-card {
+            position: relative;
+            overflow: hidden;
+            padding: 18px;
+            border-radius: 18px;
+            background: linear-gradient(180deg, #ffffff, #f8fbff);
+            border: 1px solid var(--mr-line);
+            box-shadow: var(--mr-soft-shadow);
+            transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+        }
+        [data-theme="dark"] .room-admin-card { background: linear-gradient(180deg, #111827, #0f172a); }
+        .room-admin-card::before {
+            content: "";
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 5px;
+            background: linear-gradient(180deg, #22c55e, #0ea5e9);
+        }
+        .room-admin-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(37, 99, 235, .28);
+            box-shadow: 0 20px 44px rgba(37, 99, 235, .15);
+        }
+        .facility-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            margin: 0 6px 6px 0;
+            border-radius: 999px;
+            border: 1px solid #bae6fd;
+            background: #f0f9ff;
+            color: #0369a1;
+            font-size: 10.5px;
             font-weight: 600;
+            cursor: pointer;
+            transition: all .2s ease;
         }
+        .facility-chip:hover { background: #e0f2fe; transform: translateY(-1px); }
+        .facility-chip input { accent-color: #7c3aed; }
+        [data-theme="dark"] .facility-chip { background: rgba(14,165,233,.12); border-color: rgba(56,189,248,.3); color: #7dd3fc; }
 
-        .status-confirmed {
-            background: #dcfce7;
-            color: #166534;
-        }
-
-        .status-pending {
-            background: #fef3c7;
-            color: #92400e;
-        }
-
-        .calendar-grid {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            gap: 8px;
-        }
-
+        /* CALENDAR */
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
         .calendar-day {
             aspect-ratio: 1;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            border-radius: 10px;
+            gap: 1px;
+            border-radius: 12px;
             cursor: pointer;
-            font-weight: 500;
-            transition: all 0.2s ease;
+            font-weight: 700;
+            font-size: 12.5px;
+            color: #475569;
+            transition: all .2s ease;
         }
-
-        .calendar-day:hover {
-            background: var(--accent-soft);
-        }
-
+        .calendar-day:hover { background: rgba(37, 99, 235, .08); transform: translateY(-1px); }
         .calendar-day.selected {
-            background: var(--accent-color);
-            color: white;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            color: #fff;
+            box-shadow: 0 10px 20px rgba(37, 99, 235, .3);
         }
-
-        .calendar-day.today {
-            border: 2px solid var(--accent-color);
+        .calendar-day.today { border: 2px solid rgba(124, 58, 237, .55); }
+        .calendar-day.selected.today { border-color: rgba(255,255,255,.75); }
+        [data-theme="dark"] .calendar-day { color: #cbd5e1; }
+        #daySchedule > div {
+            border: 1px solid var(--mr-line) !important;
+            border-left: 4px solid #22c55e !important;
+            border-radius: 14px !important;
+            background: linear-gradient(135deg, #f0fdf4, #eff6ff);
+            padding: 10px 12px !important;
+            transition: transform .2s ease;
         }
+        [data-theme="dark"] #daySchedule > div { background: rgba(22,163,74,.08); }
+        #daySchedule > div:hover { transform: translateX(2px); }
 
-        .time-slot {
-            padding: 10px 14px;
-            border-radius: 10px;
-            border: 1px solid var(--border-color);
-            cursor: pointer;
-            transition: all 0.2s ease;
-            margin-bottom: 6px;
+        /* SETTINGS */
+        .mr-settings-section {
+            padding: 14px;
+            border-radius: 16px;
+            border: 1px solid var(--mr-line);
+            background: rgba(248, 250, 252, .7);
+            margin-bottom: 12px;
         }
-
-        .time-slot:hover:not(.booked) {
-            border-color: var(--accent-color);
-            background: var(--accent-soft);
+        [data-theme="dark"] .mr-settings-section { background: rgba(30, 41, 59, .35); }
+        .mr-section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: .09em;
+            text-transform: uppercase;
+            color: #1d4ed8;
         }
-
-        .time-slot.selected {
-            background: var(--accent-color);
-            color: white;
-            border-color: var(--accent-color);
+        [data-theme="dark"] .mr-section-title { color: #93c5fd; }
+        .mr-email-setup {
+            margin-top: 10px;
+            padding: 11px 12px;
+            border-radius: 13px;
+            border: 1px dashed rgba(37, 99, 235, .35);
+            background: linear-gradient(135deg, #eff6ff, #f5f3ff);
+            font-size: 11px;
+            line-height: 1.55;
+            color: #475569;
         }
+        [data-theme="dark"] .mr-email-setup { background: rgba(37,99,235,.10); color: #cbd5e1; border-color: rgba(96,165,250,.35); }
+        .mr-email-setup b { color: #1d4ed8; }
+        [data-theme="dark"] .mr-email-setup b { color: #93c5fd; }
+        .mr-save-btn {
+            border: 0;
+            border-radius: 14px;
+            padding: 12px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #2563eb, #7c3aed 55%, #db2777);
+            box-shadow: 0 16px 30px rgba(37, 99, 235, .28);
+        }
+        .mr-save-btn:hover { box-shadow: 0 20px 36px rgba(124, 58, 237, .34); }
+        .mr-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 10.5px; color: var(--mr-muted); }
+        .mr-legend span { display: inline-flex; align-items: center; gap: 5px; }
+        .mr-legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 
-        .time-slot.booked {
-            background: #fee2e2;
-            border-color: #fecaca;
-            color: #991b1b;
-            cursor: not-allowed;
+        /* MODALS */
+        .modal-content {
+            border: 0;
+            border-radius: 22px;
+            overflow: hidden;
+            background: var(--mr-surface);
+            box-shadow: 0 30px 80px rgba(15, 23, 42, .28);
+        }
+        .modal-header {
+            border: 0;
+            padding: 20px 24px;
+            background: linear-gradient(120deg, #1d4ed8, #7c3aed);
+            color: #fff;
+        }
+        .modal-title { font-weight: 800; letter-spacing: -.01em; }
+        .modal-header .btn-close { filter: invert(1); opacity: .85; }
+        .modal-body { padding: 22px 24px; color: var(--mr-ink); }
+        .modal-footer { border: 0; padding: 16px 24px 22px; }
+        .modal-body .mini { color: var(--mr-muted); }
+
+        @media (max-width: 767px) {
+            .mr-hero { padding: 22px; border-radius: 22px; }
+            .mr-hero h3 { font-size: 1.4rem; }
+            .mr-panel { padding: 18px; border-radius: 18px; }
+            .content { padding: 18px !important; }
         }
     </style>
 </head>
@@ -190,64 +581,103 @@
 
         <main class="content">
             <div class="container-fluid">
-                <header class="topbar d-flex justify-content-between align-items-center flex-wrap gap-3">
-                    <div>
-                        <h3 style="color:var(--text-primary);">Booking Ruang Meeting</h3>
-                        <small style="color:var(--text-secondary);">
-                            Reservasi ruang meeting dengan mudah
-                        </small>
+                <header class="mr-hero">
+                    <div class="mr-hero-copy">
+                        <span class="mr-eyebrow">Meeting Room Booking</span>
+                        <h3>Booking Ruang Meeting</h3>
+                        <p>Kelola reservasi ruang meeting dengan pengalaman yang lebih cerah, cepat, dan menyenangkan.</p>
                     </div>
-                    <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <div class="mr-hero-actions">
                         <button class="dark-toggle" id="darkModeToggle" title="Toggle Dark Mode">
-                            <i class="bi bi-moon-fill" id="darkModeIcon"></i>
+                            <i class="bi bi-moon-stars-fill" id="darkModeIcon"></i>
                         </button>
                         <div class="user-profile-card p-3 d-flex align-items-center gap-3">
-                            <div class="avatar d-flex justify-content-center align-items-center" style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#0D47A1,#2563EB);color:#fff;">
-                                <i class="bi bi-person-fill" style="font-size:1.3rem;"></i>
+                            <div class="avatar d-flex justify-content-center align-items-center" style="width:46px;height:46px;border-radius:50%;color:#fff;">
+                                <i class="bi bi-person-fill" style="font-size:1.25rem;"></i>
                             </div>
                             <div>
-                                <div class="profile-name fw-semibold text-truncate" id="userName" style="max-width:150px;color:var(--text-primary);">User</div>
-                                <div class="role-badge" id="userRole" style="color:var(--accent-color);background:var(--accent-soft);">USER</div>
+                                <div class="profile-name fw-semibold text-truncate" id="userName" style="max-width:150px;">User</div>
+                                <div class="role-badge" id="userRole">USER</div>
                             </div>
                         </div>
                     </div>
                 </header>
 
-                <section class="row g-4 mt-1">
-                    <div class="col-12">
-                        <div class="row g-3" id="summaryCards">
-                            <div class="col-6 col-xl-2"><div class="card p-3" style="border-radius:14px;background:var(--bg-card);border:1px solid var(--border-color);"><div class="mini">Total Ruangan</div><div class="fs-3 fw-bold" id="sumRooms">0</div></div></div>
-                            <div class="col-6 col-xl-2"><div class="card p-3" style="border-radius:14px;background:var(--bg-card);border:1px solid var(--border-color);"><div class="mini">Total Booking</div><div class="fs-3 fw-bold" id="sumBookings">0</div></div></div>
-                            <div class="col-6 col-xl-2"><div class="card p-3" style="border-radius:14px;background:var(--bg-card);border:1px solid var(--border-color);"><div class="mini">Hari Ini</div><div class="fs-3 fw-bold" id="sumToday">0</div></div></div>
-                            <div class="col-6 col-xl-2"><div class="card p-3" style="border-radius:14px;background:var(--bg-card);border:1px solid var(--border-color);"><div class="mini">Pending</div><div class="fs-3 fw-bold text-warning" id="sumPending">0</div></div></div>
-                            <div class="col-6 col-xl-2"><div class="card p-3" style="border-radius:14px;background:var(--bg-card);border:1px solid var(--border-color);"><div class="mini">Disetujui</div><div class="fs-3 fw-bold text-success" id="sumApproved">0</div></div></div>
-                            <div class="col-6 col-xl-2"><div class="card p-3" style="border-radius:14px;background:var(--bg-card);border:1px solid var(--border-color);"><div class="mini">Ditolak</div><div class="fs-3 fw-bold text-danger" id="sumRejected">0</div></div></div>
-                        </div>
+                <section class="mr-stats" id="summaryCards">
+                    <div class="mr-stat mr-stat-blue">
+                        <div class="mr-stat-icon"><i class="bi bi-door-open-fill"></i></div>
+                        <div class="mr-stat-label">Total Ruangan</div>
+                        <div class="mr-stat-value" id="sumRooms">0</div>
+                        <div class="mr-stat-sub">Ruang terdaftar</div>
                     </div>
+                    <div class="mr-stat mr-stat-violet">
+                        <div class="mr-stat-icon"><i class="bi bi-calendar2-week-fill"></i></div>
+                        <div class="mr-stat-label">Total Booking</div>
+                        <div class="mr-stat-value" id="sumBookings">0</div>
+                        <div class="mr-stat-sub">Semua pengajuan</div>
+                    </div>
+                    <div class="mr-stat mr-stat-teal">
+                        <div class="mr-stat-icon"><i class="bi bi-sun-fill"></i></div>
+                        <div class="mr-stat-label">Hari Ini</div>
+                        <div class="mr-stat-value" id="sumToday">0</div>
+                        <div class="mr-stat-sub">Jadwal aktif hari ini</div>
+                    </div>
+                    <div class="mr-stat mr-stat-amber">
+                        <div class="mr-stat-icon"><i class="bi bi-hourglass-split"></i></div>
+                        <div class="mr-stat-label">Pending</div>
+                        <div class="mr-stat-value" id="sumPending">0</div>
+                        <div class="mr-stat-sub">Menunggu review</div>
+                    </div>
+                    <div class="mr-stat mr-stat-green">
+                        <div class="mr-stat-icon"><i class="bi bi-check2-circle"></i></div>
+                        <div class="mr-stat-label">Disetujui</div>
+                        <div class="mr-stat-value" id="sumApproved">0</div>
+                        <div class="mr-stat-sub">Siap digunakan</div>
+                    </div>
+                    <div class="mr-stat mr-stat-rose">
+                        <div class="mr-stat-icon"><i class="bi bi-x-octagon-fill"></i></div>
+                        <div class="mr-stat-label">Ditolak</div>
+                        <div class="mr-stat-value" id="sumRejected">0</div>
+                        <div class="mr-stat-sub">Perlu ditinjau</div>
+                    </div>
+                </section>
 
+                <div class="row g-4">
                     <div class="col-lg-8">
-                        <div class="card" style="border-radius:16px;padding:24px;background:var(--bg-card);border:1px solid var(--border-color);">
-                            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-                                <div><h5 class="fw-semibold mb-0">Persetujuan Booking</h5><div class="mini">Semua pengajuan booking memerlukan persetujuan admin.</div></div>
+                        <div class="mr-panel">
+                            <div class="mr-panel-head">
+                                <div class="mr-panel-title">
+                                    <div class="mr-panel-icon"><i class="bi bi-shield-check"></i></div>
+                                    <div>
+                                        <h5>Persetujuan Booking</h5>
+                                        <div class="mr-subtle">Semua pengajuan booking memerlukan persetujuan admin.</div>
+                                    </div>
+                                </div>
                                 <button class="btn btn-sm btn-outline-primary" id="refreshBookingsBtn"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
                             </div>
                             <div class="row g-2 mb-3">
-                                <div class="col-md-4"><input id="filterBookingSearch" class="form-control" placeholder="Cari kode/nama/ruang..."></div>
+                                <div class="col-md-4"><input id="filterBookingSearch" class="form-control" placeholder="Cari kode / nama / ruang..."></div>
                                 <div class="col-md-3"><select id="filterBookingStatus" class="form-select"><option value="">Semua Status</option><option value="PENDING">PENDING</option><option value="APPROVED">APPROVED</option><option value="REJECTED">REJECTED</option><option value="CANCELLED">CANCELLED</option><option value="EXPIRED">EXPIRED</option></select></div>
                                 <div class="col-md-3"><input id="filterBookingDate" type="date" class="form-control"></div>
                                 <div class="col-md-2"><button class="btn btn-outline-secondary w-100" id="clearBookingFilter">Reset</button></div>
                             </div>
                             <div class="table-responsive">
-                                <table class="table align-middle">
+                                <table class="table align-middle mr-table">
                                     <thead><tr><th>Kode</th><th>Pemohon</th><th>Meeting</th><th>Ruang</th><th>Waktu</th><th>Status</th><th>Aksi</th></tr></thead>
                                     <tbody id="bookingTableBody"><tr><td colspan="7" class="text-center text-muted py-4">Memuat data...</td></tr></tbody>
                                 </table>
                             </div>
                         </div>
 
-                        <div class="card mt-4" style="border-radius:16px;padding:24px;background:var(--bg-card);border:1px solid var(--border-color);">
-                            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-                                <div><h5 class="fw-semibold mb-0">Master Ruang Meeting</h5><div class="mini">Nama dan kapasitas ruang dikelola admin (tanpa hardcode).</div></div>
+                        <div class="mr-panel mt-4">
+                            <div class="mr-panel-head">
+                                <div class="mr-panel-title">
+                                    <div class="mr-panel-icon green"><i class="bi bi-building-fill-gear"></i></div>
+                                    <div>
+                                        <h5>Master Ruang Meeting</h5>
+                                        <div class="mr-subtle">Nama dan kapasitas ruang dikelola admin (tanpa hardcode).</div>
+                                    </div>
+                                </div>
                                 <button class="btn btn-sm btn-primary" id="addRoomBtn"><i class="bi bi-plus-lg"></i> Tambah Ruang</button>
                             </div>
                             <div id="roomAdminList" class="row g-3"><div class="col-12 text-muted">Memuat ruang...</div></div>
@@ -255,8 +685,16 @@
                     </div>
 
                     <div class="col-lg-4">
-                        <div class="card" style="border-radius:16px;padding:24px;background:var(--bg-card);border:1px solid var(--border-color);">
-                            <h5 class="fw-semibold mb-3">Kalender Ketersediaan</h5>
+                        <div class="mr-panel">
+                            <div class="mr-panel-head">
+                                <div class="mr-panel-title">
+                                    <div class="mr-panel-icon rose"><i class="bi bi-calendar-heart"></i></div>
+                                    <div>
+                                        <h5>Kalender Ketersediaan</h5>
+                                        <div class="mr-subtle">Lihat jadwal ruang per tanggal.</div>
+                                    </div>
+                                </div>
+                            </div>
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <button class="btn btn-sm btn-outline-secondary" id="prevMonth"><i class="bi bi-chevron-left"></i></button>
                                 <span class="fw-semibold" id="currentMonth">-</span>
@@ -266,29 +704,60 @@
                                 <small class="text-center text-muted fw-semibold">Min</small><small class="text-center text-muted fw-semibold">Sen</small><small class="text-center text-muted fw-semibold">Sel</small><small class="text-center text-muted fw-semibold">Rab</small><small class="text-center text-muted fw-semibold">Kam</small><small class="text-center text-muted fw-semibold">Jum</small><small class="text-center text-muted fw-semibold">Sab</small>
                             </div>
                             <div class="calendar-grid" id="calendarDays"></div>
+                            <div class="mr-legend mt-3 mb-2">
+                                <span><i style="background:#f59e0b"></i> Menunggu</span>
+                                <span><i style="background:#22c55e"></i> Disetujui</span>
+                                <span><i style="background:#2563eb"></i> Dipilih</span>
+                            </div>
                             <hr>
                             <div class="mini mb-2">Jadwal tanggal terpilih: <span id="selectedDateLabel" class="fw-semibold"></span></div>
                             <div id="daySchedule" class="d-grid gap-2"><div class="mini text-muted">Pilih tanggal.</div></div>
                         </div>
 
-                        <div class="card mt-4" style="border-radius:16px;padding:24px;background:var(--bg-card);border:1px solid var(--border-color);">
-                            <h5 class="fw-semibold mb-3">Pengaturan Booking</h5>
-                            <div class="row g-2">
-                                <div class="col-6"><label class="form-label">Jam Mulai</label><input id="setStart" type="time" class="form-control" value="08:00"></div>
-                                <div class="col-6"><label class="form-label">Jam Selesai</label><input id="setEnd" type="time" class="form-control" value="18:00"></div>
-                                <div class="col-6"><label class="form-label">Expired Pending (menit)</label><input id="setExpire" type="number" min="5" class="form-control" value="30"></div>
-                                <div class="col-6"><label class="form-label">Max Hari ke Depan</label><input id="setAdvance" type="number" min="1" class="form-control" value="30"></div>
-                                <div class="col-12"><label class="form-label">Kebijakan Pembatalan</label><textarea id="setPolicy" class="form-control" rows="2"></textarea></div>
-                                <div class="col-12"><button class="btn btn-primary w-100" id="saveSettingsBtn"><i class="bi bi-save"></i> Simpan Pengaturan</button></div>
+                        <div class="mr-panel mt-4">
+                            <div class="mr-panel-head">
+                                <div class="mr-panel-title">
+                                    <div class="mr-panel-icon amber"><i class="bi bi-sliders2"></i></div>
+                                    <div>
+                                        <h5>Pengaturan Booking</h5>
+                                        <div class="mr-subtle">Atur jam operasional, kebijakan, dan email notifikasi.</div>
+                                    </div>
+                                </div>
                             </div>
+                            <div class="mr-settings-section">
+                                <div class="mr-section-title"><i class="bi bi-clock-history"></i> Jam &amp; Batas Booking</div>
+                                <div class="row g-2">
+                                    <div class="col-6"><label class="form-label">Jam Mulai</label><input id="setStart" type="time" class="form-control" value="08:00"></div>
+                                    <div class="col-6"><label class="form-label">Jam Selesai</label><input id="setEnd" type="time" class="form-control" value="18:00"></div>
+                                    <div class="col-6"><label class="form-label">Expired Pending (menit)</label><input id="setExpire" type="number" min="5" class="form-control" value="30"></div>
+                                    <div class="col-6"><label class="form-label">Max Hari ke Depan</label><input id="setAdvance" type="number" min="1" class="form-control" value="30"></div>
+                                </div>
+                            </div>
+                            <div class="mr-settings-section">
+                                <div class="mr-section-title"><i class="bi bi-envelope-paper-heart"></i> Email &amp; Notifikasi</div>
+                                <div class="row g-2">
+                                    <div class="col-12"><label class="form-label">Email Pengirim (From)</label><input id="setEmailSender" type="email" class="form-control" placeholder="contoh: bcs.duri@radiant-utama.com"></div>
+                                    <div class="col-12"><label class="form-label">CC Email (notifikasi Admin)</label><input id="setEmailCc" class="form-control" placeholder="email1@domain.com, email2@domain.com"></div>
+                                </div>
+                                <div class="mr-email-setup">
+                                    <b>Setup email pengirim:</b> alamat ini harus terdaftar sebagai alias <i>Send mail as</i> di akun Gmail yang menjalankan Apps Script. Jika belum terdaftar, sistem otomatis fallback ke akun pengirim utama agar email tetap terkirim.<br>
+                                    <b>CC:</b> pisahkan beberapa email dengan koma. Berlaku untuk notifikasi pengajuan booking ke Admin.
+                                </div>
+                            </div>
+                            <div class="mr-settings-section">
+                                <div class="mr-section-title"><i class="bi bi-chat-left-text"></i> Kebijakan Pembatalan</div>
+                                <textarea id="setPolicy" class="form-control" rows="2"></textarea>
+                            </div>
+                            <button class="btn btn-primary w-100 mr-save-btn" id="saveSettingsBtn"><i class="bi bi-stars"></i> Simpan Pengaturan</button>
                         </div>
                     </div>
-                </section></main>
+                </div>
+            </div>
+        </main>
     </div>
 
-    
     <div class="modal fade" id="roomModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
-      <div class="modal-header"><h5 class="modal-title" id="roomModalTitle">Tambah Ruang Meeting</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-header"><h5 class="modal-title" id="roomModalTitle"><i class="bi bi-door-open me-2"></i>Tambah Ruang Meeting</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body"><input type="hidden" id="roomId">
         <div class="row g-3">
           <div class="col-md-6"><label class="form-label">Nama Ruang *</label><input id="roomName" class="form-control" placeholder="Contoh: Ruang Rapat Mawar"></div>
@@ -303,15 +772,16 @@
           <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="roomActive" checked><label class="form-check-label" for="roomActive">Ruang aktif (dapat dibooking)</label></div></div>
         </div>
       </div>
-      <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button class="btn btn-primary" id="saveRoomBtn">Simpan Ruang</button></div>
+      <div class="modal-footer"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button><button class="btn btn-primary" id="saveRoomBtn">Simpan Ruang</button></div>
     </div></div></div>
 
     <div class="modal fade" id="bookingDetailModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
-      <div class="modal-header"><h5 class="modal-title">Detail Booking</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-header"><h5 class="modal-title"><i class="bi bi-ticket-perforated me-2"></i>Detail Booking</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body" id="bookingDetailBody"></div>
       <div class="modal-footer" id="bookingDetailFooter"></div>
     </div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="config/config.js"></script>
     <script src="assets/js/core/app.js"></script>

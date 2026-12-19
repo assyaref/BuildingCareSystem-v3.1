@@ -13,7 +13,7 @@ const MEETING_BOOKING_HEADERS = [
   "id","booking_code","room_id","room_name","user_id","employee_name","employee_id","department","company","email","contact_number","meeting_title","agenda","booking_date","start_time","end_time","participant_count","requested_facilities","notes","status","rejection_reason","cancellation_reason","approved_by","approved_at","expires_at","created_at","updated_at","created_by"
 ];
 const MEETING_BOOKING_LOG_HEADERS = ["id","booking_id","actor_id","action","old_status","new_status","description","metadata","created_at"];
-const MEETING_ROOM_SETTINGS_HEADERS = ["id","operational_start_time","operational_end_time","pending_expiration_minutes","minimum_booking_duration_minutes","maximum_booking_duration_minutes","advance_booking_days","cancellation_policy","updated_at","updated_by"];
+const MEETING_ROOM_SETTINGS_HEADERS = ["id","operational_start_time","operational_end_time","pending_expiration_minutes","minimum_booking_duration_minutes","maximum_booking_duration_minutes","advance_booking_days","cancellation_policy","email_sender","email_cc","updated_at","updated_by"];
 const MEETING_NOTIFICATION_HEADERS = ["id","user_id","booking_id","notification_type","title","message","is_read","created_at","role_target"];
 
 const BOOKING_STATUS = { PENDING:"PENDING", APPROVED:"APPROVED", REJECTED:"REJECTED", CANCELLED:"CANCELLED", COMPLETED:"COMPLETED", EXPIRED:"EXPIRED" };
@@ -96,6 +96,13 @@ function _mrJson(v, fallback){
 }
 function _mrStr(v){ return String(v===undefined||v===null?"":v).trim(); }
 function _mrNum(v, def){ var n=Number(v); return isNaN(n)?def:n; }
+function _mrEsc(v){ return _mrStr(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function _mrNl2br(v){ return _mrEsc(v).replace(/\r?\n/g,"<br>"); }
+function _mrValidEmail_(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(_mrStr(v)); }
+function _mrParseEmailList_(v){
+  if(Array.isArray(v)) return v.map(function(x){return _mrStr(x);}).filter(Boolean);
+  return _mrStr(v).split(/[\s,;]+/).map(function(x){return x.trim();}).filter(Boolean);
+}
 function _mrTimeStr(v){
   if(v===undefined||v===null||v==="") return "";
   if(v instanceof Date && !isNaN(v.getTime())){
@@ -152,6 +159,11 @@ function _mrLog(bookingId, actorId, action, oldStatus, newStatus, description, m
 function _mrSettings(){
   var rows=_mrRows(SHEET.MEETING_ROOM_SETTINGS || "MEETING_ROOM_SETTINGS", MEETING_ROOM_SETTINGS_HEADERS);
   var s=rows[0]||{};
+  var hasSender=Object.prototype.hasOwnProperty.call(s,"email_sender");
+  var hasCc=Object.prototype.hasOwnProperty.call(s,"email_cc");
+  var cfgEmail=(typeof CONFIG!=="undefined" && CONFIG.EMAIL) ? CONFIG.EMAIL : {};
+  var defaultSender=hasSender ? _mrStr(s.email_sender) : _mrStr(cfgEmail.FROM_EMAIL||"");
+  var defaultCc=hasCc ? _mrStr(s.email_cc) : _mrParseEmailList_(cfgEmail.CC_LIST||[]).join(", ");
   return {
     id: s.id || "default",
     operational_start_time: _mrTimeStr(s.operational_start_time) || "08:00",
@@ -160,12 +172,23 @@ function _mrSettings(){
     minimum_booking_duration_minutes: _mrNum(s.minimum_booking_duration_minutes, 30),
     maximum_booking_duration_minutes: _mrNum(s.maximum_booking_duration_minutes, 480),
     advance_booking_days: _mrNum(s.advance_booking_days, 30),
-    cancellation_policy: s.cancellation_policy || "Pembatalan dapat dilakukan sebelum waktu meeting dimulai."
+    cancellation_policy: s.cancellation_policy || "Pembatalan dapat dilakukan sebelum waktu meeting dimulai.",
+    email_sender: defaultSender,
+    email_cc: defaultCc
   };
 }
 function _mrSaveSettings(data, actor){
   var sheetName=SHEET.MEETING_ROOM_SETTINGS || "MEETING_ROOM_SETTINGS";
   var rows=_mrRows(sheetName, MEETING_ROOM_SETTINGS_HEADERS);
+  var current=_mrSettings();
+  var senderInput = data.email_sender!==undefined ? data.email_sender : (data.emailSender!==undefined ? data.emailSender : (data.sender_email!==undefined ? data.sender_email : current.email_sender));
+  var sender=_mrStr(senderInput);
+  if(sender && !_mrValidEmail_(sender)) throw new Error("Format alamat email pengirim tidak valid: "+sender);
+  var ccInput = data.email_cc!==undefined ? data.email_cc : (data.emailCc!==undefined ? data.emailCc : (data.cc_emails!==undefined ? data.cc_emails : (data.ccEmail!==undefined ? data.ccEmail : current.email_cc)));
+  var ccList=_mrParseEmailList_(ccInput);
+  for(var ci=0; ci<ccList.length; ci++){
+    if(!_mrValidEmail_(ccList[ci])) throw new Error("Format email CC tidak valid: "+ccList[ci]);
+  }
   var patch={
     id: "default",
     operational_start_time: _mrTimeStr(data.operational_start_time || data.operationalStartTime || "08:00") || "08:00",
@@ -175,6 +198,8 @@ function _mrSaveSettings(data, actor){
     maximum_booking_duration_minutes: _mrNum(data.maximum_booking_duration_minutes || data.maximumBookingDuration, 480),
     advance_booking_days: _mrNum(data.advance_booking_days || data.advanceBookingDays, 30),
     cancellation_policy: _mrStr(data.cancellation_policy || data.cancellationPolicy || ""),
+    email_sender: sender,
+    email_cc: ccList.join(", "),
     updated_at: _mrNow(),
     updated_by: actor||""
   };
@@ -730,7 +755,7 @@ function getMeetingBookingSettings(data){
   try{ var a=_mrAuth(data||{},{adminOnly:false}); if(!a.ok) return a.err; return success({settings:_mrSettings()}); }catch(err){ return failed(err.toString()); }
 }
 function updateMeetingBookingSettings(data){
-  try{ var a=_mrAuth(data||{},{adminOnly:true}); if(!a.ok) return a.err; var s=_mrSaveSettings(data||{}, a.auth.user.email||""); return success({settings:s}, "Pengaturan booking berhasil disimpan."); }catch(err){ saveError("updateMeetingBookingSettings()", err.toString()); return failed(err.toString()); }
+  try{ var a=_mrAuth(data||{},{adminOnly:true}); if(!a.ok) return a.err; var s=_mrSaveSettings(data||{}, a.auth.user.email||""); return success({settings:s}, "Pengaturan booking berhasil disimpan."); }catch(err){ saveError("updateMeetingBookingSettings()", err.toString()); return failed(err.message||err.toString()); }
 }
 
 function getMeetingBookingSummary(data){
@@ -788,10 +813,14 @@ function _mrNotifCreate(userId, bookingId, type, title, message, roleTarget){
 }
 
 function _mrGetAdminRecipients(){
-  // Use existing configured email recipients from CONFIG
-  var to=CONFIG && CONFIG.EMAIL && CONFIG.EMAIL.NOTIFICATION_TO ? CONFIG.EMAIL.NOTIFICATION_TO : "building.management-duri@radiant-utama.com";
-  var cc=(CONFIG && CONFIG.EMAIL && CONFIG.EMAIL.CC_LIST) ? CONFIG.EMAIL.CC_LIST.slice() : [];
-  return {to:to, cc:cc};
+  // Use meeting-room custom recipients if configured, fallback to CONFIG
+  var settings={};
+  try{ settings=_mrSettings(); }catch(e){ Logger.log("[MR] settings read fail: "+e); }
+  var cfgEmail=(typeof CONFIG!=="undefined" && CONFIG.EMAIL) ? CONFIG.EMAIL : {};
+  var to=cfgEmail.NOTIFICATION_TO || "building.management-duri@radiant-utama.com";
+  var ccList=_mrParseEmailList_(settings.email_cc);
+  if(!ccList.length && !Object.prototype.hasOwnProperty.call(settings,"email_cc")) ccList=_mrParseEmailList_(cfgEmail.CC_LIST||[]);
+  return {to:to, cc:ccList, senderEmail:_mrStr(settings.email_sender), senderName:cfgEmail.FROM_NAME||"Building Care System"};
 }
 
 function _mrDashboardUrl(){
@@ -804,9 +833,16 @@ function _mrUserBookingUrl(){
 function _mrSendEmailSafe(payload){
   try{
     if(typeof bcsSendEmail_ !== "function") { Logger.log("[MR] bcsSendEmail_ not available"); return false; }
-    bcsSendEmail_(payload);
+    var p=Object.assign({}, payload||{});
+    try{
+      var settings=_mrSettings();
+      var cfgEmail=(typeof CONFIG!=="undefined" && CONFIG.EMAIL) ? CONFIG.EMAIL : {};
+      if(!p.from && settings.email_sender) p.from=settings.email_sender;
+      if(!p.name) p.name=cfgEmail.FROM_NAME || "Building Care System";
+    }catch(e){ Logger.log("[MR] sender read fail: "+e); }
+    bcsSendEmail_(p);
     // log via saveEmailLog if exists
-    try{ if(typeof saveEmailLog === "function") saveEmailLog({id:payload.booking_code||payload.bookingId||"-", reportId:payload.booking_code||payload.bookingId||"-"}, payload.to, payload.subject, payload.cc?String(payload.cc).split(",").map(function(s){return s.trim();}).filter(Boolean):[]); }catch(e){}
+    try{ if(typeof saveEmailLog === "function") saveEmailLog({id:p.booking_code||p.bookingId||"-", reportId:p.booking_code||p.bookingId||"-"}, p.to, p.subject, p.cc?String(p.cc).split(",").map(function(s){return s.trim();}).filter(Boolean):[]); }catch(e){}
     return true;
   }catch(e){ Logger.log("[MR] email fail: "+e); return false; }
 }
@@ -815,59 +851,234 @@ function _mrFormatFacilities(fac){ var arr=_mrJson(fac,[]); if(!Array.isArray(ar
 function _mrStatusLabel(s){ s=String(s||"").toUpperCase(); return ({PENDING:"MENUNGGU PERSETUJUAN",APPROVED:"DISETUJUI",REJECTED:"DITOLAK",CANCELLED:"DIBATALKAN",COMPLETED:"SELESAI",EXPIRED:"KEDALUWARSA"})[s]||s; }
 function _mrStatusColor(s){ s=String(s||"").toUpperCase(); return ({PENDING:"#d97706",APPROVED:"#16a34a",REJECTED:"#dc2626",CANCELLED:"#6b7280",COMPLETED:"#2563eb",EXPIRED:"#9333ea"})[s]||"#334155"; }
 
+function _mrEmailSvg_(name, size, color){
+  var s=size||18, c=color||"#ffffff";
+  var paths={
+    "barcode":'<path d="M4 5v14M8 5v14M11 5v14M14 5v14M17 5v14M20 5v14"/>',
+    "check":'<path d="M20 6L9 17l-5-5"/>',
+    "check-circle":'<circle cx="12" cy="12" r="9"/><path d="M8.3 12.4l2.4 2.4 5-5.4"/>',
+    "users":'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.4a3 3 0 010 5.8"/><path d="M17 14.4c2.4.6 4 2.8 4 5.6"/>',
+    "org":'<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
+    "room":'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 20V4M14.5 12h.01"/>',
+    "meeting":'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 19c0-3 2.7-5.5 6-5.5s6 2.5 6 5.5"/><path d="M15 14.2c2.8.2 5 2.3 5 5.3"/>',
+    "calendar":'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+    "calendar-check":'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="M8.5 14.6l2.4 2.4 4.8-5.2"/>',
+    "clock":'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.4 2"/>',
+    "doc":'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+    "bulb":'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-4 10.5c.7.6 1 1.5 1 2.5h6c0-1 .3-1.9 1-2.5A6 6 0 0012 3z"/>',
+    "info":'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    "alert":'<path d="M12 3l9 16H3z"/><path d="M12 9v4M12 16h.01"/>',
+    "chevron":'<path d="M9 6l6 6-6 6"/>'
+  };
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="'+c+'" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:block">'+(paths[name]||paths.info)+'</svg>';
+}
+
+function _mrEmailLogo_(){
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="54" height="54" viewBox="0 0 64 64" fill="none" style="display:block">'+
+    '<rect x="9" y="7" width="14" height="49" rx="2" fill="#eaf2ff"/>'+
+    '<rect x="25" y="16" width="17" height="40" rx="2" fill="#bcd8ff"/>'+
+    '<rect x="44" y="25" width="11" height="31" rx="2" fill="#78b0ff"/>'+
+    '<rect x="6" y="55" width="52" height="2.5" rx="1.2" fill="#eaf2ff"/>'+
+    '<rect x="13" y="13" width="3" height="5" fill="#8fb8ee"/><rect x="13" y="22" width="3" height="5" fill="#8fb8ee"/><rect x="13" y="31" width="3" height="5" fill="#8fb8ee"/><rect x="13" y="40" width="3" height="5" fill="#8fb8ee"/>'+
+    '<rect x="30" y="22" width="3" height="5" fill="#ffffff"/><rect x="30" y="31" width="3" height="5" fill="#ffffff"/><rect x="30" y="40" width="3" height="5" fill="#ffffff"/><rect x="35" y="22" width="3" height="5" fill="#ffffff"/><rect x="35" y="31" width="3" height="5" fill="#ffffff"/><rect x="35" y="40" width="3" height="5" fill="#ffffff"/>'+
+    '<rect x="47" y="31" width="2.6" height="5" fill="#eaf2ff"/><rect x="47" y="40" width="2.6" height="5" fill="#eaf2ff"/><rect x="51" y="31" width="2.6" height="5" fill="#eaf2ff"/><rect x="51" y="40" width="2.6" height="5" fill="#eaf2ff"/>'+
+  '</svg>';
+}
+
+function _mrEmailIconBadge_(icon, bg, size){
+  var s=size||40;
+  return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" bgcolor="'+bg+'" style="width:'+s+'px;height:'+s+'px;background-color:'+bg+';border-radius:'+(s/2)+'px"><tr>'+
+    '<td width="'+s+'" height="'+s+'" align="center" valign="middle" style="width:'+s+'px;height:'+s+'px;text-align:center;vertical-align:middle">'+_mrEmailSvg_(icon, Math.round(s*0.48), '#ffffff')+'</td>'+
+  '</tr></table>';
+}
+
+function _mrEmailFieldCell_(icon, label, valueHtml){
+  return '<td class="mr-col" width="50%" valign="top" style="padding:6px">'+
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f2f6fc" style="background-color:#f2f6fc;border:1px solid #e8eff9;border-radius:14px">'+
+      '<tr>'+
+        '<td width="54" valign="middle" style="padding:11px 0 11px 11px">'+_mrEmailIconBadge_(icon, '#2457bd', 40)+'</td>'+
+        '<td valign="middle" style="padding:9px 12px 9px 9px">'+
+          '<div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.3;color:#6b7c93;margin-bottom:2px">'+_mrEsc(label)+'</div>'+
+          '<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.35;font-weight:800;color:#0b2a5b;letter-spacing:-.1px">'+valueHtml+'</div>'+
+        '</td>'+
+      '</tr>'+
+    '</table>'+
+  '</td>';
+}
+
+function _mrEmailInfoBox_(icon, label, valueHtml, theme){
+  var t=theme||{};
+  var bg=t.bg||'#eef4fc', border=t.border||'#e4eefb', iconColor=t.iconColor||'#2457bd', labelColor=t.labelColor||'#0b2a5b';
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="'+bg+'" style="background-color:'+bg+';border:1px solid '+border+';border-radius:14px;margin-top:10px">'+
+    '<tr>'+
+      '<td width="50" valign="middle" style="padding:12px 0 12px 14px">'+_mrEmailSvg_(icon, 24, iconColor)+'</td>'+
+      '<td valign="middle" style="padding:11px 16px 11px 4px">'+
+        '<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.35;font-weight:800;color:'+labelColor+';margin-bottom:2px">'+_mrEsc(label)+'</div>'+
+        '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#43556d">'+valueHtml+'</div>'+
+      '</td>'+
+    '</tr>'+
+  '</table>';
+}
+
+function _mrEmailSectionTitle_(title){
+  return '<div style="margin:0 0 8px 6px;font-family:Arial,Helvetica,sans-serif;font-size:19px;line-height:1.3;font-weight:800;color:#0b2a5b;letter-spacing:-.1px">'+
+    '<span style="display:inline-block;width:4px;height:20px;background-color:#2457bd;border-radius:3px;margin-right:10px;vertical-align:-4px"></span>'+_mrEsc(title)+
+  '</div>';
+}
+
+function _mrEmailAgendaBlock_(agenda){
+  var lines=_mrStr(agenda).split(/\r?\n/).map(function(x){ return _mrStr(x).replace(/^\s*(?:\d+[\.\)]|[-?*])\s*/, ''); }).filter(Boolean);
+  if(!lines.length) return '';
+  var rows=lines.map(function(line, i){
+    return '<tr>'+
+      '<td width="30" valign="top" style="padding:3px 0;font-family:Arial,Helvetica,sans-serif;font-size:15.5px;line-height:1.55;color:#445970">'+(i+1)+'.</td>'+
+      '<td valign="top" style="padding:3px 0;font-family:Arial,Helvetica,sans-serif;font-size:15.5px;line-height:1.55;color:#445970">'+_mrEsc(line)+'</td>'+
+    '</tr>';
+  }).join('');
+  return '<div style="padding:0 6px">'+
+    '<div style="margin:0 0 8px;font-family:Arial,Helvetica,sans-serif;font-size:19px;line-height:1.3;font-weight:800;color:#0b2a5b;letter-spacing:-.1px"><span style="display:inline-block;width:4px;height:20px;background-color:#2457bd;border-radius:3px;margin-right:10px;vertical-align:-4px"></span>Agenda</div>'+
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#eef4fc" style="background-color:#eef4fc;border:1px solid #e4eefb;border-radius:14px">'+
+      '<tr><td style="padding:14px 20px 14px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'+rows+'</table></td></tr>'+
+    '</table>'+
+  '</div>';
+}
+
+function _mrEmailNotice_(label, text, tone){
+  var themes={
+    amber:{bg:"#eef4fc",border:"#e4eefb",icon:"info",iconColor:"#2457bd",labelColor:"#0b2a5b"},
+    blue:{bg:"#eef4fc",border:"#e4eefb",icon:"info",iconColor:"#2457bd",labelColor:"#0b2a5b"},
+    red:{bg:"#fef2f2",border:"#fecaca",icon:"alert",iconColor:"#dc2626",labelColor:"#991b1b"},
+    slate:{bg:"#f1f5f9",border:"#e2e8f0",icon:"info",iconColor:"#475569",labelColor:"#334155"},
+    green:{bg:"#ecfdf5",border:"#a7f3d0",icon:"check-circle",iconColor:"#15803d",labelColor:"#166534"}
+  };
+  var t=themes[tone]||themes.blue;
+  var body=(text===undefined||text===null)?"":_mrNl2br(text);
+  return '<div style="padding:0 6px">'+_mrEmailInfoBox_(t.icon, label, body, t)+'</div>';
+}
+
 function _mrBookingEmailHtml(title, intro, booking, extraHtml, ctaUrl, ctaLabel){
   var status=_mrStr(booking.status).toUpperCase();
   var statusLabel=_mrStatusLabel(status);
-  var statusColor="#1e5eff";
-  if(status==="APPROVED")statusColor="#16a34a";
-  if(status==="REJECTED")statusColor="#dc2626";
-  if(status==="CANCELLED")statusColor="#64748b";
-  var rows=[
-    ["Kode Booking", _mrStr(booking.booking_code)],
-    ["Nama Pemohon", _mrStr(booking.employee_name)],
-    ["Departemen", _mrStr(booking.department||"-")],
-    ["Ruang Meeting", _mrStr(booking.room_name)],
-    ["Judul Meeting", _mrStr(booking.title||"-")],
-    ["Tanggal Booking", _mrDateStr(booking.booking_date)],
-    ["Waktu", _mrTimeStr(booking.start_time)+" - "+_mrTimeStr(booking.end_time)+" WIB"],
-    ["Jumlah Peserta", String(_mrNum(booking.participant_count,0))+" orang"],
-    ["Status", '<span style="display:inline-block;padding:4px 12px;border-radius:8px;background:'+statusColor+'15;color:'+statusColor+';font-weight:700;font-size:12px">'+statusLabel+'</span>']
+  var statusTheme={
+    PENDING:{accent:"#0b2a5b",bg:"#dbeafe",border:"#bfdbfe"},
+    APPROVED:{accent:"#15803d",bg:"#dcfce7",border:"#86efac"},
+    REJECTED:{accent:"#b91c1c",bg:"#fee2e2",border:"#fca5a5"},
+    CANCELLED:{accent:"#475569",bg:"#f1f5f9",border:"#cbd5e1"},
+    COMPLETED:{accent:"#1d4ed8",bg:"#dbeafe",border:"#bfdbfe"},
+    EXPIRED:{accent:"#7e22ce",bg:"#f3e8ff",border:"#d8b4fe"}
+  }[status]||{accent:"#0b2a5b",bg:"#dbeafe",border:"#bfdbfe"};
+
+  var statusPill='<span style="display:inline-block;padding:4px 14px;border-radius:999px;background-color:'+statusTheme.bg+';border:1px solid '+statusTheme.border+';color:'+statusTheme.accent+';font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.3;font-weight:800;letter-spacing:.2px">'+_mrEsc(statusLabel)+'</span>';
+  var pairs=[
+    {icon:"barcode",label:"Kode Booking",value:_mrStr(booking.booking_code)||"-"},
+    {icon:"check-circle",label:"Status",raw:statusPill},
+    {icon:"users",label:"Nama Pemohon",value:_mrStr(booking.employee_name)||"-"},
+    {icon:"org",label:"Departemen",value:_mrStr(booking.department)||"-"},
+    {icon:"room",label:"Ruang Meeting",value:_mrStr(booking.room_name)||"-"},
+    {icon:"meeting",label:"Judul Meeting",value:_mrStr(booking.meeting_title||booking.title)||"-"},
+    {icon:"calendar",label:"Tanggal Booking",value:_mrDateStr(booking.booking_date)||"-"},
+    {icon:"clock",label:"Waktu",value:(_mrTimeStr(booking.start_time)||"-")+" - "+(_mrTimeStr(booking.end_time)||"-")+" WIB"},
+    {icon:"users",label:"Jumlah Peserta",value:String(_mrNum(booking.participant_count,0))+" orang"}
   ];
-  var rowsHtml=rows.map(function(r){ return '<tr><td style="padding:10px 0;color:#64748b;font-size:14px;width:140px;vertical-align:top;font-weight:500">'+r[0]+'</td><td style="padding:10px 0;color:#0f172a;font-size:14px;font-weight:600">'+String(r[1]||"-")+'</td></tr>'; }).join("");
-  var agendaHtml=booking.agenda?'<tr><td style="padding:10px 0;color:#64748b;font-size:14px;width:140px;vertical-align:top;font-weight:500">Agenda</td><td style="padding:10px 0;color:#0f172a;font-size:14px">'+_mrStr(booking.agenda)+'</td></tr>':'';
-  var notesHtml=booking.notes?'<tr><td style="padding:10px 0;color:#64748b;font-size:14px;width:140px;vertical-align:top;font-weight:500">Catatan</td><td style="padding:10px 0;color:#0f172a;font-size:14px">'+_mrStr(booking.notes)+'</td></tr>':'';
-  return '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body style="margin:0;padding:0;background:#f8fafc;font-family:Arial,sans-serif">'+
-    '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f8fafc;padding:20px 0">'+
-      '<tr><td align="center">'+
-        '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.06)">'+
-          '<tr><td style="background:linear-gradient(135deg,#1e5eff,#0d4ed8);padding:28px 28px 24px">'+
-            '<div style="color:rgba(255,255,255,0.85);font-size:12px;letter-spacing:1px;font-weight:600;margin-bottom:8px">BUILDING CARE SYSTEM</div>'+
-            '<h1 style="margin:0;font-size:20px;color:#fff;font-weight:800;line-height:1.3">'+title+'</h1>'+
+  var fieldsHtml="";
+  for(var i=0;i<pairs.length;i+=2){
+    var a=pairs[i], b=pairs[i+1];
+    fieldsHtml+='<tr>'+
+      _mrEmailFieldCell_(a.icon,a.label,a.raw!==undefined?a.raw:_mrEsc(a.value))+
+      (b?_mrEmailFieldCell_(b.icon,b.label,b.raw!==undefined?b.raw:_mrEsc(b.value)):'<td class="mr-col" width="50%" style="padding:6px">&nbsp;</td>')+
+    '</tr>';
+  }
+
+  var agendaHtml=_mrEmailAgendaBlock_(booking.agenda);
+  var boxesHtml="";
+  var notes=_mrStr(booking.notes);
+  if(notes) boxesHtml+=_mrEmailInfoBox_("doc","Catatan",_mrNl2br(notes));
+  var facilities=_mrFormatFacilities(booking.requested_facilities);
+  if(facilities) boxesHtml+=_mrEmailInfoBox_("bulb","Fasilitas",_mrEsc(facilities));
+  if(boxesHtml) boxesHtml='<div style="padding:0 6px">'+boxesHtml+'</div>';
+
+  var ctaBtn='';
+  if(ctaUrl){
+    ctaBtn='<tr><td align="center" style="padding:26px 36px 8px">'+
+      '<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>'+
+        '<td bgcolor="#0b2a5b" style="background-color:#0b2a5b;border-radius:999px">'+
+          '<a href="'+_mrEsc(ctaUrl)+'" target="_blank" style="display:inline-block;padding:12px 28px 12px 22px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;font-weight:800;color:#ffffff;text-decoration:none;border-radius:999px;white-space:nowrap">'+
+            '<span style="display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%;background-color:#ffffff;color:#0b2a5b;text-align:center;font-size:15px;font-weight:900;vertical-align:middle;margin-right:9px">&#10003;</span>'+
+            '<span style="vertical-align:middle">'+_mrEsc(ctaLabel||'Buka Dashboard')+'</span>'+
+            '<span style="display:inline-block;vertical-align:middle;margin-left:8px">'+_mrEmailSvg_("chevron",16,"#ffffff")+'</span>'+
+          '</a>'+
+        '</td>'+
+      '</tr></table>'+
+    '</td></tr>';
+  }
+
+  return '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>'+_mrEsc(title)+'</title>'+
+    '<style>@media only screen and (max-width:600px){.mr-col{display:block!important;width:100%!important;padding:5px 0!important}.mr-pad{padding-left:22px!important;padding-right:22px!important}.mr-title{font-size:25px!important}.mr-page{padding:12px 6px!important}}</style>'+
+    '</head>'+
+    '<body style="margin:0;padding:0;background-color:#edf3fa;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%">'+
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#edf3fa" style="background-color:#edf3fa;padding:24px 12px">'+
+      '<tr><td align="center" class="mr-page">'+
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:720px;width:100%">'+
+          '<tr><td bgcolor="#0a254f" class="mr-pad" style="background-color:#0a254f;background-image:linear-gradient(112deg,#082247 0%,#0b2a5b 54%,#1f5cbd 54%,#1f5cbd 77%,#3b8ef2 77%,#3b8ef2 100%);border-radius:28px 28px 0 0;padding:22px 34px 68px">'+
+            '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'+
+              '<td width="66" valign="middle" style="padding-right:16px">'+_mrEmailLogo_()+'</td>'+
+              '<td valign="middle" style="padding-right:16px"><div style="width:1px;height:40px;background-color:rgba(255,255,255,.38);font-size:0;line-height:0">&nbsp;</div></td>'+
+              '<td valign="middle">'+
+                '<div style="font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.25;font-weight:800;color:#ffffff;letter-spacing:.3px">BUILDING CARE SYSTEM</div>'+
+                '<div style="margin-top:4px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.2;font-weight:700;color:#9ec5ff;letter-spacing:3.6px">RADIANT GROUP</div>'+
+              '</td>'+
+            '</tr></table>'+
           '</td></tr>'+
-          '<tr><td style="padding:28px">'+
-            '<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#334155">'+intro+'</p>'+
-            '<div style="background:#f8fafc;border-radius:14px;padding:20px;margin-bottom:24px">'+
-              '<table width="100%" cellpadding="0" cellspacing="0" border="0">'+rowsHtml+agendaHtml+notesHtml+'</table>'+
+          '<tr><td bgcolor="#edf3fa" style="background-color:#edf3fa;padding:0">'+
+            '<div style="margin-top:-48px;position:relative">'+
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="background-color:#ffffff;border-radius:28px 28px 0 0">'+
+              '<tr><td class="mr-pad" style="padding:34px 38px 0">'+
+                '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'+
+                  '<td width="96" valign="top" style="padding:0 18px 0 0">'+
+                    '<table role="presentation" cellpadding="0" cellspacing="0" border="0" bgcolor="#e8f1fd" style="width:84px;height:84px;background-color:#e8f1fd;border-radius:42px"><tr>'+
+                      '<td width="84" height="84" align="center" valign="middle" style="width:84px;height:84px;text-align:center;vertical-align:middle">'+_mrEmailSvg_("calendar-check",42,"#2457bd")+'</td>'+
+                    '</tr></table>'+
+                  '</td>'+
+                  '<td valign="top">'+
+                    '<div class="mr-title" style="font-family:Arial,Helvetica,sans-serif;font-size:30px;line-height:1.24;font-weight:800;color:#0b2a5b;letter-spacing:-.5px;max-width:360px">'+_mrEsc(title)+'</div>'+
+                    '<div style="margin-top:12px;font-family:Arial,Helvetica,sans-serif;font-size:16.5px;line-height:1.6;color:#4f627a">'+_mrEsc(intro)+'</div>'+
+                  '</td>'+
+                '</tr></table>'+
+              '</td></tr>'+
+              '<tr><td class="mr-pad" style="padding:22px 38px 0"><div style="height:1px;background-color:#e5edf7;font-size:0;line-height:0">&nbsp;</div></td></tr>'+
+              '<tr><td class="mr-pad" style="padding:20px 32px 0">'+
+                _mrEmailSectionTitle_("Detail Booking")+
+                '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 6px">'+
+                  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'+fieldsHtml+'</table>'+
+                '</td></tr></table>'+
+                (agendaHtml?'<div style="margin-top:18px">'+agendaHtml+'</div>':'')+
+                (boxesHtml?'<div style="margin-top:4px">'+boxesHtml+'</div>':'')+
+                (extraHtml?'<div style="margin-top:10px">'+extraHtml+'</div>':'')+
+              '</td></tr>'+
+              ctaBtn+
+              '<tr><td class="mr-pad" style="padding:14px 36px 24px">'+
+                '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'+
+                  '<td width="34%" style="height:1px;background-color:#dbe5f1;font-size:0;line-height:0">&nbsp;</td>'+
+                  '<td align="center" style="padding:0 14px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.4;font-weight:700;color:#71839b;white-space:nowrap">Building Care System&nbsp; &bull; &nbsp;Radiant Group</td>'+
+                  '<td width="34%" style="height:1px;background-color:#dbe5f1;font-size:0;line-height:0">&nbsp;</td>'+
+                '</tr></table>'+
+                '<div align="center" style="margin-top:9px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.4;color:#7b8ca3">Powered by <a href="https://assyaref.dev" target="_blank" style="color:#1f5bbf;font-weight:800;text-decoration:none">assyaref.dev</a></div>'+
+              '</td></tr>'+
+            '</table>'+
             '</div>'+
-            (extraHtml||'')+
-            '<div style="text-align:center;margin-top:28px">'+
-              '<a href="'+ctaUrl+'" style="display:inline-block;background:#1e5eff;color:#fff;padding:14px 36px;border-radius:14px;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 8px 20px rgba(30,94,255,0.25)">'+ctaLabel+'</a>'+
-            '</div>'+
           '</td></tr>'+
-          '<tr><td style="background:#f8fafc;padding:20px;text-align:center;border-top:1px solid #e2e8f0">'+
-            '<p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.5">Email ini dikirim otomatis oleh Building Care System.<br>Mohon tidak membalas email ini.<br><a href="https://api.whatsapp.com/send?phone=6282167472765" style="color:#1e5eff;text-decoration:none;font-weight:600">assyaref.dev</a></p>'+
-          '</td></tr>'+
+          '<tr><td bgcolor="#0a254f" style="height:58px;background-color:#0a254f;background-image:linear-gradient(118deg,#082247 0%,#0a254f 55%,#1c5cc0 55%,#1c5cc0 78%,#3b8ef2 78%);border-radius:0 0 28px 28px;font-size:0;line-height:0">&nbsp;</td></tr>'+
         '</table>'+
       '</td></tr>'+
-    '</table></body></html>';
- }
-
+    '</table>'+
+    '</body></html>';
+}
 
 function _mrNotifyBookingCreated(booking, room){
   var recipients=_mrGetAdminRecipients();
   var subject='[BCS] Pengajuan Booking Ruang Meeting Baru - '+_mrStr(booking.booking_code);
   var intro='Ada pengajuan booking ruang meeting baru yang membutuhkan persetujuan Admin Building Management.';
-  var html=_mrBookingEmailHtml('Pengajuan Booking Ruang Meeting Baru', intro, booking, '<p style="margin-top:18px;padding:12px 14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;color:#9a3412"><b>Perlu tindakan:</b> Silakan buka dashboard BCS untuk menyetujui atau menolak pengajuan ini.</p>', _mrDashboardUrl(), 'Buka Dashboard Admin');
+  var html=_mrBookingEmailHtml('Pengajuan Booking Ruang Meeting Baru', intro, booking, _mrEmailNotice_("Perlu tindakan", "Silakan buka dashboard BCS untuk menyetujui atau menolak pengajuan ini.", "amber"), _mrDashboardUrl(), 'Buka Dashboard Admin');
   var plain='Pengajuan booking ruang meeting baru\nKode: '+booking.booking_code+'\nPemohon: '+booking.employee_name+'\nRuang: '+booking.room_name+'\nTanggal: '+_mrDateStr(booking.booking_date)+'\nWaktu: '+_mrTimeStr(booking.start_time)+'-'+_mrTimeStr(booking.end_time)+' WIB\nStatus: MENUNGGU PERSETUJUAN\nBuka: '+_mrDashboardUrl();
   _mrNotifCreate("", booking.id, "NEW_BOOKING", "Booking Baru Menunggu Persetujuan", booking.employee_name+" mengajukan "+booking.room_name+" ("+_mrDateStr(booking.booking_date)+" "+_mrTimeStr(booking.start_time)+"-"+_mrTimeStr(booking.end_time)+")", "ADMIN");
   var sent=_mrSendEmailSafe({to:recipients.to, cc:recipients.cc.join(","), subject:subject, body:plain, htmlBody:html, booking_code:booking.booking_code, replyTo:CONFIG.EMAIL.NOTIFICATION_TO||recipients.to});
@@ -902,8 +1113,8 @@ function _mrNotifyBookingStatus(booking, type){
     EXPIRED:'Pengajuan booking ruang meeting Anda kedaluwarsa karena belum diproses dalam batas waktu yang ditentukan.'
   };
   var extra='';
-  if(status===BOOKING_STATUS.REJECTED && _mrStr(booking.rejection_reason)) extra='<p style="margin-top:18px;padding:12px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;color:#991b1b"><b>Alasan penolakan:</b> '+_mrStr(booking.rejection_reason)+'</p>';
-  if(status===BOOKING_STATUS.CANCELLED && _mrStr(booking.cancellation_reason)) extra='<p style="margin-top:18px;padding:12px 14px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;color:#374151"><b>Alasan pembatalan:</b> '+_mrStr(booking.cancellation_reason)+'</p>';
+  if(status===BOOKING_STATUS.REJECTED && _mrStr(booking.rejection_reason)) extra=_mrEmailNotice_("Alasan penolakan", _mrStr(booking.rejection_reason), "red");
+  if(status===BOOKING_STATUS.CANCELLED && _mrStr(booking.cancellation_reason)) extra=_mrEmailNotice_("Alasan pembatalan", _mrStr(booking.cancellation_reason), "slate");
   var html=_mrBookingEmailHtml(titleMap[type]||'Update Booking Ruang Meeting', introMap[type]||'Status booking Anda diperbarui.', booking, extra, _mrUserBookingUrl(), 'Lihat Booking Saya');
   var plain=(titleMap[type]||'Update Booking')+'\nKode: '+booking.booking_code+'\nRuang: '+booking.room_name+'\nTanggal: '+_mrDateStr(booking.booking_date)+'\nWaktu: '+_mrTimeStr(booking.start_time)+'-'+_mrTimeStr(booking.end_time)+' WIB\nStatus: '+_mrStatusLabel(status)+(extra?'':'')+'\nBuka: '+_mrUserBookingUrl();
 

@@ -312,7 +312,7 @@ console.log("✅ [BCS] app.js loaded without duplicate Session");
 @keyframes bcsJoyIn { 0% { opacity: 0; transform: translateY(16px) scale(.86); } 60% { opacity: 1; transform: translateY(-4px) scale(1.02); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes bcsJoyBounce { 0%, 100% { transform: scale(1) rotate(0deg); } 35% { transform: scale(1.08) rotate(-4deg); } 70% { transform: scale(1.04) rotate(3deg); } }
 @keyframes bcsJoyParticle { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.25) rotate(0deg); } 12% { opacity: 1; } 68% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(.35); } }
-@keyframes bcsJoyShine { 0% { transform: translateX(-130%) rotate(18deg); } 100% { transform: translateX(230%) rotate(18deg); } }
+@keyframes bcsJoyShine { 0% { opacity: 0; transform: translateX(-130%) rotate(18deg); } 22% { opacity: .8; } 100% { opacity: 0; transform: translateX(230%) rotate(18deg); } }
 @keyframes bcsJoyBar { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
 .swal2-popup.bcs-swal-joy-popup {
     position: relative;
@@ -432,6 +432,191 @@ console.log("✅ [BCS] app.js loaded without duplicate Session");
     background-size: 200% 100% !important;
     animation: bcsJoyBar 1.6s linear infinite;
 }
+.swal2-popup.bcs-mr-dialog:not(.bcs-swal-joy-popup) {
+    border-radius: 24px !important;
+    border: 1px solid rgba(14, 165, 233, .18) !important;
+    box-shadow: 0 22px 60px rgba(15, 23, 42, .18) !important;
+    padding: 26px 26px 22px !important;
+    font-family: inherit !important;
+    background: linear-gradient(160deg, #ffffff 0%, #f8fafc 60%, #eff6ff 100%) !important;
+}
+.swal2-popup.bcs-mr-dialog.swal2-icon-warning:not(.bcs-swal-joy-popup) {
+    background: linear-gradient(160deg, #ffffff 0%, #fffdf5 55%, #fef3c7 100%) !important;
+    border-color: rgba(245, 158, 11, .3) !important;
+}
+.swal2-popup.bcs-mr-dialog.swal2-icon-error:not(.bcs-swal-joy-popup) {
+    background: linear-gradient(160deg, #ffffff 0%, #fff5f5 55%, #fee2e2 100%) !important;
+    border-color: rgba(239, 68, 68, .25) !important;
+}
+.swal2-popup.bcs-mr-dialog.swal2-icon-question:not(.bcs-swal-joy-popup) {
+    background: linear-gradient(160deg, #ffffff 0%, #f8fafc 55%, #dbeafe 100%) !important;
+    border-color: rgba(59, 130, 246, .25) !important;
+}
+.swal2-popup.bcs-mr-dialog .swal2-title {
+    font-family: inherit !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    font-size: 1.35rem !important;
+    letter-spacing: -.02em;
+}
+.swal2-popup.bcs-mr-dialog .swal2-html-container {
+    font-family: inherit !important;
+    color: #475569 !important;
+    font-size: .95rem !important;
+    line-height: 1.55 !important;
+}
+.swal2-popup.bcs-mr-dialog .swal2-styled.swal2-confirm {
+    border-radius: 12px !important;
+    padding: 11px 22px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 10px 22px rgba(37, 99, 235, .22) !important;
+}
+.swal2-popup.bcs-mr-dialog .swal2-styled.swal2-cancel {
+    border-radius: 12px !important;
+    padding: 11px 20px !important;
+    font-weight: 600 !important;
+}
+.swal2-popup.bcs-mr-dialog .swal2-input,
+.swal2-popup.bcs-mr-dialog .swal2-textarea {
+    border-radius: 12px !important;
+    border: 1px solid #cbd5e1 !important;
+    font-family: inherit !important;
+}
+.swal2-popup.bcs-mr-dialog .swal2-timer-progress-bar {
+    background: linear-gradient(90deg, #22c55e, #38bdf8, #f59e0b, #ec4899, #22c55e) !important;
+    background-size: 200% 100% !important;
+    animation: bcsJoyBar 1.6s linear infinite;
+}
+.swal2-popup.bcs-swal-joy-popup.bcs-mr-joy-popup {
+    width: 440px;
+    padding: 32px 28px 30px !important;
+}
+.bcs-mr-joy-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+.bcs-joy-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, .12);
+    border: 1px solid rgba(16, 185, 129, .25);
+    color: #047857;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+.bcs-joy-kicker::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, .18);
+}
+.bcs-joy-subtitle {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #475569;
+}
+.bcs-joy-ticket {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 16px;
+    border: 1px dashed rgba(22, 163, 74, .35);
+    background: linear-gradient(135deg, #ecfdf5, #eff6ff);
+}
+.bcs-joy-ticket-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #047857;
+}
+.bcs-joy-ticket-code {
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(22, 163, 74, .2);
+    background: #fff;
+    color: #065f46;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 15px;
+    font-weight: 800;
+    box-shadow: 0 2px 6px rgba(22, 163, 74, .12);
+}
+.bcs-joy-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    width: 100%;
+}
+.bcs-joy-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, .2);
+    background: rgba(255, 255, 255, .8);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, .04);
+    text-align: left;
+}
+.bcs-joy-meta-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #dcfce7, #e0f2fe);
+    color: #0f766e;
+}
+.bcs-joy-meta-icon svg {
+    width: 17px;
+    height: 17px;
+}
+.bcs-joy-meta-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+.bcs-joy-meta-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+.bcs-joy-meta-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.35;
+    word-break: break-word;
+}
+.bcs-joy-note {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, .2);
+    background: rgba(255, 255, 255, .7);
+    color: #475569;
+    font-size: 12.5px;
+    line-height: 1.5;
+    text-align: center;
+}
 `;
         document.head.appendChild(style);
     }
@@ -523,6 +708,67 @@ console.log("✅ [BCS] app.js loaded without duplicate Session");
             console.warn("[BCS] Gagal memasang joyful success enhancer:", e);
         }
     }
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    const icons = {
+        room: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>',
+        calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+        clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+        user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>',
+        sparkles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg>',
+        check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>'
+    };
+
+    function joyFire(options) {
+        const opts = Object.assign({}, options || {});
+        if (typeof Swal === "undefined" || !Swal || typeof Swal.fire !== "function") {
+            console.warn("[BCS] Swal unavailable");
+            return Promise.resolve({ isConfirmed: false, isDismissed: true });
+        }
+        const customClass = Object.assign({}, opts.customClass || {});
+        customClass.popup = (customClass.popup ? customClass.popup + " " : "") + "bcs-mr-dialog";
+        opts.customClass = customClass;
+        return Swal.fire(opts);
+    }
+
+    function joySuccess(options) {
+        const opts = options || {};
+        const meta = Array.isArray(opts.meta) ? opts.meta.filter((m) => m && m.value !== undefined && m.value !== null && String(m.value).trim() !== "") : [];
+        let html = '<div class="bcs-mr-joy-body">';
+        html += '<div class="bcs-joy-kicker">' + escapeHtml(opts.kicker || "Meeting Room") + "</div>";
+        if (opts.subtitle) html += '<div class="bcs-joy-subtitle">' + escapeHtml(opts.subtitle) + "</div>";
+        if (opts.code) {
+            html += '<div class="bcs-joy-ticket"><span class="bcs-joy-ticket-label">Kode Booking</span><span class="bcs-joy-ticket-code">' + escapeHtml(opts.code) + "</span></div>";
+        }
+        if (meta.length) {
+            html += '<div class="bcs-joy-meta">' + meta.map((m) => {
+                const icon = icons[m.icon] || icons.sparkles;
+                return '<div class="bcs-joy-meta-item"><span class="bcs-joy-meta-icon">' + icon + '</span><span class="bcs-joy-meta-text"><span class="bcs-joy-meta-label">' + escapeHtml(m.label || "") + '</span><span class="bcs-joy-meta-value">' + escapeHtml(m.value) + "</span></span></div>";
+            }).join("") + "</div>";
+        }
+        if (opts.note) html += '<div class="bcs-joy-note">' + escapeHtml(opts.note) + "</div>";
+        html += "</div>";
+
+        const timer = Number(opts.timer) > 0 ? Number(opts.timer) : (opts.code ? 3400 : 2400);
+        return joyFire({
+            icon: "success",
+            title: opts.title || "Berhasil",
+            html,
+            timer,
+            timerProgressBar: true,
+            showConfirmButton: false,
+            customClass: { popup: "bcs-mr-joy-popup" }
+        });
+    }
+
+    BCS.Joy = Object.freeze({
+        fire: joyFire,
+        success: joySuccess,
+        icons
+    });
 
     injectStyle();
     patch();

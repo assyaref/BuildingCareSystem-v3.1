@@ -16,25 +16,46 @@ function bcsSendEmail_(options) {
     throw new Error("Alamat tujuan email tidak valid: " + (options && options.to));
   }
 
+  var senderName = options.name || options.senderName || "Building Care System";
+  var senderEmail = options.from || options.senderEmail || "";
+  var replyTo = options.replyTo || "building.management-duri@radiant-utama.com";
+
   var gmailOptions = {
     htmlBody: options.htmlBody || "",
-    name: "Building Care System",
-    replyTo: options.replyTo || "building.management-duri@radiant-utama.com"
+    name: senderName,
+    replyTo: replyTo
   };
 
   if (options.cc) gmailOptions.cc = options.cc;
+  if (senderEmail) gmailOptions.from = String(senderEmail).trim();
 
-  try {
+  function sendViaGmail(opts) {
     GmailApp.sendEmail(
       String(options.to).trim(),
       String(options.subject || "[BCS] Notification"),
       String(options.body || "Building Care System Notification"),
-      gmailOptions
+      opts
     );
+  }
 
-    Logger.log("[MAIL][GMAIL_OK] TO=" + options.to + " | SUBJECT=" + options.subject);
-    return true;
-
+  try {
+    try {
+      sendViaGmail(gmailOptions);
+      Logger.log("[MAIL][GMAIL_OK] FROM=" + (senderEmail || "default") + " TO=" + options.to + " | SUBJECT=" + options.subject);
+      return true;
+    } catch (fromErr) {
+      if (!gmailOptions.from) throw fromErr;
+      Logger.log("[MAIL][GMAIL_FROM_FAIL] " + fromErr.toString() + " | retry tanpa alamat pengirim custom");
+      var retryOptions = {
+        htmlBody: options.htmlBody || "",
+        name: senderName,
+        replyTo: replyTo
+      };
+      if (options.cc) retryOptions.cc = options.cc;
+      sendViaGmail(retryOptions);
+      Logger.log("[MAIL][GMAIL_OK_FALLBACK_FROM] TO=" + options.to + " | SUBJECT=" + options.subject);
+      return true;
+    }
   } catch (gmailErr) {
     Logger.log("[MAIL][GMAIL_FAIL] " + gmailErr.toString());
 
@@ -43,8 +64,8 @@ function bcsSendEmail_(options) {
       subject: String(options.subject || "[BCS] Notification"),
       body: String(options.body || "Building Care System Notification"),
       htmlBody: options.htmlBody || "",
-      name: "Building Care System",
-      replyTo: options.replyTo || "building.management-duri@radiant-utama.com"
+      name: senderName,
+      replyTo: replyTo
     };
 
     if (options.cc) mailOptions.cc = options.cc;

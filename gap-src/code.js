@@ -885,7 +885,7 @@ function version() {
     success: true,
     data: {
       build:
-        "19-12-2026-MEETING-TIME-FIX",
+        "19-12-2026-MEETING-JOY-UI-EMAIL",
 
       app:
         CONFIG.APP.NAME,

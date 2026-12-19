@@ -7,7 +7,8 @@
   function fmtDate(d){ if(!d) return '-'; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}); }
   function fmtDT(d){ if(!d) return '-'; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
   function statusBadge(s){ const up=String(s||'').toUpperCase(); const label={PENDING:'Menunggu',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',EXPIRED:'Kedaluwarsa',COMPLETED:'Selesai'}[up]||up; return '<span class="status-badge s-'+up+'">'+label+'</span>'; }
-  function todayStr(){ const n=new Date(); return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,'0')+"-"+String(n.getDate()).padStart(2,'0'); }
+  function todayStr(){ return isoOf(new Date()); }
+  function isoOf(d){ const n=d instanceof Date ? d : new Date(d); return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,'0')+"-"+String(n.getDate()).padStart(2,'0'); }
   async function api(action,data){ if(window.BCS?.Api?.post) return await BCS.Api.post(action,data||{}); throw new Error('BCS.Api unavailable'); }
 
   function bind(){
@@ -42,13 +43,28 @@
       $('setExpire').value=state.settings.pending_expiration_minutes||30;
       $('setAdvance').value=state.settings.advance_booking_days||30;
       $('setPolicy').value=state.settings.cancellation_policy||'';
+      if($('setEmailSender')) $('setEmailSender').value=state.settings.email_sender||'';
+      if($('setEmailCc')) $('setEmailCc').value=state.settings.email_cc||'';
     }catch(e){ console.warn(e); }
   }
   async function saveSettings(){
-    const payload={operational_start_time:$('setStart').value, operational_end_time:$('setEnd').value, pending_expiration_minutes:Number($('setExpire').value||30), advance_booking_days:Number($('setAdvance').value||30), cancellation_policy:$('setPolicy').value.trim(), minimum_booking_duration_minutes:30, maximum_booking_duration_minutes:480};
+    const payload={operational_start_time:$('setStart').value, operational_end_time:$('setEnd').value, pending_expiration_minutes:Number($('setExpire').value||30), advance_booking_days:Number($('setAdvance').value||30), cancellation_policy:$('setPolicy').value.trim(), email_sender:$('setEmailSender')?$('setEmailSender').value.trim():'', email_cc:$('setEmailCc')?$('setEmailCc').value.trim():'', minimum_booking_duration_minutes:30, maximum_booking_duration_minutes:480};
     const res=await api('updateMeetingBookingSettings',payload);
-    if(res?.success) Swal.fire({icon:'success',title:'Tersimpan',text:res.message||'Pengaturan disimpan.',timer:1500,showConfirmButton:false});
-    else Swal.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal menyimpan pengaturan.'});
+    if(res?.success) BCS.Joy.success({
+      kicker:'Pengaturan Meeting Room',
+      title:'Pengaturan Tersimpan',
+      subtitle:res.message||'Pengaturan booking berhasil disimpan.',
+      meta:[
+        {icon:'clock',label:'Jam Operasional',value:payload.operational_start_time+' - '+payload.operational_end_time+' WIB'},
+        {icon:'sparkles',label:'Batas Pending',value:payload.pending_expiration_minutes+' menit'},
+        {icon:'calendar',label:'Maks. Booking',value:payload.advance_booking_days+' hari ke depan'},
+        {icon:'user',label:'Email Pengirim',value:payload.email_sender||'Default akun pengirim'},
+        {icon:'check',label:'CC Notifikasi',value:payload.email_cc||'Tanpa CC'}
+      ],
+      note:'Semua perubahan langsung berlaku untuk booking berikutnya.',
+      timer:2600
+    });
+    else BCS.Joy.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal menyimpan pengaturan.'});
   }
   async function loadRooms(){
     try{ const res=await api('getMeetingRooms',{includeInactive:true}); state.rooms=res?.data?.rooms||[]; renderRooms(); updateSummary(); }
@@ -60,7 +76,7 @@
       const fac=(Array.isArray(r.facilities)?r.facilities:[]).map(f=>esc(typeof f==='string'?f:(f.name||''))).filter(Boolean);
       return '<div class="col-md-6"><div class="room-admin-card">'+
         '<div class="d-flex justify-content-between gap-2">'+
-          '<div><div class="fw-semibold">'+esc(r.room_name)+'</div><div class="mini">'+esc(r.location||r.building||'-')+(r.floor?' ? Lantai '+esc(r.floor):'')+'</div></div>'+
+          '<div><div class="fw-semibold">'+esc(r.room_name)+'</div><div class="mini">'+esc(r.location||r.building||'-')+(r.floor?' · Lantai '+esc(r.floor):'')+'</div></div>'+
           '<span class="status-badge '+(r.is_active?'s-APPROVED':'s-CANCELLED')+'">'+(r.is_active?'Aktif':'Nonaktif')+'</span>'+
         '</div>'+
         '<div class="mt-2 mini"><i class="bi bi-people"></i> Kapasitas: <b>'+esc(r.capacity)+'</b> orang</div>'+
@@ -98,22 +114,51 @@
     const facilities=Array.from($('roomFacilitiesWrap').querySelectorAll('input[type="checkbox"]:checked')).map(i=>i.value).filter(v=>v && v!=='on');
     const other=$('facilityOtherText'); if(other && other.style.display!=='none' && other.value.trim()){ other.value.split(',').map(s=>s.trim()).filter(Boolean).forEach(v=>facilities.push(v)); }
     const payload={ id:$('roomId').value||undefined, room_name:$('roomName').value.trim(), room_code:$('roomCode').value.trim(), building:$('roomBuilding').value.trim(), floor:$('roomFloor').value.trim(), location:$('roomLocation').value.trim(), capacity:Number($('roomCapacity').value||0), image_url:$('roomImage').value.trim(), description:$('roomDesc').value.trim(), facilities, is_active:$('roomActive').checked };
-    if(!payload.room_name) return Swal.fire({icon:'warning',title:'Validasi',text:'Nama ruang wajib diisi.'});
-    if(!payload.capacity || payload.capacity<1) return Swal.fire({icon:'warning',title:'Validasi',text:'Kapasitas harus lebih dari 0.'});
+    if(!payload.room_name) return BCS.Joy.fire({icon:'warning',title:'Validasi',text:'Nama ruang wajib diisi.'});
+    if(!payload.capacity || payload.capacity<1) return BCS.Joy.fire({icon:'warning',title:'Validasi',text:'Kapasitas harus lebih dari 0.'});
     const btn=$('saveRoomBtn'); btn.disabled=true; btn.textContent='Menyimpan...';
     try{
       const res = await api(payload.id?'updateMeetingRoom':'createMeetingRoom', payload);
-      if(res?.success){ bootstrap.Modal.getInstance($('roomModal')).hide(); Swal.fire({icon:'success',title:'Berhasil',text:res.message||'Ruang disimpan.',timer:1400,showConfirmButton:false}); await loadRooms(); }
-      else Swal.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal menyimpan ruang.'});
-    }catch(e){ Swal.fire({icon:'error',title:'Error',text:e.message||String(e)}); }
+      if(res?.success){
+        bootstrap.Modal.getInstance($('roomModal')).hide();
+        BCS.Joy.success({
+          kicker:payload.id?'Ruang Diperbarui':'Ruang Baru',
+          title:payload.id?'Ruang Meeting Diperbarui':'Ruang Meeting Ditambahkan',
+          subtitle:res.message||'Ruang meeting berhasil disimpan.',
+          meta:[
+            {icon:'room',label:'Nama Ruang',value:payload.room_name},
+            {icon:'user',label:'Kapasitas',value:payload.capacity+' orang'},
+            {icon:'sparkles',label:'Fasilitas',value:facilities.length?facilities.slice(0,3).join(', ')+(facilities.length>3?' +'+(facilities.length-3)+' lainnya':''):'Standar'}
+          ],
+          note:payload.is_active?'Ruang siap digunakan untuk booking.':'Ruang ditambahkan dalam kondisi nonaktif.',
+          timer:2600
+        });
+        await loadRooms();
+      }
+      else BCS.Joy.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal menyimpan ruang.'});
+    }catch(e){ BCS.Joy.fire({icon:'error',title:'Error',text:e.message||String(e)}); }
     finally{ btn.disabled=false; btn.textContent='Simpan Ruang'; }
   }
   async function toggleRoom(id, isActive){
-    const ok=await Swal.fire({icon:'question',title:isActive==='true'?'Aktifkan ruang?':'Nonaktifkan ruang?',text:isActive==='true'?'Ruang akan tersedia untuk booking.':'Ruang tidak dapat dibooking, riwayat tetap aman.',showCancelButton:true,confirmButtonText:'Ya',cancelButtonText:'Batal'});
+    const ok=await BCS.Joy.fire({icon:'question',title:isActive==='true'?'Aktifkan ruang?':'Nonaktifkan ruang?',text:isActive==='true'?'Ruang akan tersedia untuk booking.':'Ruang tidak dapat dibooking, riwayat tetap aman.',showCancelButton:true,confirmButtonText:'Ya',cancelButtonText:'Batal'});
     if(!ok.isConfirmed) return;
     const res=await api('deactivateMeetingRoom',{id,is_active:isActive==='true'});
-    if(res?.success){ await loadRooms(); Swal.fire({icon:'success',title:'Berhasil',text:res.message||'Status ruang diperbarui.',timer:1200,showConfirmButton:false}); }
-    else Swal.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal memperbarui status ruang.'});
+    if(res?.success){
+      const room=state.rooms.find(r=>String(r.id)===String(id));
+      await loadRooms();
+      BCS.Joy.success({
+        kicker:isActive==='true'?'Ruang Aktif':'Ruang Nonaktif',
+        title:isActive==='true'?'Ruang Meeting Diaktifkan':'Ruang Meeting Dinonaktifkan',
+        subtitle:res.message||'Status ruang berhasil diperbarui.',
+        meta:[
+          {icon:'room',label:'Ruang',value:room?.room_name||'Ruang Meeting'},
+          {icon:'sparkles',label:'Status',value:isActive==='true'?'Aktif & bisa dibooking':'Nonaktif sementara'}
+        ],
+        note:isActive==='true'?'Ruang kini muncul di pilihan booking.':'Riwayat booking lama tetap tersimpan.',
+        timer:2400
+      });
+    }
+    else BCS.Joy.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal memperbarui status ruang.'});
   }
   async function loadBookings(){
     try{ const res=await api('getMeetingBookings',{}); state.bookings=res?.data?.bookings||[]; renderBookings(); updateSummary(); renderCalendar(); }
@@ -133,7 +178,7 @@
     if(!rows.length){ $('bookingTableBody').innerHTML='<tr><td colspan="7" class="text-center text-muted py-4">Tidak ada data booking.</td></tr>'; return; }
     $('bookingTableBody').innerHTML=rows.map(b=>{
       return '<tr>'+
-        '<td><div class="fw-semibold">'+esc(b.booking_code||'-')+'</div><div class="mini">'+fmtDate(b.created_at)+'</div></td>'+
+        '<td><span class="mr-code">'+esc(b.booking_code||'-')+'</span><div class="mini">'+fmtDate(b.created_at)+'</div></td>'+
         '<td><div>'+esc(b.employee_name||'-')+'</div><div class="mini">'+esc(b.department||'-')+'</div></td>'+
         '<td><div class="fw-semibold">'+esc(b.meeting_title||'-')+'</div><div class="mini">'+esc((b.agenda||'').slice(0,40))+'</div></td>'+
         '<td>'+esc(b.room_name||'-')+'</td>'+
@@ -149,15 +194,15 @@
   async function detail(id){
     const res=await api('getMeetingBookingDetail',{id});
     const b=res?.data?.booking; const logs=res?.data?.logs||[];
-    if(!b) return Swal.fire({icon:'error',title:'Tidak ditemukan',text:'Booking tidak ditemukan.'});
+    if(!b) return BCS.Joy.fire({icon:'error',title:'Tidak ditemukan',text:'Booking tidak ditemukan.'});
     const fac=Array.isArray(b.requested_facilities)?b.requested_facilities.join(', '):'-';
     $('bookingDetailBody').innerHTML='<div class="row g-3">'+
       '<div class="col-md-6"><div class="mini">Kode Booking</div><div class="fw-semibold">'+esc(b.booking_code)+'</div></div>'+
       '<div class="col-md-6"><div class="mini">Status</div>'+statusBadge(b.status)+'</div>'+
-      '<div class="col-md-6"><div class="mini">Pemohon</div><div class="fw-semibold">'+esc(b.employee_name||'-')+' ('+esc(b.employee_id||'-')+')</div><div class="mini">'+esc(b.department||'-')+' ? '+esc(b.company||'-')+'</div></div>'+
+      '<div class="col-md-6"><div class="mini">Pemohon</div><div class="fw-semibold">'+esc(b.employee_name||'-')+' ('+esc(b.employee_id||'-')+')</div><div class="mini">'+esc(b.department||'-')+' · '+esc(b.company||'-')+'</div></div>'+
       '<div class="col-md-6"><div class="mini">Kontak</div><div>'+esc(b.email||'-')+'</div><div class="mini">'+esc(b.contact_number||'-')+'</div></div>'+
       '<div class="col-md-6"><div class="mini">Ruang</div><div class="fw-semibold">'+esc(b.room_name||'-')+'</div></div>'+
-      '<div class="col-md-6"><div class="mini">Waktu</div><div class="fw-semibold">'+fmtDate(b.booking_date)+' ? '+esc(b.start_time)+'-'+esc(b.end_time)+' WIB</div></div>'+
+      '<div class="col-md-6"><div class="mini">Waktu</div><div class="fw-semibold">'+fmtDate(b.booking_date)+' · '+esc(b.start_time)+'-'+esc(b.end_time)+' WIB</div></div>'+
       '<div class="col-md-6"><div class="mini">Judul Meeting</div><div>'+esc(b.meeting_title||'-')+'</div></div>'+
       '<div class="col-md-6"><div class="mini">Jumlah Peserta</div><div>'+esc(b.participant_count||0)+' orang</div></div>'+
       '<div class="col-12"><div class="mini">Agenda</div><div>'+esc(b.agenda||'-')+'</div></div>'+
@@ -165,7 +210,7 @@
       '<div class="col-12"><div class="mini">Catatan</div><div>'+esc(b.notes||'-')+'</div></div>'+
       (b.rejection_reason?'<div class="col-12"><div class="mini">Alasan Penolakan</div><div class="text-danger">'+esc(b.rejection_reason)+'</div></div>':'')+
       (b.cancellation_reason?'<div class="col-12"><div class="mini">Alasan Pembatalan</div><div>'+esc(b.cancellation_reason)+'</div></div>':'')+
-      '<div class="col-12"><hr><div class="mini mb-2">Audit Log</div>'+(logs.length?logs.map(l=>'<div class="border rounded p-2 mb-2"><div class="fw-semibold small">'+esc(l.action)+'</div><div class="mini">'+esc(l.description||'')+'</div><div class="mini">'+esc(l.actor_id||'')+' ? '+fmtDT(l.created_at)+'</div></div>').join(''):'<div class="mini">Belum ada log.</div>')+'</div>'+
+      '<div class="col-12"><hr><div class="mini mb-2">Audit Log</div>'+(logs.length?logs.map(l=>'<div class="border rounded p-2 mb-2"><div class="fw-semibold small">'+esc(l.action)+'</div><div class="mini">'+esc(l.description||'')+'</div><div class="mini">'+esc(l.actor_id||'')+' · '+fmtDT(l.created_at)+'</div></div>').join(''):'<div class="mini">Belum ada log.</div>')+'</div>'+
     '</div>';
     const footer=$('bookingDetailFooter');
     footer.innerHTML = String(b.status).toUpperCase()==='PENDING' ? '<button class="btn btn-danger" id="detailRejectBtn">Reject</button><button class="btn btn-success" id="detailApproveBtn">Approve</button>' : '<button class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>';
@@ -176,18 +221,54 @@
     }
   }
   async function approve(id, fromModal){
-    const ok=await Swal.fire({icon:'question',title:'Setujui booking ini?',text:'Sistem akan memvalidasi bentrok jadwal sebelum menyetujui.',showCancelButton:true,confirmButtonText:'Approve',cancelButtonText:'Batal',confirmButtonColor:'#16a34a'});
+    const ok=await BCS.Joy.fire({icon:'question',title:'Setujui booking ini?',text:'Sistem akan memvalidasi bentrok jadwal sebelum menyetujui.',showCancelButton:true,confirmButtonText:'Approve',cancelButtonText:'Batal',confirmButtonColor:'#16a34a'});
     if(!ok.isConfirmed) return;
     const res=await api('approveMeetingBooking',{id});
-    if(res?.success){ if(fromModal) bootstrap.Modal.getInstance($('bookingDetailModal'))?.hide(); Swal.fire({icon:'success',title:'Disetujui',text:res.message||'Booking disetujui.',timer:1400,showConfirmButton:false}); await loadAll(); }
-    else Swal.fire({icon:'error',title:'Gagal approve',text:res?.message||'Gagal menyetujui booking.'});
+    if(res?.success){
+      const b=res?.data?.booking || state.bookings.find(x=>String(x.id)===String(id)) || {};
+      if(fromModal) bootstrap.Modal.getInstance($('bookingDetailModal'))?.hide();
+      BCS.Joy.success({
+        kicker:'Booking Disetujui',
+        title:'Meeting Disetujui',
+        subtitle:res.message||'Booking berhasil disetujui.',
+        code:b.booking_code,
+        meta:[
+          {icon:'room',label:'Ruang',value:b.room_name||'-'},
+          {icon:'calendar',label:'Tanggal',value:fmtDate(b.booking_date)},
+          {icon:'clock',label:'Waktu',value:(b.start_time||'-')+' - '+(b.end_time||'-')+' WIB'},
+          {icon:'user',label:'Pemohon',value:b.employee_name||'-'}
+        ],
+        note:'Notifikasi persetujuan telah dikirim ke pemohon.',
+        timer:3200
+      });
+      await loadAll();
+    }
+    else BCS.Joy.fire({icon:'error',title:'Gagal approve',text:res?.message||'Gagal menyetujui booking.'});
   }
   async function reject(id, fromModal){
-    const r=await Swal.fire({icon:'warning',title:'Tolak booking',input:'textarea',inputLabel:'Alasan penolakan (wajib)',inputPlaceholder:'Contoh: Ruang sedang digunakan untuk agenda prioritas',showCancelButton:true,confirmButtonText:'Reject',cancelButtonText:'Batal',confirmButtonColor:'#dc2626',inputValidator:(v)=>!v?.trim()?'Alasan penolakan wajib diisi.':undefined});
+    const r=await BCS.Joy.fire({icon:'warning',title:'Tolak booking',text:'Berikan alasan penolakan agar pemohon memahami keputusan ini.',input:'textarea',inputLabel:'Alasan penolakan (wajib)',inputPlaceholder:'Contoh: Ruang sedang digunakan untuk agenda prioritas',showCancelButton:true,confirmButtonText:'Reject',cancelButtonText:'Batal',confirmButtonColor:'#dc2626',inputValidator:(v)=>!v?.trim()?'Alasan penolakan wajib diisi.':undefined});
     if(!r.isConfirmed) return;
-    const res=await api('rejectMeetingBooking',{id, reason:r.value.trim()});
-    if(res?.success){ if(fromModal) bootstrap.Modal.getInstance($('bookingDetailModal'))?.hide(); Swal.fire({icon:'success',title:'Ditolak',text:res.message||'Booking ditolak.',timer:1400,showConfirmButton:false}); await loadAll(); }
-    else Swal.fire({icon:'error',title:'Gagal reject',text:res?.message||'Gagal menolak booking.'});
+    const reason=r.value.trim();
+    const res=await api('rejectMeetingBooking',{id, reason});
+    if(res?.success){
+      const b=res?.data?.booking || state.bookings.find(x=>String(x.id)===String(id)) || {};
+      if(fromModal) bootstrap.Modal.getInstance($('bookingDetailModal'))?.hide();
+      BCS.Joy.success({
+        kicker:'Booking Ditolak',
+        title:'Keputusan Terkirim',
+        subtitle:res.message||'Booking berhasil ditolak.',
+        code:b.booking_code,
+        meta:[
+          {icon:'room',label:'Ruang',value:b.room_name||'-'},
+          {icon:'calendar',label:'Tanggal',value:fmtDate(b.booking_date)},
+          {icon:'user',label:'Pemohon',value:b.employee_name||'-'}
+        ],
+        note:'Alasan penolakan: '+reason,
+        timer:3200
+      });
+      await loadAll();
+    }
+    else BCS.Joy.fire({icon:'error',title:'Gagal reject',text:res?.message||'Gagal menolak booking.'});
   }
   function updateSummary(){
     $('sumRooms').textContent=state.rooms.length;
@@ -203,8 +284,8 @@
     const first=new Date(y,m,1).getDay(); const days=new Date(y,m+1,0).getDate();
     let html=''; for(let i=0;i<first;i++) html+='<div></div>';
     for(let d=1; d<=days; d++){
-      const date=new Date(y,m,d); const iso=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
-      const isSelected = iso===state.selectedDate.toISOString().slice(0,10);
+      const date=new Date(y,m,d); const iso=isoOf(date);
+      const isSelected = iso===isoOf(state.selectedDate);
       const count = state.bookings.filter(b=>String(b.booking_date)===iso && ['PENDING','APPROVED'].includes(String(b.status).toUpperCase())).length;
       html += '<div class="calendar-day '+(isSelected?'selected':'')+'" data-date="'+iso+'" title="'+count+' booking">'+d+(count?'<div style="font-size:9px;line-height:1">'+count+'</div>':'')+'</div>';
     }
@@ -213,10 +294,10 @@
     renderDaySchedule();
   }
   function renderDaySchedule(){
-    const iso=state.selectedDate.toISOString().slice(0,10);
+    const iso=isoOf(state.selectedDate);
     $('selectedDateLabel').textContent = fmtDate(iso);
     const items=state.bookings.filter(b=>String(b.booking_date)===iso && ['PENDING','APPROVED'].includes(String(b.status).toUpperCase())).sort((a,b)=>String(a.start_time).localeCompare(String(b.start_time)));
-    $('daySchedule').innerHTML = items.length? items.map(b=>'<div class="p-2 border rounded"><div class="fw-semibold small">'+esc(b.room_name)+'</div><div class="mini">'+esc(b.start_time)+'-'+esc(b.end_time)+' ? '+esc(b.meeting_title||'-')+'</div><div class="mt-1">'+statusBadge(b.status)+'</div></div>').join('') : '<div class="mini text-muted">Tidak ada booking.</div>';
+    $('daySchedule').innerHTML = items.length? items.map(b=>'<div class="p-2 border rounded"><div class="fw-semibold small">'+esc(b.room_name)+'</div><div class="mini">'+esc(b.start_time)+'-'+esc(b.end_time)+' · '+esc(b.meeting_title||'-')+'</div><div class="mt-1">'+statusBadge(b.status)+'</div></div>').join('') : '<div class="mini text-muted">Tidak ada booking.</div>';
   }
   async function init(){ if(!loadUser()) return; bind(); await loadAll(); }
   window.MeetingRoomAdmin={init, editRoom, toggleRoom, detail, approve, reject};

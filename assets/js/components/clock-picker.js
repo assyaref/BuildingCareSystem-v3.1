@@ -18,67 +18,71 @@ const ClockPicker=(function(){
     return {x:Math.round(radius+Math.cos(rad)*radius),y:Math.round(radius+Math.sin(rad)*radius)};
   }
   function createPanel(opts){
-    const optsNorm=Object.assign({value:'',onSelect:null,onCancel:null,placeholder:'HH:mm'},opts||{});
-    let current=normalizeTime24(optsNorm.value)||'09:00';
+    const o=Object.assign({value:'',onSelect:null,onCancel:null,placeholder:'HH:mm'},opts||{});
+    let current=normalizeTime24(o.value)||'09:00';
     const [curH,curM]=current.split(':').map(Number);
     let mode='hour';
     let selH=curH,selM=curM;
     const overlay=document.createElement('div');
-    overlay.className='clock-picker-overlay';
+    overlay.className='cp-overlay';
     overlay.innerHTML=`
-      <div class="clock-picker-panel">
-        <div class="clock-picker-header">
-          <div><div class="clock-picker-title">Pilih Waktu</div><div class="clock-picker-sub">Format 24 jam (WIB)</div></div>
-          <button class="clock-picker-close" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+      <div class="cp-panel" role="dialog" aria-modal="true" aria-label="Pilih waktu">
+        <div class="cp-glow"></div>
+        <div class="cp-header">
+          <div class="cp-head-info">
+            <div class="cp-eyebrow">Intelligence Dashboard</div>
+            <div class="cp-title">Pilih Waktu</div>
+            <div class="cp-sub">Format 24 jam (WIB)</div>
+          </div>
+          <button type="button" class="cp-close" aria-label="Tutup">&times;</button>
         </div>
-        <div class="clock-picker-body">
-          <div class="clock-picker-mode">
-            <button type="button" class="clock-picker-mode-btn active" data-mode="hour">Jam</button>
-            <button type="button" class="clock-picker-mode-btn" data-mode="minute">Menit</button>
+        <div class="cp-body">
+          <div class="cp-modes" role="radiogroup" aria-label="Mode pilihan">
+            <button type="button" class="cp-mode-btn active" data-mode="hour" role="radio" aria-checked="true"><span class="cp-sr">Jam</span><svg class="cp-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 6v6l4 2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><span>Jam</span></button>
+            <button type="button" class="cp-mode-btn" data-mode="minute" role="radio" aria-checked="false"><span class="cp-sr">Menit</span><svg class="cp-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 6v6l4 2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M12 12h.01" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><span>Menit</span></button>
           </div>
-          <div class="clock-picker-selected">
-            <div class="clock-picker-selected-big" id="cpSelectedTime">${pad2(curH)}:${pad2(curM)}</div>
-            <div class="clock-picker-selected-label" id="cpSelectedLabel">Waktu dipilih</div>
+          <div class="cp-preview">
+            <div class="cp-preview-big" id="cpTime">${pad2(curH)}:${pad2(curM)}</div>
+            <div class="cp-preview-label" id="cpLabel">Waktu dipilih</div>
           </div>
-          <div class="clock-picker-face">
-            <div class="clock-picker-center" id="cpCenter"></div>
-            <div class="clock-picker-hand" id="cpHand"></div>
-            <div class="clock-picker-dot"></div>
+          <div class="cp-face" id="cpFace">
+            <div class="cp-center" id="cpCenter"><div class="cp-center-core"></div></div>
+            <div class="cp-hand" id="cpHand"><div class="cp-hand-cap"></div></div>
             <div id="cpDigits"></div>
           </div>
-          <div class="clock-picker-note" id="cpNote">Pilih jam, kemudian pilih menit</div>
+          <div class="cp-note" id="cpNote">Pilih jam, kemudian pilih menit</div>
         </div>
-        <div class="clock-picker-footer">
-          <button type="button" class="clock-picker-trigger" id="cpCancel">Batal</button>
-          <button type="button" class="clock-picker-trigger" id="cpOk" style="background:#2563eb;color:#fff;border-color:#2563eb">Simpan</button>
+        <div class="cp-footer">
+          <button type="button" class="cp-btn cp-btn-cancel" id="cpCancel">Batal</button>
+          <button type="button" class="cp-btn cp-btn-save" id="cpSave">Simpan</button>
         </div>
       </div>
     `;
     const digitsEl=overlay.querySelector('#cpDigits');
     const handEl=overlay.querySelector('#cpHand');
-    const centerEl=overlay.querySelector('#cpCenter');
-    const timeEl=overlay.querySelector('#cpSelectedTime');
-    const labelEl=overlay.querySelector('#cpSelectedLabel');
+    const timeEl=overlay.querySelector('#cpTime');
+    const labelEl=overlay.querySelector('#cpLabel');
     const noteEl=overlay.querySelector('#cpNote');
     const hourBtn=overlay.querySelector('[data-mode="hour"]');
     const minBtn=overlay.querySelector('[data-mode="minute"]');
-    const okBtn=overlay.querySelector('#cpOk');
+    const okBtn=overlay.querySelector('#cpSave');
     const cancelBtn=overlay.querySelector('#cpCancel');
-    const closeBtn=overlay.querySelector('.clock-picker-close');
+    const closeBtn=overlay.querySelector('.cp-close');
     function renderDigits(){
       digitsEl.innerHTML='';
-      const radius=112;
+      const radius=136;
       if(mode==='hour'){
         for(let h=0;h<24;h++){
           const ang=angleForHour(h);
           const p=positionForAngle(ang,radius);
           const btn=document.createElement('button');
           btn.type='button';
-          btn.className='clock-picker-digit'+(h===selH?' active':'');
+          btn.className='cp-digit'+(h===selH?' active':'');
           btn.textContent=pad2(h);
-          btn.style.left=(p.x-14)+'px';
-          btn.style.top=(p.y-14)+'px';
+          btn.style.left=(p.x-18)+'px';
+          btn.style.top=(p.y-18)+'px';
           btn.setAttribute('aria-label','Jam '+pad2(h));
+          btn.setAttribute('role','button');
           btn.addEventListener('click',()=>{selH=h;selectHour();});
           digitsEl.appendChild(btn);
         }
@@ -88,14 +92,15 @@ const ClockPicker=(function(){
       }else{
         for(let m=0;m<60;m+=5){
           const ang=angleForMinute(m);
-          const p=positionForAngle(ang,radius*0.72);
+          const p=positionForAngle(ang,radius*0.66);
           const btn=document.createElement('button');
           btn.type='button';
-          btn.className='clock-picker-digit'+(m===selM?' active':'')+(m===selM?'':'');
+          btn.className='cp-digit'+(m===selM?' active':'');
           btn.textContent=pad2(m);
-          btn.style.left=(p.x-14)+'px';
-          btn.style.top=(p.y-14)+'px';
+          btn.style.left=(p.x-18)+'px';
+          btn.style.top=(p.y-18)+'px';
           btn.setAttribute('aria-label','Menit '+pad2(m));
+          btn.setAttribute('role','button');
           btn.addEventListener('click',()=>{selM=m;selectMinute();});
           digitsEl.appendChild(btn);
         }
@@ -107,7 +112,8 @@ const ClockPicker=(function(){
     }
     function selectHour(){
       mode='minute';
-      hourBtn.classList.remove('active');minBtn.classList.add('active');
+      hourBtn.classList.remove('active');hourBtn.setAttribute('aria-checked','false');
+      minBtn.classList.add('active');minBtn.setAttribute('aria-checked','true');
       renderDigits();
     }
     function selectMinute(){
@@ -123,14 +129,14 @@ const ClockPicker=(function(){
     function close(){
       overlay.classList.remove('show');
       document.body.style.overflow='';
-      setTimeout(()=>{overlay.remove();},300);
+      setTimeout(()=>{overlay.remove();},320);
     }
-    hourBtn.addEventListener('click',()=>{if(mode!=='hour'){mode='hour';hourBtn.classList.add('active');minBtn.classList.remove('active');renderDigits();}});
-    minBtn.addEventListener('click',()=>{if(mode!=='minute'){mode='minute';hourBtn.classList.remove('active');minBtn.classList.add('active');renderDigits();}});
-    okBtn.addEventListener('click',()=>{if(optsNorm.onSelect)optsNorm.onSelect(current);close();});
-    cancelBtn.addEventListener('click',()=>{if(optsNorm.onCancel)optsNorm.onCancel();close();});
-    closeBtn.addEventListener('click',()=>{if(optsNorm.onCancel)optsNorm.onCancel();close();});
-    overlay.addEventListener('click',e=>{if(e.target===overlay){if(optsNorm.onCancel)optsNorm.onCancel();close();}});
+    hourBtn.addEventListener('click',()=>{if(mode!=='hour'){mode='hour';hourBtn.classList.add('active');hourBtn.setAttribute('aria-checked','true');minBtn.classList.remove('active');minBtn.setAttribute('aria-checked','false');renderDigits();}});
+    minBtn.addEventListener('click',()=>{if(mode!=='minute'){mode='minute';hourBtn.classList.remove('active');hourBtn.setAttribute('aria-checked','false');minBtn.classList.add('active');minBtn.setAttribute('aria-checked','true');renderDigits();}});
+    okBtn.addEventListener('click',()=>{if(o.onSelect)o.onSelect(current);close();});
+    cancelBtn.addEventListener('click',()=>{if(o.onCancel)o.onCancel();close();});
+    closeBtn.addEventListener('click',()=>{if(o.onCancel)o.onCancel();close();});
+    overlay.addEventListener('click',e=>{if(e.target===overlay){if(o.onCancel)o.onCancel();close();}});
     return{open:open,close:close,setValue:(v)=>{current=normalizeTime24(v)||current;const [h,m]=current.split(':').map(Number);selH=h||0;selM=m||0;renderDigits();}};
   }
   function attach(inputEl,opts){
@@ -138,14 +144,14 @@ const ClockPicker=(function(){
     inputEl.setAttribute('readonly','readonly');
     const trigger=document.createElement('button');
     trigger.type='button';
-    trigger.className='clock-picker-trigger';
-    trigger.innerHTML='<i class="fa-regular fa-clock"></i>';
+    trigger.className='cp-trigger';
+    trigger.innerHTML='<svg class="cp-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 6v6l4 2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>';
     trigger.setAttribute('aria-label','Pilih waktu');
     inputEl.parentNode.insertBefore(trigger,inputEl.nextSibling);
     let picker=null;
     function openPicker(){
       if(picker)picker.close();
-      picker=createPanel(Object.assign({},opts,{value:inputEl.value,onSelect:(val)=>{inputEl.value=val;inputEl.dispatchEvent(new Event('change',{bubbles:true}));},onCancel:()=>{picker=null;}}));
+      picker=createPanel(Object.assign({},oDefaults(opts),{value:inputEl.value,onSelect:(val)=>{inputEl.value=val;inputEl.dispatchEvent(new Event('change',{bubbles:true}));},onCancel:()=>{picker=null;}}));
       picker.open();
     }
     trigger.addEventListener('click',openPicker);
@@ -153,6 +159,7 @@ const ClockPicker=(function(){
     inputEl.addEventListener('focus',openPicker);
     return{destroy:()=>{trigger.remove();picker&&picker.close();}};
   }
+  function oDefaults(opts){return Object.assign({value:'',onSelect:null,onCancel:null,placeholder:'HH:mm'},opts||{});}
   return{attach:attach,create:createPanel,normalizeTime24:normalizeTime24};
 })();
 window.ClockPicker=ClockPicker;

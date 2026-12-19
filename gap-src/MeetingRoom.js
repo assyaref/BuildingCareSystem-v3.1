@@ -1085,7 +1085,7 @@ function _mrBookingEmailHtml(title, intro, booking, extraHtml, ctaUrl, ctaLabel)
             '<tr>'+
               '<td width="74" valign="middle" style="width:74px;padding-right:16px;">'+
                 '<a href="'+_mrEsc(logoLink)+'" target="_blank" style="text-decoration:none;display:inline-block;">'+
-                  '<img src="'+_mrEsc(logoUrl)+'" width="64" height="64" alt="Logo Building Care System" style="display:block;width:64px;height:64px;border:1px solid rgba(217,184,95,0.45);border-radius:10px;background-color:#ffffff;">'+
+                  '<img src="'+_mrEsc(logoUrl)+'" width="64" height="64" alt="Logo Building Care System" border="0" style="display:block;width:64px;height:64px;border:1px solid rgba(217,184,95,0.45);border-radius:10px;background-color:#ffffff;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;">'+
                 '</a>'+
               '</td>'+
               '<td valign="middle">'+

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * =====================================================
  * Building Care System Enterprise
  * Electricity Module
@@ -28,7 +28,7 @@ const ElectricityController = {
             month: "ALL",
             chartYear: "ALL",
             page: 1,
-            pageSize: 10,
+            pageSize: 12,
             // Filter per kolom tabel
             colBulan: "",
             colPosisi: "",
@@ -545,7 +545,7 @@ const ElectricityController = {
                 if (idx < keys.length) {
                     const key = keys[idx];
                     const count = statusItems[key] || 0;
-                    el.innerHTML = `${count} <span class="fw-normal text-muted" style="font-size:0.75rem;">Meter →</span>`;
+                    el.innerHTML = `${count} <span class="fw-normal text-muted" style="font-size:0.75rem;">Meter â†’</span>`;
                 }
             });
         }
@@ -1657,7 +1657,7 @@ const ElectricityController = {
                     <div class="alert alert-info mt-2 mb-0 py-2">
                         <i class="bi bi-calculator me-1"></i>
                         <strong>Perhitungan:</strong>
-                        ${formattedKwh} kWh × Rp ${hargaPerKwh.toLocaleString('id-ID')} = 
+                        ${formattedKwh} kWh Ã— Rp ${hargaPerKwh.toLocaleString('id-ID')} = 
                         <strong>Rp ${formattedNominal}</strong>
                     </div>
                 `;
@@ -2016,7 +2016,7 @@ const ElectricityController = {
                 if (el) el.value = "";
             });
             const cy = document.getElementById("cmbChartYear"); if (cy) cy.value = "ALL";
-            this.state.filter = { keyword: "", status: "ALL", year: "ALL", month: "ALL", chartYear: "ALL", page: 1, pageSize: 10, colBulan: "", colPosisi: "", colIdPelanggan: "", colEntitas: "", colAwal: "", colAkhir: "", colPemakaian: "", colNominal: "", colKeterangan: "" };
+            this.state.filter = { keyword: "", status: "ALL", year: "ALL", month: "ALL", chartYear: "ALL", page: 1, pageSize: 12, colBulan: "", colPosisi: "", colIdPelanggan: "", colEntitas: "", colAwal: "", colAkhir: "", colPemakaian: "", colNominal: "", colKeterangan: "" };
             this.renderSummary();
             this.renderStatusSummary();
             this.renderMonthlyChart();
@@ -2098,6 +2098,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     ElectricityController.init();
 });
+
 
 
 

@@ -116,8 +116,6 @@ const UserBookingModule=(()=>{
     $('filterSearch').addEventListener('input',renderRooms);
     $('filterCapacity').addEventListener('input',renderRooms);
     $('filterDate').addEventListener('change',()=>{ loadAvailability(); });
-    $('filterStart').addEventListener('change',renderRooms);
-    $('filterEnd').addEventListener('change',renderRooms);
     document.querySelectorAll('.chip[data-status]').forEach(ch=>ch.addEventListener('click',function(){
       document.querySelectorAll('.chip[data-status]').forEach(x=>x.classList.remove('active'));
       this.classList.add('active'); state.filterStatus=this.dataset.status||''; renderMyBookings();
@@ -215,7 +213,6 @@ const UserBookingModule=(()=>{
   function renderRooms(){
     const q=($('filterSearch').value||'').toLowerCase().trim();
     const minCap=Number($('filterCapacity').value||0);
-    const start=$('filterStart').value; const end=$('filterEnd').value;
     let rooms=state.rooms.filter(r=>{
       if(!r.is_active && r.is_active!==undefined) return false;
       const hay=[r.room_name,r.location,r.building,r.floor].join(' ').toLowerCase();
@@ -223,7 +220,6 @@ const UserBookingModule=(()=>{
       if(minCap && Number(r.capacity||0) < minCap) return false;
       return true;
     });
-    const sMin=toMin(start), eMin=toMin(end);
 
     if(!rooms.length){ $('roomList').innerHTML='<div class="empty">Belum ada ruang meeting yang tersedia.</div>'; return; }
     $('roomList').innerHTML = rooms.map(r=>{
@@ -233,14 +229,20 @@ const UserBookingModule=(()=>{
       const bookedCount=a?.bookings?.length||0;
       const totalSlots=12;
       const availableSlots=totalSlots-bookedCount;
-      const conflictNote = (()=>{ if(!a||!Array.isArray(a.bookings)||sMin<0||eMin<0||eMin<=sMin) return ''; const conflict=a.bookings.some(b=>{const bs=toMin(b.start_time),be=toMin(b.end_time); return bs>=0&&be>=0&&sMin<be&&eMin>bs;}); return conflict?'<div class="text-[9px] text-red-500 font-bold mt-1 flex items-center gap-1 bg-red-50 px-2 py-1 rounded"><i class="fa-solid fa-triangle-exclamation"></i>Tidak tersedia pada jam yang dipilih</div>':''; })();
       const bookedSlotsHtml = (()=>{
-        if(!a||!Array.isArray(a.bookings)||!a.bookings.length) return '<div class="mt-2 text-[10px] text-green-600 font-medium flex items-center gap-1"><i class="fa-solid fa-circle-check"></i>Belum ada booking hari ini</div>';
-        const slots=a.bookings.slice(0,3).map(b=>`<span class="inline-flex items-center gap-1 px-2 py-1 bg-amber-50 border border-amber-200 rounded text-[10px] text-amber-700 font-medium"><i class="fa-solid fa-clock text-[8px]"></i>${fmtTime(b.start_time)}-${fmtTime(b.end_time)}</span>`).join('');
-        const more=a.bookings.length>3?`<span class="text-[10px] text-slate-500 font-medium">+${a.bookings.length-3} jadwal lain</span>`:'';
-        return `<div class="mt-2 flex flex-wrap gap-1.5 items-center">
+        if(!a||!Array.isArray(a.bookings)||!a.bookings.length) return '<div class="mt-2 text-[10px] text-green-600 font-medium flex items-center gap-1"><i class="fa-solid fa-circle-check"></i>Belum ada booking pada tanggal ini</div>';
+        const items=a.bookings.slice(0,3).map(b=>{
+          const tgl = b.booking_date ? fmtDate(b.booking_date) : fmtDate($('filterDate').value||todayStr());
+          const judul = esc(b.meeting_title||'Meeting');
+          return `<div class="w-full px-2 py-1.5 bg-amber-50 border border-amber-200 rounded text-[10px] text-amber-800">
+            <div class="font-semibold flex items-center gap-1"><i class="fa-solid fa-clock text-[8px]"></i>${esc(tgl)} • ${fmtTime(b.start_time)}-${fmtTime(b.end_time)} WIB</div>
+            <div class="text-amber-700 mt-0.5 truncate">${judul}</div>
+          </div>`;
+        }).join('');
+        const more=a.bookings.length>3?`<div class="text-[10px] text-slate-500 font-medium">+${a.bookings.length-3} jadwal lain</div>`:'';
+        return `<div class="mt-2 flex flex-col gap-1.5">
           <div class="w-full text-[9px] text-slate-500 font-semibold uppercase tracking-wide">Jadwal Terbooking:</div>
-          ${slots}${more}
+          ${items}${more}
         </div>`;
       })();
       const availRec = (()=>{
@@ -277,7 +279,6 @@ const UserBookingModule=(()=>{
           <div class="room-capacity"><i class="fa-solid fa-users"></i>Kapasitas ${esc(r.capacity)} orang</div>
           <div class="room-facilities">${fac || '<span class="text-[9px] text-slate-400">Fasilitas belum diatur</span>'}</div>
           ${bookedSlotsHtml}
-          ${conflictNote}
           ${availRec}
         </div>
         <button class="room-arrow" onclick="event.stopPropagation();UserBooking.openSchedule('${esc(r.id)}')" aria-label="Lihat jadwal lengkap"><i class="fa-regular fa-calendar"></i></button>

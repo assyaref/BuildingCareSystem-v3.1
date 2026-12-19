@@ -267,11 +267,10 @@
       <div class="filter-panel" id="filterPanel">
         <div class="grid grid-cols-2 gap-2">
           <div class="col-span-2"><label class="mini-label">Cari Ruang</label><input id="filterSearch" class="field" placeholder="Nama / lokasi ruang..." /></div>
-          <div><label class="mini-label">Tanggal</label><input id="filterDate" type="date" class="field" /></div>
+          <div><label class="mini-label">Tanggal Cek Ketersediaan</label><input id="filterDate" type="date" class="field" /></div>
           <div><label class="mini-label">Kapasitas Min.</label><input id="filterCapacity" type="number" min="1" class="field" placeholder="Contoh: 10" /></div>
-          <div><label class="mini-label">Mulai</label><input id="filterStart" type="time" class="field" value="09:00" /></div>
-          <div><label class="mini-label">Selesai</label><input id="filterEnd" type="time" class="field" value="10:00" /></div>
         </div>
+        <div class="text-[10px] text-slate-500 mt-2">* Filter ini untuk pencarian ruang/ketersediaan, tidak memfilter histori booking.</div>
       </div>
 
       <div id="myBookingList"><div class="empty">Memuat booking...</div></div>

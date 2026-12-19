@@ -1224,11 +1224,11 @@ function getMeetingRoomAvailability(data){
     var rooms=_mrGetRooms(false);
     var rows=_mrRows(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS);
     var bookings=rows.filter(function(b){ return _mrDateStr(b.booking_date)===String(date) && [BOOKING_STATUS.PENDING,BOOKING_STATUS.APPROVED].indexOf(String(b.status).toUpperCase())!==-1; });
-    var availability=rooms.map(function(r){
-      var rb=bookings.filter(function(b){ return String(b.room_id)===String(r.id); });
-      var status=rb.length===0?"AVAILABLE":(rb.length>=4?"FULL":"PARTIAL");
-      return {room_id:r.id, room_name:r.room_name, capacity:r.capacity, image_url:_mrStr(r.image_url), status:status, bookings:rb.map(function(b){ return {start_time:_mrTimeStr(b.start_time),end_time:_mrTimeStr(b.end_time),status:b.status}; })};
-    });
+      var availability=rooms.map(function(r){
+        var rb=bookings.filter(function(b){ return String(b.room_id)===String(r.id); });
+        var status=rb.length===0?"AVAILABLE":(rb.length>=4?"FULL":"PARTIAL");
+        return {room_id:r.id, room_name:r.room_name, capacity:r.capacity, image_url:_mrStr(r.image_url), status:status, bookings:rb.map(function(b){ return {start_time:_mrTimeStr(b.start_time),end_time:_mrTimeStr(b.end_time),status:b.status,booking_date:_mrDateStr(b.booking_date),meeting_title:_mrStr(b.meeting_title)}; })};
+      });
     return success({date:date, availability:availability});
   }catch(err){ saveError("getMeetingRoomAvailability()", err.toString()); return failed(err.toString()); }
 }

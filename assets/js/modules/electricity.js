@@ -1130,11 +1130,57 @@ const ElectricityController = {
             const pageWidth = doc.internal.pageSize.getWidth();
             const pageHeight = doc.internal.pageSize.getHeight();
 
+            // Ringkasan
+            const totalPemakaian = records.reduce((s, r) => s + Number(r.pemakaian || 0), 0);
+            const totalNominal = records.reduce((s, r) => s + Number(r.nominal || 0), 0);
+            const meterSet = new Set(records.map(r => String(r.idPelanggan || r.no || '-').trim()).filter(v => v && v !== '-'));
+            const jumlahMeteran = meterSet.size || records.length;
+            const monthDays = { januari:31,februari:28,maret:31,april:30,mei:31,juni:30,juli:31,agustus:31,september:30,oktober:31,november:30,desember:31,
+                january:31,february:28,march:31,may:31,june:30,july:31,august:31,october:31,december:31 };
+            const daySet = new Set();
+            records.forEach(r => {
+                const p = this.parsePeriod ? this.parsePeriod(r.bulan) : null;
+                if (p && p.monthIndex != null) {
+                    const yr = p.year || new Date().getFullYear();
+                    const mi = p.monthIndex;
+                    const days = new Date(yr, mi + 1, 0).getDate();
+                    daySet.add(`${yr}-${mi}-${days}`);
+                } else {
+                    const m = String(r.bulan || '').toLowerCase().match(/[a-zA-Z]+/);
+                    if (m && monthDays[m[0]]) daySet.add(`x-${m[0]}-${monthDays[m[0]]}`);
+                }
+            });
+            let totalHari = 0;
+            daySet.forEach(k => { totalHari += Number(String(k).split('-').pop()) || 0; });
+            if (!totalHari) totalHari = Math.max(records.length, 1) * 30;
+            const rataPerHari = totalPemakaian / totalHari;
+            const printedBy = (window.BCS && BCS.Session && typeof BCS.Session.getNama === 'function' && BCS.Session.getNama())
+                || (window.Session && typeof Session.getNama === 'function' && Session.getNama())
+                || '-';
+            const printedAt = new Date().toLocaleString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour:'2-digit', minute:'2-digit' });
+
             doc.setFontSize(16);
-            doc.text('Data Pemakaian Listrik', pageWidth / 2, 20, { align: 'center' });
-            doc.setFontSize(10);
-            doc.text(`Dicetak: ${new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}`, 14, 30);
-            doc.text(`Total Data: ${records.length}`, 14, 36);
+            doc.text('Data Pemakaian Listrik', pageWidth / 2, 16, { align: 'center' });
+            doc.setFontSize(9);
+            doc.text(`Dicetak: ${printedAt}`, 14, 24);
+            doc.text(`Printed by: ${printedBy}`, 14, 29);
+
+            const summaryRows = [
+                ['Total Pemakaian (kWh)', this.formatNumber(totalPemakaian, 2)],
+                ['Total Nominal', this.formatCurrency(totalNominal)],
+                ['Jumlah Meteran', String(jumlahMeteran)],
+                ['Rata-rata per Hari (kWh)', this.formatNumber(rataPerHari, 2)]
+            ];
+            doc.autoTable({
+                body: summaryRows,
+                startY: 33,
+                theme: 'grid',
+                styles: { fontSize: 9, cellPadding: 2 },
+                columnStyles: { 0: { cellWidth: 60, fontStyle: 'bold' }, 1: { cellWidth: 60 } },
+                margin: { left: 14 }
+            });
+
+            const tableStartY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : 33) + 6;
 
             const tableColumn = ['No', 'Bulan', 'Posisi Meteran', 'ID Pelanggan', 'Entitas', 'Awal (kWh)', 'Akhir (kWh)', 'Pemakaian (kWh)', 'Nominal (Rp)', 'Keterangan'];
             const tableRows = [];
@@ -1158,12 +1204,23 @@ const ElectricityController = {
             doc.autoTable({
                 head: [tableColumn],
                 body: tableRows,
-                startY: 45,
+                startY: tableStartY,
                 theme: 'grid',
                 styles: { fontSize: 8 },
                 headStyles: { fillColor: [66, 139, 202] },
-                margin: { top: 45, left: 14, right: 14, bottom: 20 }
+                margin: { top: 20, left: 14, right: 14, bottom: 20 }
             });
+
+            // footer printed by on each page
+            const pageCount = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                doc.setFontSize(8);
+                doc.setTextColor(120);
+                doc.text(`Printed by: ${printedBy} | ${printedAt}`, 14, pageHeight - 8);
+                doc.text(`Halaman ${i} / ${pageCount}`, pageWidth - 14, pageHeight - 8, { align: 'right' });
+                doc.setTextColor(0);
+            }
 
             const pdfBlob = doc.output('blob');
             const url = URL.createObjectURL(pdfBlob);

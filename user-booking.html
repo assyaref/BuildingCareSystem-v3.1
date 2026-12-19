@@ -28,8 +28,31 @@
     .header-copy p{margin:5px 0 0;font-size:12px;line-height:1.5;color:#7b8aa4;max-width:250px}
     .header-actions{margin-left:auto;display:flex;align-items:center;gap:8px;padding-top:4px}
     .icon-orb{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.9);box-shadow:0 8px 18px rgba(30,64,175,.12);color:#2563eb;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;position:relative;flex-shrink:0}
-    .avatar-orb{background:linear-gradient(145deg,#dbeafe,#eff6ff);color:#1d4ed8;font-size:13px;font-weight:800}
-    .online-dot{position:absolute;top:1px;right:1px;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid #fff}
+    .icon-orb:hover{background:#f8fafc}
+    /* logout modal */
+    #logoutOverlay{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;z-index:10050;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:fadeIn .25s ease forwards}
+    #logoutOverlay.show{display:flex}
+    #logoutToast{width:calc(100% - 48px);max-width:340px;background:#fff;border-radius:24px;padding:24px;box-shadow:0 25px 50px -12px rgba(0,0,0,.25);transform:scale(.95);opacity:0;animation:scaleIn .25s cubic-bezier(.4,0,.2,1) forwards}
+    #logoutOverlay.show #logoutToast{transform:scale(1);opacity:1}
+    .logout-icon{width:56px;height:56px;background:#fef2f2;color:#ef4444;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:22px}
+    .swal-logout-success{width:min(360px,calc(100vw - 36px))!important;padding:0!important;overflow:hidden!important;border:0!important;border-radius:26px!important;background:linear-gradient(145deg,#ffffff 0%,#f7f5ff 100%)!important;box-shadow:0 28px 80px rgba(99,102,241,.30)!important}
+    .swal-logout-success .swal2-html-container{margin:0!important;padding:0!important}
+    .logout-success-card{position:relative;padding:31px 24px 24px;text-align:center;overflow:hidden}
+    .logout-success-card::before{content:"";position:absolute;width:192px;height:192px;left:-88px;top:-108px;border-radius:50%;background:rgba(139,92,246,.13)}
+    .logout-success-card::after{content:"";position:absolute;width:152px;height:152px;right:-82px;bottom:-96px;border-radius:50%;background:rgba(236,72,153,.10)}
+    .logout-success-icon{position:relative;z-index:2;width:88px;height:88px;margin:0 auto 17px;border-radius:28px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:40px;background:linear-gradient(145deg,#6366f1,#8b5cf6,#ec4899);box-shadow:0 16px 36px rgba(139,92,246,.40);animation:logoutPop .6s cubic-bezier(.16,1,.3,1)}
+    .logout-success-icon::after{content:"";position:absolute;inset:-8px;border:2px solid rgba(139,92,246,.20);border-radius:33px;animation:logoutPulse 1.6s ease-out infinite}
+    .logout-success-spark{position:absolute;z-index:1;font-size:15px;animation:logoutSpark 1.5s ease-in-out infinite}
+    .logout-success-spark.l1{top:28px;left:54px;color:#f59e0b}.logout-success-spark.l2{top:52px;right:49px;color:#22c55e;animation-delay:.25s}.logout-success-spark.l3{top:99px;left:43px;color:#ec4899;animation-delay:.5s}
+    .logout-success-title{position:relative;z-index:2;margin:0;color:#0f172a;font-size:21px;font-weight:800;letter-spacing:-.4px}
+    .logout-success-message{position:relative;z-index:2;margin:7px auto 0;max-width:270px;color:#64748b;font-size:13px;line-height:1.6}
+    .logout-success-status{position:relative;z-index:2;display:inline-flex;align-items:center;gap:7px;margin-top:17px;padding:8px 13px;border-radius:999px;background:#ede9fe;color:#6d28d9;font-size:11px;font-weight:800}
+    .logout-success-progress{position:absolute;z-index:3;left:0;right:0;bottom:0;height:5px;background:#ede9fe;overflow:hidden}
+    .logout-success-progress::after{content:"";display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,#6366f1,#8b5cf6,#ec4899);animation:logoutTimer 1.7s linear forwards}
+    @keyframes logoutPop{0%{transform:scale(.55) rotate(9deg);opacity:0}70%{transform:scale(1.08) rotate(-2deg)}100%{transform:scale(1);opacity:1}}
+    @keyframes logoutPulse{0%{transform:scale(.88);opacity:.8}100%{transform:scale(1.25);opacity:0}}
+    @keyframes logoutSpark{0%,100%{transform:scale(.7) rotate(0);opacity:.35}50%{transform:scale(1.25) rotate(18deg);opacity:1}}
+    @keyframes logoutTimer{from{transform:scaleX(1)}to{transform:scaleX(0)}}
     .stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}
     .stat-card{display:flex;align-items:center;gap:11px;padding:13px 12px;border-radius:18px;border:1px solid rgba(226,232,240,.8);background:rgba(255,255,255,.94);box-shadow:0 12px 26px rgba(30,64,175,.08)}
     .stat-icon{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
@@ -76,9 +99,7 @@
     .st-PENDING{background:#fef3c7;color:#b45309}
     .st-APPROVED{background:#dcfce7;color:#15803d}
     .st-REJECTED{background:#fee2e2;color:#b91c1c}
-    .st-CANCELLED{background:#f1f5f9;color:#475569}
-    .st-EXPIRED{background:#f3e8ff;color:#7e22ce}
-    .st-COMPLETED{background:#dbeafe;color:#1d4ed8}
+    .st-CANCELLED{background:#f1f5f9;color:#475569}    .st-COMPLETED{background:#dbeafe;color:#1d4ed8}
     .room-status{display:inline-flex;align-items:center;gap:4px;padding:5px 8px;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap;border:1px solid transparent;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.65)}
     .room-status i{font-size:8px}
     .room-status.st-AVAILABLE{background:linear-gradient(135deg,#ecfdf5,#dcfce7);color:#15803d;border-color:#bbf7d0;box-shadow:0 4px 10px rgba(22,163,74,.12)}
@@ -221,7 +242,7 @@
       </div>
       <div class="header-actions">
         <button class="icon-orb" id="refreshBtn" title="Refresh" aria-label="Refresh"><i class="fa-solid fa-rotate-right"></i></button>
-        <button class="icon-orb avatar-orb" id="logoutBtn" title="Keluar" aria-label="Keluar"><span id="userAvatar">U</span><span class="online-dot"></span></button>
+        <button class="icon-orb" id="logoutBtn" title="Keluar" aria-label="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
       </div>
     </header>
 
@@ -393,6 +414,25 @@
       </div>
       <div class="sheet-footer hidden" id="detailFooter">
         <div id="detailActionButtons" class="grid grid-cols-1 gap-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logout Overlay (sama seperti user-report) -->
+  <div id="logoutOverlay">
+    <div id="logoutToast">
+      <div class="logout-icon">
+        <i class="fa-solid fa-right-from-bracket"></i>
+      </div>
+      <h3 class="text-center text-gray-800 font-bold text-lg mb-1">Ingin Keluar Aplikasi?</h3>
+      <p class="text-center text-gray-500 text-sm max-w-xs mx-auto mb-6">Anda perlu memasukkan ulang kredensial untuk mengakses data kembali.</p>
+      <div class="grid grid-cols-2 gap-3">
+        <button id="cancelLogoutBtn" class="py-3.5 rounded-xl border border-gray-200 font-semibold text-gray-700 hover:bg-gray-50 active:scale-[0.98] transition-all text-sm">
+          Batal
+        </button>
+        <button id="confirmLogoutBtn" class="py-3.5 rounded-xl bg-red-500 font-semibold text-white shadow-lg shadow-red-500/20 hover:bg-red-600 active:scale-[0.98] transition-all text-sm flex items-center justify-center gap-2">
+          <span>Ya, Keluar</span>
+        </button>
       </div>
     </div>
   </div>

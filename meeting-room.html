@@ -409,9 +409,7 @@
         .s-PENDING   { background: #fef3c7; color: #92400e; }
         .s-APPROVED  { background: #dcfce7; color: #166534; }
         .s-REJECTED  { background: #fee2e2; color: #991b1b; }
-        .s-CANCELLED { background: #f1f5f9; color: #475569; }
-        .s-EXPIRED   { background: #f3e8ff; color: #7e22ce; }
-        .s-COMPLETED { background: #dbeafe; color: #1d4ed8; }
+        .s-CANCELLED { background: #f1f5f9; color: #475569; }        .s-COMPLETED { background: #dbeafe; color: #1d4ed8; }
 
         /* ROOM CARDS */
         .room-admin-card {
@@ -657,7 +655,7 @@
                             </div>
                             <div class="row g-2 mb-3">
                                 <div class="col-md-4"><input id="filterBookingSearch" class="form-control" placeholder="Cari kode / nama / ruang..."></div>
-                                <div class="col-md-3"><select id="filterBookingStatus" class="form-select"><option value="">Semua Status</option><option value="PENDING">PENDING</option><option value="APPROVED">APPROVED</option><option value="REJECTED">REJECTED</option><option value="CANCELLED">CANCELLED</option><option value="EXPIRED">EXPIRED</option></select></div>
+                                <div class="col-md-3"><select id="filterBookingStatus" class="form-select"><option value="">Semua Status</option><option value="PENDING">PENDING</option><option value="APPROVED">APPROVED</option><option value="REJECTED">REJECTED</option><option value="CANCELLED">CANCELLED</option></select></div>
                                 <div class="col-md-3"><input id="filterBookingDate" type="date" class="form-control"></div>
                                 <div class="col-md-2"><button class="btn btn-outline-secondary w-100" id="clearBookingFilter">Reset</button></div>
                             </div>
@@ -729,7 +727,7 @@
                                 <div class="row g-2">
                                     <div class="col-6"><label class="form-label">Jam Mulai</label><input id="setStart" type="time" class="form-control" value="08:00"></div>
                                     <div class="col-6"><label class="form-label">Jam Selesai</label><input id="setEnd" type="time" class="form-control" value="18:00"></div>
-                                    <div class="col-6"><label class="form-label">Expired Pending (menit)</label><input id="setExpire" type="number" min="5" class="form-control" value="30"></div>
+                    
                                     <div class="col-6"><label class="form-label">Max Hari ke Depan</label><input id="setAdvance" type="number" min="1" class="form-control" value="30"></div>
                                 </div>
                             </div>

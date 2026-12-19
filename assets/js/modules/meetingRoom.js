@@ -33,7 +33,7 @@
   }
   function fmtDate(d){ if(!d) return '-'; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}); }
   function fmtDT(d){ if(!d) return '-'; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
-  function statusBadge(s){ const up=String(s||'').toUpperCase(); const label={PENDING:'Menunggu',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',EXPIRED:'Kedaluwarsa',COMPLETED:'Selesai'}[up]||up; return '<span class="status-badge s-'+up+'">'+label+'</span>'; }
+  function statusBadge(s){ const up=String(s||'').toUpperCase(); const label={PENDING:'Menunggu',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',COMPLETED:'Selesai'}[up]||up; return '<span class="status-badge s-'+up+'">'+label+'</span>'; }
   function todayStr(){ return isoOf(new Date()); }
   function isoOf(d){ const n=d instanceof Date ? d : new Date(d); return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,'0')+"-"+String(n.getDate()).padStart(2,'0'); }
   async function api(action,data){ if(window.BCS?.Api?.post) return await BCS.Api.post(action,data||{}); throw new Error('BCS.Api unavailable'); }
@@ -69,15 +69,14 @@
     try{ const res=await api('getMeetingBookingSettings',{}); state.settings=res?.data?.settings||{};
       $('setStart').value=state.settings.operational_start_time||'08:00';
       $('setEnd').value=state.settings.operational_end_time||'18:00';
-      $('setExpire').value=state.settings.pending_expiration_minutes||30;
-      $('setAdvance').value=state.settings.advance_booking_days||30;
+        $('setAdvance').value=state.settings.advance_booking_days||30;
       $('setPolicy').value=state.settings.cancellation_policy||'';
       if($('setEmailSender')) $('setEmailSender').value=state.settings.email_sender||'';
       if($('setEmailCc')) $('setEmailCc').value=state.settings.email_cc||'';
     }catch(e){ console.warn(e); }
   }
   async function saveSettings(){
-    const payload={operational_start_time:$('setStart').value, operational_end_time:$('setEnd').value, pending_expiration_minutes:Number($('setExpire').value||30), advance_booking_days:Number($('setAdvance').value||30), cancellation_policy:$('setPolicy').value.trim(), email_sender:$('setEmailSender')?$('setEmailSender').value.trim():'', email_cc:$('setEmailCc')?$('setEmailCc').value.trim():'', minimum_booking_duration_minutes:30, maximum_booking_duration_minutes:480};
+    const payload={operational_start_time:$('setStart').value, operational_end_time:$('setEnd').value, advance_booking_days:Number($('setAdvance').value||30), cancellation_policy:$('setPolicy').value.trim(), email_sender:$('setEmailSender')?$('setEmailSender').value.trim():'', email_cc:$('setEmailCc')?$('setEmailCc').value.trim():'', minimum_booking_duration_minutes:30, maximum_booking_duration_minutes:480};
     const res=await api('updateMeetingBookingSettings',payload);
     if(res?.success) BCS.Joy.success({
       kicker:'Pengaturan Meeting Room',
@@ -85,7 +84,6 @@
       subtitle:res.message||'Pengaturan booking berhasil disimpan.',
       meta:[
         {icon:'clock',label:'Jam Operasional',value:payload.operational_start_time+' - '+payload.operational_end_time+' WIB'},
-        {icon:'sparkles',label:'Batas Pending',value:payload.pending_expiration_minutes+' menit'},
         {icon:'calendar',label:'Maks. Booking',value:payload.advance_booking_days+' hari ke depan'},
         {icon:'user',label:'Email Pengirim',value:payload.email_sender||'Default akun pengirim'},
         {icon:'check',label:'CC Notifikasi',value:payload.email_cc||'Tanpa CC'}

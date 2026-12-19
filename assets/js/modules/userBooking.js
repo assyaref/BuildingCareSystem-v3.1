@@ -7,8 +7,8 @@ const UserBookingModule=(()=>{
   function fmtDate(d){ if(!d) return "-"; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}); }
   function fmtDT(d){ if(!d) return "-"; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' WIB'; }
   function fmtTime(t){ const m=String(t||'').match(/(\d{1,2}):(\d{2})/); if(!m) return t||'-'; const h=Math.min(23,parseInt(m[1],10)); return `${String(h).padStart(2,'0')}:${m[2]}`; }
-  function statusLabel(s){ const m={PENDING:'Menunggu Persetujuan',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',EXPIRED:'Kedaluwarsa',COMPLETED:'Selesai'}; return m[String(s||'').toUpperCase()]||s||'-'; }
-  function badgeLabel(s){ const m={PENDING:'Menunggu',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',EXPIRED:'Kedaluwarsa',COMPLETED:'Selesai'}; return m[String(s||'').toUpperCase()]||s||'-'; }
+  function statusLabel(s){ const m={PENDING:'Menunggu Persetujuan',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',COMPLETED:'Selesai'}; return m[String(s||'').toUpperCase()]||s||'-'; }
+  function badgeLabel(s){ const m={PENDING:'Menunggu',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',COMPLETED:'Selesai'}; return m[String(s||'').toUpperCase()]||s||'-'; }
   function badgeClass(s){ const k=String(s||'').toUpperCase(); return 'badge-status st-'+k; }
   function fmtDay(d){ if(!d) return ''; const dt=new Date(d); if(isNaN(dt)) return ''; return dt.toLocaleDateString('id-ID',{weekday:'long'}); }
   function fmtTime12(t){ return fmtTime(t); }
@@ -83,12 +83,55 @@ const UserBookingModule=(()=>{
     if (filterDate) filterDate.value = todayStr();
   }
 
+  function showLogoutSuccess() {
+    return Swal.fire({
+      html: `
+        <div class="logout-success-card">
+          <div class="logout-success-spark l1">✦</div>
+          <div class="logout-success-spark l2">✧</div>
+          <div class="logout-success-spark l3">●</div>
+          <div class="logout-success-icon"><i class="fa-solid fa-right-from-bracket"></i></div>
+          <h3 class="logout-success-title">Anda Telah Keluar</h3>
+          <p class="logout-success-message">Sesi Anda sudah berakhir dengan aman. Sampai jumpa lagi!</p>
+          <div class="logout-success-status"><i class="fa-solid fa-shield-halved"></i> Logout berhasil</div>
+          <div class="logout-success-progress"></div>
+        </div>
+      `,
+      timer: 1700,
+      timerProgressBar: false,
+      showConfirmButton: false,
+      backdrop: 'rgba(15,23,42,0.45)',
+      padding: 0,
+      width: 'auto',
+      customClass: { popup: 'swal-logout-success' },
+      showClass: { popup: 'animate__animated animate__zoomIn animate__faster' },
+      hideClass: { popup: 'animate__animated animate__fadeOutUp animate__faster' }
+    });
+  }
+
   function bindEvents(){
     const on=(id,ev,fn)=>{ const el=$(id); if(el) el.addEventListener(ev,fn); };
     on('navReport','click',e=>{e.preventDefault(); location.href='/user-report';});
     on('navHistory','click',e=>{e.preventDefault(); location.href='/user-history';});
     on('navBooking','click',e=>{e.preventDefault(); location.href='/user-booking';});
-    $('logoutBtn').addEventListener('click',e=>{e.preventDefault(); if(window.auth?.logout) auth.logout('login'); else location.href='login.html';});
+
+    const logoutOverlay = $('logoutOverlay');
+    const openLogoutToast = ()=> logoutOverlay && logoutOverlay.classList.add('show');
+    const closeLogoutToast = ()=> logoutOverlay && logoutOverlay.classList.remove('show');
+    on('logoutBtn','click',e=>{ e.preventDefault(); openLogoutToast(); });
+    on('cancelLogoutBtn','click', closeLogoutToast);
+    if (logoutOverlay) logoutOverlay.addEventListener('click', e=>{ if(e.target===logoutOverlay) closeLogoutToast(); });
+    on('confirmLogoutBtn','click', async function(){
+      this.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin"></i> <span>Memproses...</span>';
+      this.disabled = true;
+      await new Promise(r=>setTimeout(r,500));
+      closeLogoutToast();
+      try { if (window.BCS && BCS.Storage && typeof BCS.Storage.removeSession === 'function') BCS.Storage.removeSession(); } catch(e) {}
+      ['BCS_SESSION','token','user','nik','role','session_timestamp','BCS_REMEMBER'].forEach(k=>{ localStorage.removeItem(k); sessionStorage.removeItem(k); });
+      await showLogoutSuccess();
+      window.location.href = '/login';
+    });
+
     $('refreshBtn').addEventListener('click',()=>refreshAll());
     $('openBookingBtn').addEventListener('click',()=>openBookingModal());
     on('bottomBookingBtn','click',()=>openBookingModal());

@@ -775,6 +775,633 @@
                 font-size: 28px;
             }
         }
+
+        /* ===== EMAIL OPS // CLASSIFIED CONSOLE ===== */
+        #emailConfigCard,
+        #emailLogsCard {
+            --ops-bg: #071017;
+            --ops-panel: #0b1620;
+            --ops-panel-2: #0f1e29;
+            --ops-line: #1b3542;
+            --ops-line-bright: #2b5565;
+            --ops-text: #e2edf3;
+            --ops-muted: #93a8b4;
+            --ops-dim: #6b818d;
+            --ops-accent: #37e0b4;
+            --ops-accent-soft: rgba(55, 224, 180, .12);
+            --ops-danger: #ff5f66;
+            --ops-danger-soft: rgba(255, 95, 102, .12);
+            --ops-gold: #ffbf69;
+
+            --text-primary: var(--ops-text);
+            --text-secondary: #b9c9d3;
+            --text-muted: #8ea4af;
+            --bg-card: #0b1620;
+            --bg-primary: #0b1620;
+            --border-color: var(--ops-line);
+            --accent-color: var(--ops-accent);
+            --accent-soft: rgba(55, 224, 180, .12);
+
+            color: var(--ops-text);
+            background: var(--ops-bg);
+            border: 1px solid var(--ops-line);
+            border-radius: 18px;
+            overflow: hidden;
+            position: relative;
+            isolation: isolate;
+            color-scheme: dark;
+            box-shadow: 0 24px 60px rgba(2, 8, 14, .45), inset 0 1px 0 rgba(255, 255, 255, .05);
+        }
+
+        #emailConfigCard::before,
+        #emailLogsCard::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background:
+                linear-gradient(rgba(55, 224, 180, .045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(55, 224, 180, .045) 1px, transparent 1px),
+                radial-gradient(circle at 100% 0%, rgba(37, 99, 235, .18), transparent 45%);
+            background-size: 26px 26px, 26px 26px, 100% 100%;
+        }
+
+        #emailConfigCard::after,
+        #emailLogsCard::after {
+            content: "CLASSIFIED // EYES ONLY";
+            position: absolute;
+            top: 46%;
+            left: 50%;
+            z-index: 0;
+            transform: translate(-50%, -50%) rotate(-16deg);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            font-size: clamp(30px, 6vw, 76px);
+            font-weight: 800;
+            letter-spacing: 7px;
+            white-space: nowrap;
+            color: rgba(255, 95, 102, .055);
+            pointer-events: none;
+            user-select: none;
+        }
+
+        #emailConfigCard > .email-secret-header,
+        #emailConfigCard > .email-secret-body,
+        #emailLogsCard > .email-secret-header,
+        #emailLogsCard > .email-secret-body {
+            position: relative;
+            z-index: 1;
+        }
+
+        #emailConfigCard > .email-secret-header,
+        #emailLogsCard > .email-secret-header {
+            position: relative;
+            padding: 14px 24px 16px !important;
+            background: linear-gradient(90deg, #050d13 0%, #0b1b26 55%, #10222e 100%);
+            border-bottom: 1px solid var(--ops-line);
+        }
+
+        #emailConfigCard > .email-secret-header::before,
+        #emailLogsCard > .email-secret-header::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #ff5f66 0%, #ffbf69 18%, #37e0b4 42%, #2563eb 68%, #ff5f66 100%);
+            opacity: .9;
+        }
+
+        .email-secret-topline {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--ops-gold);
+        }
+
+        .email-secret-topline .email-secret-sep {
+            color: var(--ops-dim);
+        }
+
+        .email-secret-topline .email-secret-live {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--ops-accent);
+        }
+
+        .email-secret-topline .email-secret-live::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--ops-accent);
+            box-shadow: 0 0 0 0 rgba(55, 224, 180, .55);
+            animation: email-secret-pulse 2s infinite;
+        }
+
+        .email-secret-topline .email-secret-spacer {
+            flex: 1 1 auto;
+        }
+
+        .email-secret-topline .email-secret-dim {
+            color: var(--ops-dim);
+        }
+
+        @keyframes email-secret-pulse {
+            0% { box-shadow: 0 0 0 0 rgba(55, 224, 180, .55); }
+            70% { box-shadow: 0 0 0 7px rgba(55, 224, 180, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(55, 224, 180, 0); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .email-secret-topline .email-secret-live::before {
+                animation: none;
+            }
+        }
+
+        .email-secret-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: .4px;
+            color: var(--ops-text) !important;
+        }
+
+        .email-secret-title > i {
+            color: var(--ops-accent) !important;
+        }
+
+        .email-secret-stamp {
+            display: inline-block;
+            padding: 3px 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            color: #0b1015;
+            background: var(--ops-danger);
+            border: 1px solid #ff9a9e;
+            border-radius: 3px;
+            transform: rotate(-2.5deg);
+            box-shadow: 0 0 14px rgba(255, 95, 102, .35);
+            white-space: nowrap;
+        }
+
+        .email-secret-stamp-outline {
+            color: #ff9a9e;
+            background: transparent;
+            border: 1px solid rgba(255, 95, 102, .65);
+            box-shadow: none;
+        }
+
+        .email-secret-sub {
+            margin-top: 4px;
+            font-size: 11px;
+            color: var(--ops-muted);
+        }
+
+        .email-secret-sub .email-secret-dim {
+            color: var(--ops-dim);
+        }
+
+        #emailConfigCard .status-badge,
+        #emailLogsCard .status-badge {
+            border-radius: 999px;
+        }
+
+        #emailConfigCard .status-badge.active,
+        #emailLogsCard .status-badge.active {
+            background: var(--ops-accent-soft);
+            color: #7ff5d6;
+            border: 1px solid rgba(55, 224, 180, .4);
+        }
+
+        #emailConfigCard .status-badge.inactive,
+        #emailLogsCard .status-badge.inactive {
+            background: var(--ops-danger-soft);
+            color: #ffb0b3;
+            border: 1px solid rgba(255, 95, 102, .4);
+        }
+
+        #emailConfigCard .btn-outline-primary,
+        #emailLogsCard .btn-outline-primary {
+            background: rgba(55, 224, 180, .06);
+            border: 1px solid var(--ops-line-bright);
+            color: #9fe8d8;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        #emailConfigCard .btn-outline-primary:hover,
+        #emailLogsCard .btn-outline-primary:hover,
+        #emailConfigCard .btn-outline-primary:focus,
+        #emailLogsCard .btn-outline-primary:focus {
+            background: var(--ops-accent-soft);
+            border-color: var(--ops-accent);
+            color: #eafff8;
+        }
+
+        .email-secret-ttybar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 8px 14px;
+            margin-bottom: 16px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            font-size: 10px;
+            letter-spacing: .8px;
+            color: var(--ops-muted);
+            background: rgba(55, 224, 180, .045);
+            border: 1px solid var(--ops-line);
+            border-radius: 10px;
+        }
+
+        .email-secret-ttybar .email-secret-led {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--ops-accent);
+            box-shadow: 0 0 10px rgba(55, 224, 180, .8);
+        }
+
+        .email-secret-ttybar .email-secret-sep {
+            color: var(--ops-dim);
+        }
+
+        .email-secret-ttybar .email-secret-spacer {
+            flex: 1 1 auto;
+        }
+
+        .email-secret-ttybar .email-secret-dim {
+            color: var(--ops-dim);
+        }
+
+        .email-secret-panel {
+            position: relative;
+            height: 100%;
+            padding: 18px;
+            background: linear-gradient(180deg, rgba(15, 30, 41, .96), rgba(11, 22, 32, .96));
+            border: 1px solid var(--ops-line);
+            border-radius: 14px;
+        }
+
+        .email-secret-panel::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 14px;
+            bottom: 14px;
+            width: 3px;
+            border-radius: 3px;
+            background: linear-gradient(180deg, var(--ops-accent), transparent);
+            opacity: .8;
+        }
+
+        .email-secret-panel-head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--ops-text);
+        }
+
+        .email-secret-panel-head .email-secret-chevron {
+            color: var(--ops-accent);
+            font-size: 9px;
+        }
+
+        .email-secret-panel-tag {
+            margin-left: auto;
+            padding: 2px 7px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--ops-gold);
+            border: 1px solid rgba(255, 191, 105, .35);
+            border-radius: 3px;
+            background: rgba(255, 191, 105, .08);
+        }
+
+        .email-secret-label {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .8px;
+            color: var(--ops-muted);
+        }
+
+        .email-secret-value {
+            color: var(--ops-text);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        }
+
+        .email-secret-hint {
+            font-size: 11px;
+            color: var(--ops-muted);
+        }
+
+        .email-secret-hint::before {
+            content: "// ";
+            color: var(--ops-dim);
+        }
+
+        .email-secret-note {
+            margin-top: 8px;
+            padding: 10px 12px;
+            background: rgba(255, 191, 105, .06);
+            border: 1px dashed rgba(255, 191, 105, .35);
+            border-radius: 10px;
+            font-size: 11px;
+            color: var(--ops-muted);
+        }
+
+        .email-secret-redacted {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 1px 6px;
+            background: #02070a;
+            border: 1px solid #14262f;
+            color: #3c4d57;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            border-radius: 3px;
+            vertical-align: 1px;
+        }
+
+        .email-secret-list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            font-size: 12px;
+            color: var(--ops-muted);
+        }
+
+        .email-secret-list li {
+            position: relative;
+            margin-bottom: 8px;
+            padding-left: 18px;
+            line-height: 1.6;
+        }
+
+        .email-secret-list li::before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: var(--ops-accent);
+        }
+
+        .email-secret-footer-text {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-size: 11px;
+            color: var(--ops-muted);
+        }
+
+        .email-secret-footerbar {
+            background: #0a1620;
+            border-top: 1px solid var(--ops-line) !important;
+        }
+
+        #emailConfigCard > .email-secret-body {
+            padding: 22px 24px 24px;
+        }
+
+        #emailLogsCard #emailLogsInfo {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            font-size: 11px;
+            color: var(--ops-muted);
+        }
+
+        .email-secret-table {
+            --bs-table-bg: transparent;
+            --bs-table-striped-bg: rgba(55, 224, 180, .035);
+            --bs-table-hover-bg: rgba(55, 224, 180, .07);
+            color: var(--ops-text);
+        }
+
+        .email-secret-table thead th {
+            background: linear-gradient(180deg, #0c1c26, #0a1720);
+            color: var(--ops-muted) !important;
+            border-bottom: 1px solid var(--ops-line-bright) !important;
+            font-size: 9.5px;
+            letter-spacing: 1.1px;
+        }
+
+        .email-secret-table tbody tr {
+            border-bottom-color: rgba(27, 53, 66, .9);
+        }
+
+        .email-secret-table tbody tr:hover {
+            background: rgba(55, 224, 180, .06);
+        }
+
+        .email-secret-table tbody td {
+            color: #c3d2da;
+            border-bottom-color: rgba(27, 53, 66, .55);
+        }
+
+        #emailConfigCard .alert,
+        #emailLogsCard .alert {
+            background: #0d1d27;
+            border: 1px solid var(--ops-line-bright);
+            color: var(--ops-text);
+        }
+
+        #emailConfigCard .alert-success,
+        #emailLogsCard .alert-success {
+            background: rgba(46, 230, 184, .12);
+            border-color: rgba(46, 230, 184, .4);
+            color: #9ff5dd;
+        }
+
+        #emailConfigCard .alert-danger,
+        #emailLogsCard .alert-danger {
+            background: rgba(255, 95, 102, .12);
+            border-color: rgba(255, 95, 102, .4);
+            color: #ffb3b5;
+        }
+
+        #emailConfigCard .alert-warning,
+        #emailLogsCard .alert-warning {
+            background: rgba(255, 191, 105, .12);
+            border-color: rgba(255, 191, 105, .4);
+            color: #ffd7a3;
+        }
+
+        #emailConfigCard .alert-info,
+        #emailLogsCard .alert-info {
+            background: rgba(37, 99, 235, .14);
+            border-color: rgba(96, 165, 250, .4);
+            color: #bdd3ff;
+        }
+
+        #emailConfigCard .form-control,
+        #emailLogsCard .form-control,
+        #emailConfigCard .form-select,
+        #emailLogsCard .form-select {
+            background-color: #08141c;
+            border: 1px solid var(--ops-line);
+            border-radius: 10px;
+            color: var(--ops-text);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            font-size: 12.5px;
+            padding: .55rem .7rem;
+            transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+        }
+
+        #emailConfigCard .form-control:hover,
+        #emailLogsCard .form-control:hover,
+        #emailConfigCard .form-select:hover,
+        #emailLogsCard .form-select:hover {
+            border-color: var(--ops-line-bright);
+        }
+
+        #emailConfigCard .form-control:focus,
+        #emailLogsCard .form-control:focus,
+        #emailConfigCard .form-select:focus,
+        #emailLogsCard .form-select:focus {
+            background-color: #0b1b25;
+            border-color: var(--ops-accent);
+            box-shadow: 0 0 0 3px rgba(55, 224, 180, .15);
+            color: #ffffff;
+        }
+
+        #emailConfigCard .form-control::placeholder,
+        #emailLogsCard .form-control::placeholder {
+            color: #5f7480;
+            opacity: 1;
+        }
+
+        #emailConfigCard .form-select,
+        #emailLogsCard .form-select {
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16'><path fill='none' stroke='%2337e0b4' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right .75rem center;
+            background-size: 12px;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+        #emailConfigCard .form-select option,
+        #emailLogsCard .form-select option {
+            background-color: #0b1b25;
+            color: var(--ops-text);
+        }
+
+        #emailConfigCard .input-group > .form-control {
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+
+        #emailConfigCard .input-group > .btn {
+            border: 1px solid var(--ops-line-bright);
+            background: #0b1b25;
+            color: #9fe8d8;
+            border-left: 0;
+        }
+
+        #emailConfigCard .input-group > .btn:hover {
+            background: var(--ops-accent-soft);
+            color: #eafff8;
+        }
+
+        #emailConfigCard .form-check-input {
+            border-color: var(--ops-line-bright);
+            cursor: pointer;
+        }
+
+        #emailConfigCard .form-check-input:checked {
+            border-color: var(--ops-accent);
+        }
+
+        #emailConfigCard .form-check-input:focus {
+            border-color: var(--ops-accent);
+            box-shadow: 0 0 0 3px rgba(55, 224, 180, .15);
+        }
+
+        #emailConfigCard .btn {
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        #emailConfigCard .btn-primary {
+            background: linear-gradient(180deg, #1a7a5f, #0f5c46);
+            border: 1px solid #2ee6b8;
+            color: #eafff8;
+            box-shadow: 0 8px 22px rgba(16, 190, 140, .22);
+        }
+
+        #emailConfigCard .btn-primary:hover,
+        #emailConfigCard .btn-primary:focus {
+            background: linear-gradient(180deg, #21a077, #126b53);
+            border-color: #6ff5d4;
+            color: #ffffff;
+        }
+
+        #emailConfigCard .btn-light {
+            background: #0b1b25;
+            border: 1px solid var(--ops-line);
+            color: var(--ops-muted);
+        }
+
+        #emailConfigCard .btn-light:hover {
+            background: #10222d;
+            border-color: var(--ops-line-bright);
+            color: var(--ops-text);
+        }
+
+        #emailConfigCard .btn-outline-secondary,
+        #emailLogsCard .btn-outline-secondary {
+            background: transparent;
+            border: 1px solid var(--ops-line-bright);
+            color: #9fe8d8;
+        }
+
+        #emailConfigCard .btn-outline-secondary:hover,
+        #emailLogsCard .btn-outline-secondary:hover,
+        #emailConfigCard .btn-outline-secondary:focus,
+        #emailLogsCard .btn-outline-secondary:focus {
+            background: var(--ops-accent-soft);
+            border-color: var(--ops-accent);
+            color: #eafff8;
+        }
+
+        #emailConfigCard .btn:disabled,
+        #emailLogsCard .btn:disabled,
+        #emailConfigCard .btn.disabled,
+        #emailLogsCard .btn.disabled {
+            opacity: .55;
+        }
+
+        #emailConfigCard .form-check-label {
+            color: var(--ops-text) !important;
+        }
     </style>
 
 <style id="bcs-sidebar-compat-final">
@@ -1178,80 +1805,157 @@ main.content,
                 </section>
 
                 <!-- CARD 3: EMAIL CONFIGURATION (ADMIN ONLY) -->
-                <div class="dashboard-card" id="emailConfigCard" style="margin-top:20px; display:none;">
-                    <div class="card-header-custom d-flex justify-content-between align-items-center flex-wrap gap-2" style="padding:18px 24px; border-bottom:1px solid var(--border-color);">
-                        <div>
-                            <div class="user-management-title-text"><i class="bi bi-envelope-gear me-2" style="color:#4b7bec;"></i>Email Configuration</div>
-                            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Konfigurasi SMTP Zimbra & notifikasi BCS. Hanya Administrator.</div>
+                <div class="dashboard-card" id="emailConfigCard" data-bs-theme="dark" style="margin-top:20px; display:none;">
+                    <div class="card-header-custom email-secret-header">
+                        <div class="email-secret-topline">
+                            <span class="email-secret-live">Secure link established</span>
+                            <span class="email-secret-sep">//</span>
+                            <span>BCS Secure Mail Operations</span>
+                            <span class="email-secret-sep">//</span>
+                            <span>Admin Console</span>
+                            <span class="email-secret-spacer"></span>
+                            <span class="email-secret-dim">REF: BCS/EMAIL/2026</span>
                         </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <span id="emailSvcBadge" class="status-badge inactive" style="font-size:11px;">Memuat...</span>
-                            <button class="btn btn-sm btn-outline-primary" id="refreshEmailConfigBtn" type="button"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <div class="user-management-title-text email-secret-title"><i class="bi bi-envelope-gear me-2"></i>Email Configuration <span class="email-secret-stamp">CLASSIFIED</span></div>
+                                <div class="email-secret-sub">Konfigurasi SMTP Zimbra & notifikasi BCS. <span class="email-secret-dim">Hanya Administrator.</span></div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span id="emailSvcBadge" class="status-badge inactive" style="font-size:11px;">Memuat...</span>
+                                <button class="btn btn-sm btn-outline-primary" id="refreshEmailConfigBtn" type="button"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                            </div>
                         </div>
                     </div>
-                    <div class="card-body" style="padding:24px;">
+                    <div class="card-body email-secret-body">
                         <div id="emailConfigAlert" style="display:none;" class="alert mb-3"></div>
+
+                        <div class="email-secret-ttybar">
+                            <span class="email-secret-led"></span>
+                            <span>SMTP RELAY: ENCRYPTED</span>
+                            <span class="email-secret-sep">//</span>
+                            <span>TLS ENFORCED</span>
+                            <span class="email-secret-spacer"></span>
+                            <span class="email-secret-dim">CREDENTIALS AES-256-GCM</span>
+                        </div>
+
                         <div class="row g-3">
                             <div class="col-12">
-                                <div style="background:var(--bg-primary);border:1px solid var(--border-color);border-radius:14px;padding:18px;">
+                                <div class="email-secret-panel">
+                                    <div class="email-secret-panel-head">
+                                        <span class="email-secret-chevron">▶</span>
+                                        <span>Email Service</span>
+                                        <span class="email-secret-panel-tag">SWITCH</span>
+                                    </div>
                                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                                        <div style="font-weight:700;color:var(--text-primary);"><i class="bi bi-toggle-on me-1 text-primary"></i>Email Service</div>
                                         <div class="form-check form-switch m-0">
                                             <input class="form-check-input" type="checkbox" role="switch" id="emailEnabled">
-                                            <label class="form-check-label" for="emailEnabled" style="font-size:13px;color:var(--text-secondary);">Aktifkan notifikasi email</label>
+                                            <label class="form-check-label" for="emailEnabled" style="font-size:13px;">Aktifkan notifikasi email</label>
                                         </div>
                                     </div>
-                                    <div class="row g-2 small" style="color:var(--text-secondary);">
-                                        <div class="col-md-4"><span class="text-muted">Status koneksi:</span> <span id="emailConnStatus" class="fw-semibold">-</span></div>
-                                        <div class="col-md-4"><span class="text-muted">Tes terakhir:</span> <span id="emailLastTest">-</span></div>
-                                        <div class="col-md-4"><span class="text-muted">Update terakhir:</span> <span id="emailLastUpdate">-</span></div>
+                                    <div class="row g-2 small" style="color:var(--ops-muted);">
+                                        <div class="col-md-4"><span class="email-secret-label">STATUS KONEKSI:</span> <span id="emailConnStatus" class="fw-semibold email-secret-value">-</span></div>
+                                        <div class="col-md-4"><span class="email-secret-label">TES TERAKHIR:</span> <span id="emailLastTest">-</span></div>
+                                        <div class="col-md-4"><span class="email-secret-label">UPDATE TERAKHIR:</span> <span id="emailLastUpdate">-</span></div>
                                     </div>
                                 </div>
                             </div>
                             <div class="col-lg-6">
-                                <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;padding:18px;height:100%;">
-                                    <div style="font-weight:700;color:var(--text-primary);margin-bottom:12px;"><i class="bi bi-hdd-network me-1 text-primary"></i>SMTP Configuration</div>
+                                <div class="email-secret-panel">
+                                    <div class="email-secret-panel-head">
+                                        <span class="email-secret-chevron">▶</span>
+                                        <span>SMTP Configuration</span>
+                                        <span class="email-secret-panel-tag">SECURE</span>
+                                    </div>
                                     <div class="row g-2">
-                                        <div class="col-md-8"><label class="form-label mb-1" style="font-size:12px;color:var(--text-secondary);">SMTP Host <span class="text-danger">*</span></label><input type="text" class="form-control" id="smtpHost" placeholder="mail.radiant-utama.com" autocomplete="off"></div>
-                                        <div class="col-md-4"><label class="form-label mb-1" style="font-size:12px;color:var(--text-secondary);">Port <span class="text-danger">*</span></label><input type="number" class="form-control" id="smtpPort" placeholder="587" min="1" max="65535"></div>
-                                        <div class="col-md-6"><label class="form-label mb-1" style="font-size:12px;color:var(--text-secondary);">Encryption</label><select class="form-select" id="smtpEncryption"><option value="STARTTLS">STARTTLS (disarankan)</option><option value="SSL_TLS">SSL/TLS</option><option value="NONE">None</option></select></div>
-                                        <div class="col-md-6"><label class="form-label mb-1" style="font-size:12px;color:var(--text-secondary);">SMTP Authentication</label><select class="form-select" id="smtpAuthEnabled"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
-                                        <div class="col-md-6"><label class="form-label mb-1" style="font-size:12px;color:var(--text-secondary);">SMTP Username</label><input type="text" class="form-control" id="smtpUsername" placeholder="building.management-duri@radiant-utama.com" autocomplete="off"></div>
-                                        <div class="col-md-6"><label class="form-label mb-1" style="font-size:12px;color:var(--text-secondary);">SMTP Password</label><div class="input-group"><input type="password" class="form-control" id="smtpPassword" placeholder="Kosongkan jika tidak diubah" autocomplete="new-password"><button class="btn btn-outline-secondary" type="button" id="toggleSmtpPass" title="Tampilkan"><i class="bi bi-eye"></i></button></div><div id="smtpPasswordHint" class="form-text" style="font-size:11px;">Password tidak pernah ditampilkan. Isi hanya untuk set/ganti.</div></div>
-                                        <div class="col-md-6"><label class="form-label mb-1" style="font-size:12px;color:var(--text-secondary);">Connection Timeout (ms)</label><input type="number" class="form-control" id="smtpTimeout" value="20000" min="5000" max="60000" step="1000"></div>
-                                        <div class="col-12"><div class="form-text" style="font-size:11px;color:var(--text-muted);"><i class="bi bi-shield-lock me-1"></i>Password disimpan terenkripsi AES-256-GCM di server. Tidak disimpan di browser/source code.</div></div>
+                                        <div class="col-md-8">
+                                            <label class="form-label mb-1 email-secret-label" for="smtpHost">SMTP HOST <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="smtpHost" placeholder="mail.radiant-utama.com" autocomplete="off">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label mb-1 email-secret-label" for="smtpPort">PORT <span class="text-danger">*</span></label>
+                                            <input type="number" class="form-control" id="smtpPort" placeholder="587" min="1" max="65535">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label mb-1 email-secret-label" for="smtpEncryption">ENCRYPTION</label>
+                                            <select class="form-select" id="smtpEncryption"><option value="STARTTLS">STARTTLS (disarankan)</option><option value="SSL_TLS">SSL/TLS</option><option value="NONE">None</option></select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label mb-1 email-secret-label" for="smtpAuthEnabled">SMTP AUTHENTICATION</label>
+                                            <select class="form-select" id="smtpAuthEnabled"><option value="true">Enabled</option><option value="false">Disabled</option></select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label mb-1 email-secret-label" for="smtpUsername">SMTP USERNAME</label>
+                                            <input type="text" class="form-control" id="smtpUsername" placeholder="building.management-duri@radiant-utama.com" autocomplete="off">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label mb-1 email-secret-label" for="smtpPassword">SMTP PASSWORD <span class="email-secret-redacted" title="Nilai tidak ditampilkan">REDACTED</span></label>
+                                            <div class="input-group">
+                                                <input type="password" class="form-control" id="smtpPassword" placeholder="Kosongkan jika tidak diubah" autocomplete="new-password">
+                                                <button class="btn btn-outline-secondary" type="button" id="toggleSmtpPass" title="Tampilkan"><i class="bi bi-eye"></i></button>
+                                            </div>
+                                            <div id="smtpPasswordHint" class="form-text email-secret-hint">Password tidak pernah ditampilkan. Isi hanya untuk set/ganti.</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label mb-1 email-secret-label" for="smtpTimeout">CONNECTION TIMEOUT (MS)</label>
+                                            <input type="number" class="form-control" id="smtpTimeout" value="20000" min="5000" max="60000" step="1000">
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="email-secret-hint">Password disimpan terenkripsi AES-256-GCM di server. Tidak disimpan di browser/source code.</div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                             <div class="col-lg-6">
-                                <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;padding:18px;height:100%;">
-                                    <div style="font-weight:700;color:var(--text-primary);margin-bottom:12px;"><i class="bi bi-person-badge me-1 text-primary"></i>Sender Identity</div>
+                                <div class="email-secret-panel">
+                                    <div class="email-secret-panel-head">
+                                        <span class="email-secret-chevron">▶</span>
+                                        <span>Sender Identity</span>
+                                        <span class="email-secret-panel-tag">FROM</span>
+                                    </div>
                                     <div class="row g-2">
-                                        <div class="col-12"><label class="form-label mb-1" style="font-size:12px;color:var(--text-secondary);">Sender Name</label><input type="text" class="form-control" id="senderName" placeholder="Building Management - Duri"></div>
-                                        <div class="col-12"><label class="form-label mb-1" style="font-size:12px;color:var(--text-secondary);">Sender Email <span class="text-danger">*</span></label><input type="email" class="form-control" id="senderEmail" placeholder="building.management-duri@radiant-utama.com"></div>
-                                        <div class="col-12"><label class="form-label mb-1" style="font-size:12px;color:var(--text-secondary);">Reply-To Email</label><input type="email" class="form-control" id="replyToEmail" placeholder="building.management-duri@radiant-utama.com"></div>
-                                        <div class="col-12 mt-2"><div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:10px 12px;font-size:11px;color:#64748b;">Pastikan akun SMTP diizinkan mengirim sebagai alamat "From" (authorized sender/alias di Zimbra).</div></div>
+                                        <div class="col-12">
+                                            <label class="form-label mb-1 email-secret-label" for="senderName">SENDER NAME</label>
+                                            <input type="text" class="form-control" id="senderName" placeholder="Building Management - Duri">
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label mb-1 email-secret-label" for="senderEmail">SENDER EMAIL <span class="text-danger">*</span></label>
+                                            <input type="email" class="form-control" id="senderEmail" placeholder="building.management-duri@radiant-utama.com">
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label mb-1 email-secret-label" for="replyToEmail">REPLY-TO EMAIL</label>
+                                            <input type="email" class="form-control" id="replyToEmail" placeholder="building.management-duri@radiant-utama.com">
+                                        </div>
+                                        <div class="col-12 mt-2">
+                                            <div class="email-secret-note">Pastikan akun SMTP diizinkan mengirim sebagai alamat "From" (authorized sender/alias di Zimbra).</div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                             <div class="col-12">
-                                <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;padding:18px;">
-                                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                                        <div style="font-weight:700;color:var(--text-primary);"><i class="bi bi-diagram-3 me-1 text-primary"></i>Recipient Configuration</div>
-                                        <div style="font-size:11px;color:var(--text-muted);">Pisahkan email dengan koma. Kosongkan To/CC sesuai kebutuhan modul.</div>
+                                <div class="email-secret-panel">
+                                    <div class="email-secret-panel-head">
+                                        <span class="email-secret-chevron">▶</span>
+                                        <span>Recipient Configuration</span>
+                                        <span class="email-secret-panel-tag">ROUTING</span>
                                     </div>
+                                    <div style="font-size:11px;color:var(--ops-muted);margin-bottom:10px;">Pisahkan email dengan koma. Kosongkan To/CC sesuai kebutuhan modul.</div>
                                     <div class="table-responsive">
-                                        <table class="table table-sm align-middle mb-0" style="font-size:13px;">
-                                            <thead><tr style="color:var(--text-secondary);"><th style="min-width:220px;">Modul Notifikasi</th><th style="width:90px;">Aktif</th><th>To</th><th>CC</th></tr></thead>
+                                        <table class="table table-sm align-middle mb-0 email-secret-table" style="font-size:13px;">
+                                            <thead><tr style="color:var(--ops-muted);"><th style="min-width:220px;">Modul Notifikasi</th><th style="width:90px;">Aktif</th><th>To</th><th>CC</th></tr></thead>
                                             <tbody id="emailRoutingBody"><tr><td colspan="4" class="text-muted">Memuat konfigurasi...</td></tr></tbody>
                                         </table>
                                     </div>
                                 </div>
                             </div>
                             <div class="col-lg-6">
-                                <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;padding:18px;height:100%;">
-                                    <div style="font-weight:700;color:var(--text-primary);margin-bottom:12px;"><i class="bi bi-send-check me-1 text-primary"></i>Test Email</div>
-                                    <label class="form-label mb-1" style="font-size:12px;color:var(--text-secondary);">Penerima Test Email</label>
+                                <div class="email-secret-panel">
+                                    <div class="email-secret-panel-head">
+                                        <span class="email-secret-chevron">▶</span>
+                                        <span>Test Email</span>
+                                        <span class="email-secret-panel-tag">DIAG</span>
+                                    </div>
+                                    <label class="form-label mb-1 email-secret-label" for="testEmailTo">PENERIMA TEST EMAIL</label>
                                     <input type="email" class="form-control mb-2" id="testEmailTo" placeholder="nama@radiant-utama.com">
                                     <div class="d-flex gap-2 flex-wrap">
                                         <button class="btn btn-outline-primary" type="button" id="btnTestConnection"><i class="bi bi-plug"></i> Test Connection</button>
@@ -1261,9 +1965,13 @@ main.content,
                                 </div>
                             </div>
                             <div class="col-lg-6">
-                                <div style="background:var(--bg-primary);border:1px solid var(--border-color);border-radius:14px;padding:18px;height:100%;">
-                                    <div style="font-weight:700;color:var(--text-primary);margin-bottom:8px;"><i class="bi bi-info-circle me-1 text-primary"></i>Catatan Keamanan & Diagnostik</div>
-                                    <ul style="font-size:12px;color:var(--text-secondary);margin:0;padding-left:18px;line-height:1.7;">
+                                <div class="email-secret-panel">
+                                    <div class="email-secret-panel-head">
+                                        <span class="email-secret-chevron">▶</span>
+                                        <span>Security & Diagnostics</span>
+                                        <span class="email-secret-panel-tag">NOTE</span>
+                                    </div>
+                                    <ul class="email-secret-list">
                                         <li>Hanya Administrator (server-side verified) yang dapat akses/mengubah.</li>
                                         <li>Password SMTP tidak pernah dikembalikan ke browser.</li>
                                         <li>"Email Sent" = SMTP server menerima pesan (bukan jaminan inbox).</li>
@@ -1272,38 +1980,57 @@ main.content,
                                     </ul>
                                 </div>
                             </div>
-                            <div class="col-12 d-flex justify-content-end gap-2">
-                                <button class="btn btn-light" type="button" id="btnResetEmailForm">Reset Form</button>
-                                <button class="btn btn-primary" type="button" id="btnSaveEmailConfig"><i class="bi bi-save"></i> Simpan Konfigurasi</button>
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                    <div class="email-secret-footer-text">
+                                        <span class="email-secret-stamp email-secret-stamp-outline">RESTRICTED</span>
+                                        <span>Penyetujuan diperlukan untuk perubahan kredensial SMTP.</span>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-light" type="button" id="btnResetEmailForm">Reset Form</button>
+                                        <button class="btn btn-primary" type="button" id="btnSaveEmailConfig"><i class="bi bi-save"></i> Simpan Konfigurasi</button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- CARD 4: EMAIL ACTIVITY LOGS -->
-                <div class="dashboard-card" id="emailLogsCard" style="margin-top:20px; display:none;">
-                    <div class="card-header-custom d-flex justify-content-between align-items-center flex-wrap gap-2" style="padding:18px 24px; border-bottom:1px solid var(--border-color);">
-                        <div>
-                            <div class="user-management-title-text"><i class="bi bi-journal-text me-2" style="color:#4b7bec;"></i>Email Activity Logs</div>
-                            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Log pengiriman SMTP (WIB). Kredensial tidak dicatat.</div>
+                <div class="dashboard-card" id="emailLogsCard" data-bs-theme="dark" style="margin-top:20px; display:none;">
+                    <div class="card-header-custom email-secret-header">
+                        <div class="email-secret-topline">
+                            <span class="email-secret-live">Audit stream active</span>
+                            <span class="email-secret-sep">//</span>
+                            <span>BCS Secure Mail Operations</span>
+                            <span class="email-secret-sep">//</span>
+                            <span>Immutable Log</span>
+                            <span class="email-secret-spacer"></span>
+                            <span class="email-secret-dim">RETENTION: 90 DAYS</span>
                         </div>
-                        <div class="d-flex gap-2 flex-wrap">
-                            <input type="text" class="form-control form-control-sm" id="emailLogSearch" placeholder="Cari subject/penerima..." style="width:220px;">
-                            <select class="form-select form-select-sm" id="emailLogStatus" style="width:170px;">
-                                <option value="">Semua status</option>
-                                <option value="Email Sent">Email Sent</option>
-                                <option value="Authentication Failed">Authentication Failed</option>
-                                <option value="Connection Failed">Connection Failed</option>
-                                <option value="Sender Not Authorized">Sender Not Authorized</option>
-                                <option value="Email Delivery Error">Email Delivery Error</option>
-                                <option value="Configuration Missing">Configuration Missing</option>
-                            </select>
-                            <button class="btn btn-sm btn-outline-primary" id="btnRefreshEmailLogs" type="button"><i class="bi bi-arrow-clockwise"></i></button>
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <div class="user-management-title-text email-secret-title"><i class="bi bi-journal-text me-2"></i>Email Activity Logs <span class="email-secret-stamp">AUDIT</span></div>
+                                <div class="email-secret-sub">Log pengiriman SMTP (WIB). Kredensial tidak dicatat.</div>
+                            </div>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <input type="text" class="form-control form-control-sm" id="emailLogSearch" placeholder="Cari subject/penerima..." style="width:220px;">
+                                <select class="form-select form-select-sm" id="emailLogStatus" style="width:170px;">
+                                    <option value="">Semua status</option>
+                                    <option value="Email Sent">Email Sent</option>
+                                    <option value="Authentication Failed">Authentication Failed</option>
+                                    <option value="Connection Failed">Connection Failed</option>
+                                    <option value="Sender Not Authorized">Sender Not Authorized</option>
+                                    <option value="Email Delivery Error">Email Delivery Error</option>
+                                    <option value="Configuration Missing">Configuration Missing</option>
+                                </select>
+                                <button class="btn btn-sm btn-outline-primary" id="btnRefreshEmailLogs" type="button"><i class="bi bi-arrow-clockwise"></i></button>
+                            </div>
                         </div>
                     </div>
-                    <div class="card-body p-0">
+                    <div class="card-body p-0 email-secret-body">
                         <div class="table-responsive">
-                            <table class="table table-hover admin-table mb-0">
+                            <table class="table table-hover admin-table email-secret-table mb-0">
                                 <thead><tr>
                                     <th style="padding:12px 16px;">Timestamp (WIB)</th>
                                     <th style="padding:12px 16px;">Module</th>
@@ -1315,7 +2042,7 @@ main.content,
                                 <tbody id="emailLogsBody"><tr><td colspan="6" class="text-center text-muted py-4">Memuat log...</td></tr></tbody>
                             </table>
                         </div>
-                        <div class="d-flex justify-content-between align-items-center p-3 border-top" style="border-color:var(--border-color)!important;">
+                        <div class="d-flex justify-content-between align-items-center p-3 border-top email-secret-footerbar" style="border-color:var(--ops-line)!important;">
                             <div style="font-size:12px;color:var(--text-muted);" id="emailLogsInfo">-</div>
                             <div class="btn-group btn-group-sm">
                                 <button class="btn btn-outline-secondary" id="emailLogsPrev" type="button">Prev</button>

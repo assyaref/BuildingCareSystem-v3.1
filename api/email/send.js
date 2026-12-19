@@ -27,7 +27,9 @@ module.exports = async function handler(req, res) {
     const existingRes = await gasPost("getEmailConfig", {}, token || getServiceToken() || "");
     const existing = (existingRes && existingRes.success && (existingRes.data?.config || existingRes.data)) || null;
     if (!existing) return json(res, 400, { success: false, message: "Konfigurasi email belum tersedia.", status: "Configuration Missing" });
-    const cfg = normalizeConfig(existing, {});
+    // Existing GAS config is the source of truth. Passing it as `src` but empty
+    // `existing` caused passwordEnc to be discarded during normalization.
+    const cfg = normalizeConfig({}, existing);
 
     const moduleKey = safeStr(body.module || body.moduleKey || "generic", 60);
     const context = body.context || {};

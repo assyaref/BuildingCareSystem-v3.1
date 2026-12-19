@@ -1740,7 +1740,7 @@ main.content,
                 var names = ['Admin', 'User1', 'User2', 'User3', 'User4'];
                 base.activeUsers = names.slice(0, rand(2, 4)).map(function(n) {
                     return { nama: n, role: n === 'Admin' ? 'Administrator' : 'User', lastActive: new Date()
-                            .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12:false, timeZone:'Asia/Jakarta' }) + ' WIB'; }
+                            .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12:false, timeZone:'Asia/Jakarta' }) + ' WIB' };
                 });
 
                 return base;

@@ -124,8 +124,8 @@ const UserBookingModule=(()=>{
     $('formEnd').value = '10:00';
     if ($('formDepartment')) $('formDepartment').value = getUserDept();
     initTime24Inputs();
-    ClockPicker.attach($('formStart'));
-    ClockPicker.attach($('formEnd'));
+    WheelTimePicker.attach($('formStart'));
+    WheelTimePicker.attach($('formEnd'));
     const filterDate = $('filterDate');
     if (filterDate) filterDate.value = todayStr();
   }

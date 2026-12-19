@@ -755,25 +755,48 @@ function getMeetingRoomSchedule(data){
   try{
     data=data||{}; var a=_mrAuth(data,{adminOnly:false}); if(!a.ok) return a.err;
     _mrExpirePendingBookings();
-    var date=_mrDateStr(data.date||data.booking_date) || _mrToday();
+
+    var tz = (typeof CONFIG!=="undefined" && CONFIG.TIMEZONE) ? CONFIG.TIMEZONE : "Asia/Jakarta";
+    var nowJakarta = new Date(Utilities.formatDate(new Date(), tz, "yyyy/MM/dd HH:mm:ss"));
+    var todayStr = Utilities.formatDate(nowJakarta, tz, "yyyy-MM-dd");
+    var monthStr = _mrStr(data.month || data.bulan);
+    if(!/^\d{4}-\d{2}$/.test(monthStr)) monthStr = Utilities.formatDate(nowJakarta, tz, "yyyy-MM");
+    var monthStart = monthStr + "-01";
+    var monthStartDate = new Date(monthStr + "-01T00:00:00+07:00");
+    var monthEndDate = new Date(monthStartDate.getFullYear(), monthStartDate.getMonth()+1, 0);
+    var monthEnd = Utilities.formatDate(monthEndDate, tz, "yyyy-MM-dd");
+
     var roomId=_mrStr(data.room_id||data.room);
+    var period = _mrStr(data.period).toLowerCase() || "month";
+    var date=_mrDateStr(data.date||data.booking_date) || todayStr;
+    if(_mrStr(data.date||data.booking_date) && !_mrStr(data.period)) period = "month"; // force month view per UI spec
+
     var rows=_mrRows(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS);
     var roomImages=_mrRoomImageMap(true);
     var bookings=rows.filter(function(b){
-      if(_mrDateStr(b.booking_date)!==String(date)) return false;
       if(roomId && String(b.room_id)!==String(roomId)) return false;
       var st=String(b.status||"").toUpperCase();
-      return [BOOKING_STATUS.PENDING, BOOKING_STATUS.APPROVED].indexOf(st)!==-1;
+      if([BOOKING_STATUS.PENDING, BOOKING_STATUS.APPROVED].indexOf(st)===-1) return false;
+      var bd=_mrDateStr(b.booking_date);
+      if(period === "date") return bd === String(date);
+      return bd >= monthStart && bd <= monthEnd;
     }).map(function(b){
       var pub=_mrBookingPublic(b,{includeContact:a.isAdmin, room_image_url:roomImages[String(b.room_id)]||""});
-      // for employee calendar, hide private details of others
-      if(!a.isAdmin && !_mrCanViewBooking({isAdmin:false,auth:a.auth}, b)){
-        pub.meeting_title = (stLabel(pub.status)==="Disetujui"?"Terbooking":"Menunggu Persetujuan");
-        pub.agenda=""; pub.employee_name=""; pub.employee_id=""; pub.email=""; pub.contact_number=""; pub.notes="";
+      var own = _mrCanViewBooking({isAdmin:false,auth:a.auth}, b);
+      // Privasi: non-admin pemilik tetap lihat detailnya; non-pemilik hanya info jadwal.
+      if(!a.isAdmin && !own){
+        pub.employee_name=""; pub.employee_id=""; pub.email=""; pub.contact_number=""; pub.notes=""; pub.agenda=pub.agenda||"";
       }
       return pub;
     });
-    return success({date:date, bookings:bookings});
+
+    bookings.sort(function(x,y){
+      var dx=_mrDateStr(x.booking_date)+"T"+_mrTimeStr(x.start_time);
+      var dy=_mrDateStr(y.booking_date)+"T"+_mrTimeStr(y.start_time);
+      return dx < dy ? -1 : dx > dy ? 1 : 0;
+    });
+
+    return success({date:date, month:monthStr, month_start:monthStart, month_end:monthEnd, period:period, bookings:bookings, total:bookings.length});
   }catch(err){ saveError("getMeetingRoomSchedule()", err.toString()); return failed(err.toString()); }
 }
 
@@ -1220,16 +1243,68 @@ function getMeetingRoomAvailability(data){
     data=data||{};
     var a=_mrAuth(data,{adminOnly:false}); if(!a.ok) return a.err;
     _mrExpirePendingBookings();
-    var date=_mrDateStr(data.date||data.booking_date) || _mrToday();
+
+    var tz = (typeof CONFIG!=="undefined" && CONFIG.TIMEZONE) ? CONFIG.TIMEZONE : "Asia/Jakarta";
+    var nowJakarta = new Date(Utilities.formatDate(new Date(), tz, "yyyy/MM/dd HH:mm:ss"));
+    var todayStr = Utilities.formatDate(nowJakarta, tz, "yyyy-MM-dd");
+    var monthStr = _mrStr(data.month || data.bulan);
+    if(!/^\d{4}-\d{2}$/.test(monthStr)) monthStr = Utilities.formatDate(nowJakarta, tz, "yyyy-MM");
+    var monthStart = monthStr + "-01";
+    var monthStartDate = new Date(monthStr + "-01T00:00:00+07:00");
+    var monthEndDate = new Date(monthStartDate.getFullYear(), monthStartDate.getMonth()+1, 0);
+    var monthEnd = Utilities.formatDate(monthEndDate, tz, "yyyy-MM-dd");
+
+    var date=_mrDateStr(data.date||data.booking_date) || todayStr;
+    var period = _mrStr(data.period).toLowerCase() || ( _mrStr(data.date||data.booking_date) ? "date" : "month" );
+    // Default to month for user booking UI; keep date mode when date explicitly meaningful.
+    if(!_mrStr(data.period) && !_mrStr(data.date) && !_mrStr(data.booking_date)) period = "month";
+
     var rooms=_mrGetRooms(false);
     var rows=_mrRows(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS);
-    var bookings=rows.filter(function(b){ return _mrDateStr(b.booking_date)===String(date) && [BOOKING_STATUS.PENDING,BOOKING_STATUS.APPROVED].indexOf(String(b.status).toUpperCase())!==-1; });
-      var availability=rooms.map(function(r){
-        var rb=bookings.filter(function(b){ return String(b.room_id)===String(r.id); });
-        var status=rb.length===0?"AVAILABLE":(rb.length>=4?"FULL":"PARTIAL");
-        return {room_id:r.id, room_name:r.room_name, capacity:r.capacity, image_url:_mrStr(r.image_url), status:status, bookings:rb.map(function(b){ return {start_time:_mrTimeStr(b.start_time),end_time:_mrTimeStr(b.end_time),status:b.status,booking_date:_mrDateStr(b.booking_date),meeting_title:_mrStr(b.meeting_title)}; })};
+
+    var bookings=rows.filter(function(b){
+      var st=String(b.status||"").toUpperCase();
+      if([BOOKING_STATUS.PENDING, BOOKING_STATUS.APPROVED].indexOf(st)===-1) return false;
+      var bd=_mrDateStr(b.booking_date);
+      if(period === "month"){
+        return bd >= monthStart && bd <= monthEnd;
+      }
+      return bd === String(date);
+    });
+
+    var availability=rooms.map(function(r){
+      var rb=bookings.filter(function(b){ return String(b.room_id)===String(r.id); });
+      rb.sort(function(x,y){
+        var dx=_mrDateStr(x.booking_date)+"T"+_mrTimeStr(x.start_time);
+        var dy=_mrDateStr(y.booking_date)+"T"+_mrTimeStr(y.start_time);
+        return dx < dy ? -1 : dx > dy ? 1 : 0;
       });
-    return success({date:date, availability:availability});
+      var todayCount = rb.filter(function(b){ return _mrDateStr(b.booking_date)===String(todayStr); }).length;
+      var status=todayCount===0?"AVAILABLE":(todayCount>=4?"FULL":"PARTIAL");
+      return {
+        room_id:r.id,
+        room_name:r.room_name,
+        capacity:r.capacity,
+        image_url:_mrStr(r.image_url),
+        status:status,
+        today_booking_count: todayCount,
+        month_booking_count: rb.length,
+        bookings:rb.map(function(b){
+          return {
+            id:_mrStr(b.id),
+            booking_code:_mrStr(b.booking_code),
+            start_time:_mrTimeStr(b.start_time),
+            end_time:_mrTimeStr(b.end_time),
+            status:String(b.status||"").toUpperCase(),
+            booking_date:_mrDateStr(b.booking_date),
+            meeting_title:_mrStr(b.meeting_title),
+            employee_name:_mrStr(b.employee_name)
+          };
+        })
+      };
+    });
+
+    return success({date:date, today:todayStr, month:monthStr, month_start:monthStart, month_end:monthEnd, period:period, availability:availability});
   }catch(err){ saveError("getMeetingRoomAvailability()", err.toString()); return failed(err.toString()); }
 }
 function getMeetingBookingNotifications(data){

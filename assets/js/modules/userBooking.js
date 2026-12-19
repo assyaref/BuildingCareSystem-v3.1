@@ -172,23 +172,20 @@ const UserBookingModule=(()=>{
 
   async function loadAvailability(){
     try{
-      const dateEl = $('filterDate');
-      const date = (dateEl && dateEl.value) ? dateEl.value : todayStr();
-      const res = await api('getMeetingRoomAvailability', {date});
+      // Ambil jadwal bulan berjalan (Asia/Jakarta) — tanpa filter tanggal/jam.
+      const now = new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Jakarta'}));
+      const month = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+      const res = await api('getMeetingRoomAvailability', {period:'month', month});
       const list = res?.data?.availability || res?.availability || [];
+      state.availabilityMeta = {
+        month: (res?.data?.month || month),
+        month_start: res?.data?.month_start || '',
+        month_end: res?.data?.month_end || '',
+        today: res?.data?.today || todayStr(),
+        period: res?.data?.period || 'month'
+      };
       if(list.length){
         state.availability = list;
-      } else if(Array.isArray(res?.data?.bookings || res?.bookings)){
-        const byRoom={};
-        (res?.data?.bookings || res?.bookings || []).forEach(b=>{
-          const key=String(b.room_id||'');
-          if(!key) return;
-          (byRoom[key] ||= []).push(b);
-        });
-        state.availability = state.rooms.map(r=>{
-          const rb=byRoom[String(r.id)]||[];
-          return {room_id:r.id, status: rb.length===0?'AVAILABLE':(rb.length>=4?'FULL':'PARTIAL'), bookings:rb};
-        });
       } else {
         state.availability = [];
       }
@@ -196,6 +193,20 @@ const UserBookingModule=(()=>{
     }catch(e){ console.warn('availability fail', e); state.availability=[]; renderRooms(); }
   }
 
+  function currentMonthMeta(){
+    const now = new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Jakarta'}));
+    const month = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+    const start = `${month}-01`;
+    const endDate = new Date(now.getFullYear(), now.getMonth()+1, 0);
+    const end = `${month}-${String(endDate.getDate()).padStart(2,'0')}`;
+    return {month,start,end,today:todayStr()};
+  }
+  function monthLabel(monthStr){
+    const m = String(monthStr||'').match(/^(\d{4})-(\d{2})$/);
+    if(!m) return monthStr||'-';
+    const d = new Date(Number(m[1]), Number(m[2])-1, 1);
+    return d.toLocaleDateString('id-ID',{month:'long',year:'numeric', timeZone:'Asia/Jakarta'});
+  }
   function roomAvailStatus(roomId){
     const a=state.availability.find(x=>String(x.room_id)===String(roomId));
     if(!a) return {label:'Tersedia', class:'st-AVAILABLE', raw:'AVAILABLE', icon:'fa-solid fa-circle-check'};
@@ -207,10 +218,9 @@ const UserBookingModule=(()=>{
   function renderRooms(){
     const searchEl = $('filterSearch');
     const capEl = $('filterCapacity');
-    const dateEl = $('filterDate');
     const q=((searchEl && searchEl.value) || '').toLowerCase().trim();
     const minCap=Number((capEl && capEl.value) || 0);
-    const refDate = (dateEl && dateEl.value) ? dateEl.value : todayStr();
+    const meta = state.availabilityMeta || currentMonthMeta();
     let rooms=state.rooms.filter(r=>{
       if(!r.is_active && r.is_active!==undefined) return false;
       const hay=[r.room_name,r.location,r.building,r.floor].join(' ').toLowerCase();
@@ -224,49 +234,77 @@ const UserBookingModule=(()=>{
       const av=roomAvailStatus(r.id);
       const a=state.availability.find(x=>String(x.room_id)===String(r.id));
       const fac=parseFacilities(r.facilities).slice(0,4).map(f=>`<span class="facility-pill"><i class="${facilityIcon(f)}"></i>${esc(f)}</span>`).join('');
-      const bookedCount=a?.bookings?.length||0;
-      const totalSlots=12;
-      const availableSlots=totalSlots-bookedCount;
-      const bookedSlotsHtml = (()=>{
-        if(!a||!Array.isArray(a.bookings)||!a.bookings.length) return '<div class="mt-2 text-[10px] text-green-600 font-medium flex items-center gap-1"><i class="fa-solid fa-circle-check"></i>Belum ada booking pada tanggal ini</div>';
-        const items=a.bookings.slice(0,3).map(b=>{
-          const tgl = b.booking_date ? fmtDate(b.booking_date) : fmtDate(refDate);
-          const judul = esc(b.meeting_title||'Meeting');
-          return `<div class="w-full px-2 py-1.5 bg-amber-50 border border-amber-200 rounded text-[10px] text-amber-800">
-            <div class="font-semibold flex items-center gap-1"><i class="fa-solid fa-clock text-[8px]"></i>${esc(tgl)} • ${fmtTime(b.start_time)}-${fmtTime(b.end_time)} WIB</div>
-            <div class="text-amber-700 mt-0.5 truncate">${judul}</div>
-          </div>`;
-        }).join('');
-        const more=a.bookings.length>3?`<div class="text-[10px] text-slate-500 font-medium">+${a.bookings.length-3} jadwal lain</div>`:'';
-        return `<div class="mt-2 flex flex-col gap-1.5">
-          <div class="w-full text-[9px] text-slate-500 font-semibold uppercase tracking-wide">Jadwal Terbooking:</div>
-          ${items}${more}
-        </div>`;
-      })();
-      const availRec = (()=>{
-        if(av.raw==='AVAILABLE') return `<div class="mt-2 p-2 bg-green-50 border border-green-200 rounded-lg">
-          <div class="flex items-center gap-1.5 text-[11px] text-green-700 font-bold">
-            <i class="fa-solid fa-circle-check"></i>
-            <span>Status: Tersedia Penuh</span>
+      const bookingsRaw = Array.isArray(a?.bookings) ? a.bookings : [];
+      // HANYA PENDING & APPROVED, hanya bulan berjalan (sudah difilter backend; double-guard di frontend)
+      const month = meta.month || currentMonthMeta().month;
+      const mStart = `${month}-01`;
+      const mEnd = meta.month_end || currentMonthMeta().end;
+      const bookings = bookingsRaw.filter(b=>{
+        const st = String(b.status||'').toUpperCase();
+        if(!(st==='PENDING' || st==='APPROVED')) return false;
+        const bd = String(b.booking_date||'').slice(0,10);
+        return bd >= mStart && bd <= mEnd;
+      }).sort((x,y)=>{
+        const dx = `${String(x.booking_date||'').slice(0,10)}T${fmtTime(x.start_time)}`;
+        const dy = `${String(y.booking_date||'').slice(0,10)}T${fmtTime(y.start_time)}`;
+        return dx<dy?-1:dx>dy?1:0;
+      });
+
+      const badgeFor = (stRaw)=>{
+        const st = String(stRaw||'').toUpperCase();
+        if(st==='APPROVED') return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:.2px;background:#dcfce7;color:#15803d;border:1px solid #86efac;white-space:nowrap;"><span style="width:5px;height:5px;border-radius:999px;background:#22c55e;display:inline-block"></span>Disetujui</span>`;
+        return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:.2px;background:#fef3c7;color:#b45309;border:1px solid #fcd34d;white-space:nowrap;"><span style="width:5px;height:5px;border-radius:999px;background:#f59e0b;display:inline-block"></span>Menunggu</span>`;
+      };
+
+      const scheduleItems = (limit)=> bookings.slice(0,limit).map(b=>{
+        const tgl = b.booking_date ? fmtDate(b.booking_date) : '-';
+        const judul = esc(b.meeting_title||'Meeting');
+        const pemohon = esc(b.employee_name||'-');
+        const st = String(b.status||'').toUpperCase();
+        const accent = st==='APPROVED' ? '#22c55e' : '#f59e0b';
+        const bg = st==='APPROVED' ? 'linear-gradient(180deg,#ffffff 0%,#f7fcf9 100%)' : 'linear-gradient(180deg,#ffffff 0%,#fffdf5 100%)';
+        const border = st==='APPROVED' ? '#d9eadf' : '#efe6bf';
+        return `<div style="position:relative;background:${bg};border:1px solid ${border};border-radius:12px;padding:10px 10px 10px 14px;box-shadow:0 2px 6px rgba(15,23,42,.03);">
+          <span style="position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:999px;background:${accent};"></span>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+            <div style="font-size:12px;font-weight:800;color:#0f2a4a;line-height:1.35;flex:1;min-width:0;">${judul}</div>
+            ${badgeFor(st)}
           </div>
-          <div class="text-[9.5px] text-green-600 mt-1">✅ Rekomendasi: Ruangan siap booking kapan saja, semua slot waktu tersedia</div>
-        </div>`;
-        if(av.raw==='PARTIAL') return `<div class="mt-2 p-2 bg-amber-50 border border-amber-200 rounded-lg">
-          <div class="flex items-center gap-1.5 text-[11px] text-amber-700 font-bold">
-            <i class="fa-solid fa-clock"></i>
-            <span>Status: Sebagian Terpakai (${availableSlots} slot tersedia)</span>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
+            <div style="display:flex;align-items:center;gap:7px;font-size:10.5px;color:#64748b;"><i class="fa-regular fa-calendar" style="width:12px;color:#3b82f6"></i><span>${esc(tgl)}</span></div>
+            <div style="display:flex;align-items:center;gap:7px;font-size:10.5px;color:#64748b;"><i class="fa-regular fa-clock" style="width:12px;color:#3b82f6"></i><span>${fmtTime(b.start_time)} - ${fmtTime(b.end_time)} WIB</span></div>
+            <div style="display:flex;align-items:center;gap:7px;font-size:10.5px;color:#64748b;"><i class="fa-regular fa-user" style="width:12px;color:#3b82f6"></i><span>${pemohon}</span></div>
           </div>
-          <div class="text-[9.5px] text-amber-600 mt-1">⚠️ Rekomendasi: Ruangan masih memiliki slot kosong di luar jam yang sudah terbooking</div>
         </div>`;
-        if(av.raw==='FULL') return `<div class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg">
-          <div class="flex items-center gap-1.5 text-[11px] text-red-700 font-bold">
-            <i class="fa-solid fa-circle-xmark"></i>
-            <span>Status: Penuh Semua Slot</span>
+      }).join('');
+
+      const moreCount = Math.max(0, bookings.length - 3);
+      const monthName = monthLabel(month);
+      const scheduleHtml = `
+        <div class="mt-3" style="border-top:1px solid #e8eff8;padding-top:12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="width:22px;height:22px;border-radius:7px;background:#eff6ff;color:#2563eb;display:inline-flex;align-items:center;justify-content:center;font-size:10px;border:1px solid #dbeafe;"><i class="fa-regular fa-calendar-days"></i></span>
+              <div>
+                <div style="font-size:11px;font-weight:800;color:#0f2a4a;line-height:1.2;">Jadwal Booking <span style="color:#64748b;font-weight:700;">(${bookings.length} Pengajuan)</span></div>
+                <div style="font-size:9px;color:#94a3b8;margin-top:2px;">Periode: ${esc(monthName)}</div>
+              </div>
+            </div>
           </div>
-          <div class="text-[9.5px] text-red-600 mt-1">❌ Rekomendasi: Semua slot hari ini sudah penuh, silakan pilih tanggal lain</div>
+          ${bookings.length
+            ? `<div id="room-sched-${esc(r.id)}" data-expanded="0" style="display:flex;flex-direction:column;gap:8px;">
+                 <div class="sched-preview" style="display:flex;flex-direction:column;gap:8px;">${scheduleItems(3)}</div>
+                 <div class="sched-full" style="display:none;flex-direction:column;gap:8px;">${scheduleItems(bookings.length)}</div>
+                 ${moreCount>0 ? `<button type="button" onclick="event.stopPropagation();UserBooking.toggleRoomSchedule('${esc(r.id)}')" data-toggle-sched="${esc(r.id)}" style="align-self:flex-start;margin-top:2px;border:0;background:#eff6ff;color:#2563eb;font-size:10px;font-weight:800;padding:7px 12px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">Lihat Semua (${bookings.length}) <i class="fa-solid fa-chevron-down" style="font-size:8px"></i></button>` : ''}
+               </div>`
+            : `<div style="padding:14px 12px;background:linear-gradient(180deg,#f8fbff 0%,#f2f7ff 100%);border:1px dashed #cfe0f5;border-radius:12px;text-align:center;">
+                 <div style="width:34px;height:34px;border-radius:10px;background:#eef5ff;color:#60a5fa;display:flex;align-items:center;justify-content:center;margin:0 auto 8px auto;font-size:14px;"><i class="fa-regular fa-calendar"></i></div>
+                 <div style="font-size:11px;font-weight:700;color:#475569;">Belum ada pengajuan booking pada bulan ini.</div>
+                 <div style="font-size:9.5px;color:#94a3b8;margin-top:4px;line-height:1.5;">Jadwal ruangan tersedia untuk pengajuan reservasi.</div>
+               </div>`
+          }
         </div>`;
-        return '';
-      })();
+
       return `<div class="room-card ${String(state.selectedRoomId)===String(r.id)?'selected':''}" data-room-id="${esc(r.id)}" onclick="UserBooking.selectRoom('${esc(r.id)}')">
         ${roomImgMarkup('room-photo', r.image_url||r.room_image_url||r.imageUrl, r.id||r.room_name, r.room_name)}
         <div class="room-body">
@@ -276,8 +314,7 @@ const UserBookingModule=(()=>{
           </div>
           <div class="room-capacity"><i class="fa-solid fa-users"></i>Kapasitas ${esc(r.capacity)} orang</div>
           <div class="room-facilities">${fac || '<span class="text-[9px] text-slate-400">Fasilitas belum diatur</span>'}</div>
-          ${bookedSlotsHtml}
-          ${availRec}
+          ${scheduleHtml}
         </div>
         <button class="room-arrow" onclick="event.stopPropagation();UserBooking.openSchedule('${esc(r.id)}')" aria-label="Lihat jadwal lengkap"><i class="fa-regular fa-calendar"></i></button>
       </div>`;
@@ -287,16 +324,29 @@ const UserBookingModule=(()=>{
   function selectRoom(roomId){ state.selectedRoomId=String(roomId); renderRooms(); openBookingModal(roomId); }
   async function openSchedule(roomId){
     const room=state.rooms.find(r=>String(r.id)===String(roomId));
-    const date=$('filterDate').value||todayStr();
+    const meta = state.availabilityMeta || currentMonthMeta();
+    const month = meta.month || currentMonthMeta().month;
     openDetailModalLoading();
     try{
-      const res=await api('getMeetingRoomSchedule',{room_id:roomId,date});
-      const bookings=(res?.data?.bookings)||[];
-      const rows=bookings.length? bookings.map(b=>`<div class="booking-item">
-          <div class="flex justify-between gap-2"><div class="font-bold text-sm text-slate-900">${esc(b.meeting_title||'Terbooking')}</div><span class="${badgeClass(b.status)}">${esc(statusLabel(b.status))}</span></div>
-          <div class="text-xs text-slate-500 mt-1">${fmtTime(b.start_time)} - ${fmtTime(b.end_time)} WIB · ${esc(b.employee_name||b.employee_id||'Pemesan tidak diketahui')}</div>
-        </div>`).join('') : '<div class="empty">Belum ada booking pada tanggal ini.</div>';
-      $('detailBody').innerHTML=`<div class="mb-3"><div class="text-sm font-extrabold text-slate-900">${esc(room?.room_name||'Ruang Meeting')}</div><div class="muted">${fmtDate(date)} · Kapasitas ${esc(room?.capacity||'-')} orang</div></div>${rows}`;
+      const res=await api('getMeetingRoomSchedule',{room_id:roomId, period:'month', month});
+      const bookings=((res?.data?.bookings)||[]).filter(b=>{
+        const st=String(b.status||'').toUpperCase();
+        const bd=String(b.booking_date||'').slice(0,10);
+        return (st==='PENDING'||st==='APPROVED') && bd >= `${month}-01` && bd <= (meta.month_end||currentMonthMeta().end);
+      }).sort((x,y)=>{
+        const dx=`${String(x.booking_date||'').slice(0,10)}T${fmtTime(x.start_time)}`;
+        const dy=`${String(y.booking_date||'').slice(0,10)}T${fmtTime(y.start_time)}`;
+        return dx<dy?-1:dx>dy?1:0;
+      });
+      const rows=bookings.length? bookings.map(b=>`<div class="booking-item" style="border-left:4px solid ${String(b.status).toUpperCase()==='APPROVED'?'#22c55e':'#f59e0b'};">
+          <div class="flex justify-between gap-2 items-start"><div class="font-bold text-sm text-slate-900" style="line-height:1.35">${esc(b.meeting_title||'Meeting')}</div><span class="${badgeClass(b.status)}">${esc(statusLabel(b.status))}</span></div>
+          <div class="text-xs text-slate-500 mt-2" style="display:flex;flex-direction:column;gap:4px;">
+            <div><i class="fa-regular fa-calendar" style="width:14px;color:#3b82f6"></i> ${fmtDate(b.booking_date)}</div>
+            <div><i class="fa-regular fa-clock" style="width:14px;color:#3b82f6"></i> ${fmtTime(b.start_time)} - ${fmtTime(b.end_time)} WIB</div>
+            <div><i class="fa-regular fa-user" style="width:14px;color:#3b82f6"></i> ${esc(b.employee_name||'-')}</div>
+          </div>
+        </div>`).join('') : `<div class="empty"><div style="font-weight:700;color:#475569;">Belum ada pengajuan booking pada bulan ini.</div><div style="font-size:10px;color:#94a3b8;margin-top:4px;">Jadwal ruangan tersedia untuk pengajuan reservasi.</div></div>`;
+      $('detailBody').innerHTML=`<div class="mb-3"><div class="text-sm font-extrabold text-slate-900">${esc(room?.room_name||'Ruang Meeting')}</div><div class="muted">Periode: ${esc(monthLabel(month))} • ${bookings.length} pengajuan (Menunggu/Disetujui)</div></div>${rows}`;
       $('detailFooter').classList.add('hidden');
     }catch(e){ $('detailBody').innerHTML=`<div class="empty">Gagal memuat jadwal: ${esc(e.message||e)}</div>`; }
   }
@@ -637,6 +687,26 @@ const UserBookingModule=(()=>{
     }catch(e){ /* non-fatal */ }
   }
 
+  function toggleRoomSchedule(roomId){
+    const wrap = document.getElementById('room-sched-'+roomId);
+    const btn = document.querySelector(`[data-toggle-sched="${roomId}"]`);
+    if(!wrap) return;
+    const expanded = wrap.getAttribute('data-expanded') === '1';
+    const preview = wrap.querySelector('.sched-preview');
+    const full = wrap.querySelector('.sched-full');
+    if(expanded){
+      wrap.setAttribute('data-expanded','0');
+      if(preview) preview.style.display='flex';
+      if(full) full.style.display='none';
+      if(btn) btn.innerHTML = `Lihat Semua (${full ? full.children.length : ''}) <i class="fa-solid fa-chevron-down" style="font-size:8px"></i>`;
+    } else {
+      wrap.setAttribute('data-expanded','1');
+      if(preview) preview.style.display='none';
+      if(full) full.style.display='flex';
+      if(btn) btn.innerHTML = `Sembunyikan <i class="fa-solid fa-chevron-up" style="font-size:8px"></i>`;
+    }
+  }
+
   async function init(){
     console.log('[UserBooking] init');
     try{
@@ -650,7 +720,7 @@ const UserBookingModule=(()=>{
     await refreshAll();
   }
 
-  return {init, refreshAll, selectRoom, openSchedule, detail:showBookingDetail, cancel:cancelBooking};
+  return {init, refreshAll, selectRoom, openSchedule, detail:showBookingDetail, cancel:cancelBooking, toggleRoomSchedule};
 })();
 window.UserBooking=UserBookingModule;
 document.addEventListener('DOMContentLoaded',()=>{ try{ UserBookingModule.init(); }catch(e){ console.error('UserBooking init error',e); } });

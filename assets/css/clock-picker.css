@@ -1,10 +1,10 @@
 /* ============================================================
-   Circular Analog Clock Time Picker
-   Clean, simple style for Waktu Mulai / Waktu Selesai
+   Simple Clock Time Picker
+   Clean grid-based time picker for Waktu Mulai / Waktu Selesai
    ============================================================ */
 .cp-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:100000;padding:24px;animation:cpFade .25s ease forwards;touch-action:none}
 .cp-overlay.show{display:flex}
-.cp-panel{width:100%;max-width:420px;max-height:92dvh;background:#fff;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;animation:cpScale .3s cubic-bezier(.4,0,.2,1) forwards;transform:scale(.94);box-shadow:0 25px 60px -12px rgba(0,0,0,.35);position:relative;outline:none}
+.cp-panel{width:100%;max-width:400px;max-height:92dvh;background:#fff;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;animation:cpScale .3s cubic-bezier(.4,0,.2,1) forwards;transform:scale(.94);box-shadow:0 25px 60px -12px rgba(0,0,0,.35);position:relative;outline:none}
 .cp-header{padding:20px 24px 12px;border-bottom:1px solid #eef2f7;display:flex;align-items:center;justify-content:space-between;background:#fff}
 .cp-head-info{min-width:0}
 .cp-eyebrow{font-size:9px;font-weight:900;color:#64748b;text-transform:uppercase;letter-spacing:.2em;margin-bottom:2px}
@@ -12,29 +12,26 @@
 .cp-sub{font-size:10.5px;color:#64748b;margin-top:3px;display:block;letter-spacing:.04em}
 .cp-close{width:34px;height:34px;border-radius:50%;border:0;background:#f8fafc;color:#64748b;display:grid;place-items:center;font-size:17px;cursor:pointer;flex-shrink:0;transition:all .2s ease}
 .cp-close:hover{background:#eef2f7;color:#0f172a}
-.cp-body{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;position:relative;overflow:hidden}
+.cp-body{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;overflow:hidden}
 .cp-modes{display:flex;gap:8px;margin-bottom:14px}
 .cp-mode-btn{flex:1;padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;color:#64748b;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;cursor:pointer;transition:all .18s ease;display:flex;align-items:center;justify-content:center;gap:6px}
 .cp-mode-btn:hover{background:#f8fafc;border-color:#cbd5e1}
-.cp-mode-btn.active{background:#eff6ff;color:#1e5eff;border-color:#bfdbfe}
-.cp-mode-btn svg{width:16px;height:16px}
+.cp-mode-btn.active{background:#eff6ff;color:#2563eb;border-color:#bfdbfe}
 .cp-preview{margin-bottom:16px;text-align:center}
 .cp-preview-big{font-size:56px;font-weight:900;color:#0f172a;line-height:1;letter-spacing:4px;font-variant-numeric:tabular-nums}
 .cp-preview-label{font-size:10px;color:#64748b;font-weight:800;text-transform:uppercase;letter-spacing:.2em;margin-top:8px}
-.cp-face{position:relative;width:280px;height:280px;border-radius:50%;background:#f8fafc;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;box-shadow:0 12px 30px rgba(15,23,42,.08)}
-.cp-center{position:relative;z-index:5;width:16px;height:16px;border-radius:50%;background:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.25)}
-.cp-center-core{position:absolute;inset:2px;border-radius:50%;background:#fff;border:1px solid #cbd5e1;z-index:2}
-.cp-hand{position:absolute;top:50%;left:50%;width:2.5px;height:112px;background:#2563eb;transform-origin:top center;transform:translate(-50%,-100%) rotate(0deg);transition:transform .3s ease;z-index:4;pointer-events:none}
-.cp-hand-cap{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;background:#2563eb;z-index:3}
-.cp-digit{position:absolute;width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:#64748b;font-size:12px;font-weight:800;cursor:pointer;display:grid;place-items:center;transition:all .18s ease;z-index:4;outline:none}
-.cp-digit:hover{background:#eef5ff;color:#2563eb;transform:scale(1.08)}
-.cp-digit.active{background:#2563eb;color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.35)}
+.cp-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:100%;max-width:340px;margin-bottom:14px}
+.cp-digit{position:relative;width:100%;aspect-ratio:1;border-radius:10px;border:1px solid #e2e8f0;background:#fff;color:#64748b;font-size:13px;font-weight:800;cursor:pointer;display:grid;place-items:center;transition:all .18s ease;outline:none}
+.cp-digit:hover{background:#f8fafc;color:#2563eb;border-color:#bfdbfe}
+.cp-digit.active{background:#2563eb;color:#fff;border-color:#2563eb;box-shadow:0 4px 12px rgba(37,99,235,.3)}
 .cp-digit:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 .cp-note{font-size:10px;color:#94a3b8;text-align:center;margin-bottom:8px}
-.cp-footer{flex-shrink:0;width:100%;box-sizing:border-box;padding:14px 24px 18px;border-top:1px solid #eef2f7;background:#fff;display:flex;justify-content:flex-end;gap:10px}
+.cp-footer{flex-shrink:0;width:100%;box-sizing:border-box;padding:14px 24px 18px;border-top:1px solid #eef2f7;background:#fff;display:flex;justify-content:flex-end;gap:8px}
 .cp-btn{padding:9px 20px;border-radius:10px;border:0;font-size:12.5px;font-weight:800;letter-spacing:.05em;cursor:pointer;transition:all .18s ease;display:inline-flex;align-items:center;justify-content:center;gap:5px;outline:none}
 .cp-btn-cancel{background:#fff;color:#64748b;border:1px solid #e2e8f0}
 .cp-btn-cancel:hover{background:#f8fafc;border-color:#cbd5e1}
+.cp-btn-close{background:#fff;color:#64748b;border:1px solid #e2e8f0}
+.cp-btn-close:hover{background:#f8fafc;border-color:#cbd5e1}
 .cp-btn-save{background:#2563eb;color:#fff;box-shadow:0 8px 18px rgba(37,99,235,.25)}
 .cp-btn-save:hover{background:#1d4ed8;box-shadow:0 12px 22px rgba(37,99,235,.3)}
 .cp-btn-save:active{transform:scale(.985)}
@@ -43,22 +40,19 @@
 .cp-trigger{width:34px;height:34px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;color:#2563eb;display:grid;place-items:center;font-size:14px;cursor:pointer;transition:all .18s ease;vertical-align:middle;outline:none}
 .cp-trigger:hover{background:#f8fafc;border-color:#bfdbfe}
 .cp-trigger:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
-.cp-digit{min-width:32px}
 .cp-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0;white-space:nowrap}
 @media(max-width:480px){
   .cp-overlay{padding:14px}
-  .cp-panel{max-width:92vw;border-radius:20px}
+  .cp-panel{max-width:92vw;border-radius:18px}
   .cp-header{padding:16px 20px 10px}
   .cp-body{padding:20px 18px 16px}
-  .cp-face{width:220px;height:220px}
-  .cp-hand{height:90px}
   .cp-preview-big{font-size:42px;letter-spacing:3px}
-  .cp-digit{width:28px;height:28px;font-size:11px}
+  .cp-grid{gap:6px;width:100%;max-width:280px}
+  .cp-digit{font-size:12px}
   .cp-footer{padding:12px 20px 14px}
   .cp-btn{padding:8px 16px;font-size:11.5px}
 }
 @media(max-width:360px){
-  .cp-face{width:185px;height:185px}
-  .cp-hand{height:76px}
+  .cp-grid{max-width:240px}
   .cp-preview-big{font-size:38px}
 }

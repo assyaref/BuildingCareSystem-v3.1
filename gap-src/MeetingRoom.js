@@ -1180,7 +1180,7 @@ function _mrNotifyBookingCreated(booking, room){
   var subject='[BCS] Pengajuan Booking Ruang Meeting Baru - '+_mrStr(booking.booking_code);
   var intro='Ada pengajuan booking ruang meeting baru yang membutuhkan persetujuan Admin Building Management.';
   var html=_mrBookingEmailHtml('Pengajuan Booking Ruang Meeting Baru', intro, booking, _mrEmailNotice_("Perlu tindakan", "Silakan buka dashboard BCS untuk menyetujui atau menolak pengajuan ini.", "amber"), _mrDashboardUrl(), 'Buka Dashboard Admin');
-  var plain='Pengajuan booking ruang meeting baru\nKode: '+booking.booking_code+'\nPemohon: '+booking.employee_name+'\nRuang: '+booking.room_name+'\nTanggal: '+_mrDateStr(booking.booking_date)+'\nWaktu: '+_mrTimeStr(booking.start_time)+'-'+_mrTimeStr(booking.end_time)+' WIB\nStatus: MENUNGGU PERSETUJUAN\nBuka: '+_mrDashboardUrl();
+  var plain='Pengajuan booking ruang meeting baru\nKode: '+booking.booking_code+'\nPemohon: '+booking.employee_name+'\nDepartemen: '+( _mrStr(booking.department)||'-')+'\nRuang: '+booking.room_name+'\nTanggal: '+_mrDateStr(booking.booking_date)+'\nWaktu: '+_mrTimeStr(booking.start_time)+'-'+_mrTimeStr(booking.end_time)+' WIB\nStatus: MENUNGGU PERSETUJUAN\nBuka: '+_mrDashboardUrl();
   _mrNotifCreate("", booking.id, "NEW_BOOKING", "Booking Baru Menunggu Persetujuan", booking.employee_name+" mengajukan "+booking.room_name+" ("+_mrDateStr(booking.booking_date)+" "+_mrTimeStr(booking.start_time)+"-"+_mrTimeStr(booking.end_time)+")", "ADMIN");
   var sent=_mrSendEmailSafe({module:'meeting_new', to:recipients.to, cc:recipients.cc.join(","), subject:subject, body:plain, htmlBody:html, booking_code:booking.booking_code, context:{requesterEmail:_mrStr(booking.email||booking.user_id), requesterName:_mrStr(booking.employee_name), bookingCode:_mrStr(booking.booking_code)}});
   // Also send notification to requester/user
@@ -1189,7 +1189,7 @@ function _mrNotifyBookingCreated(booking, room){
     var userSubject = '[BCS] Booking Ruang Meeting Berhasil Diajukan - ' + _mrStr(booking.booking_code);
     var userIntro = 'Booking ruang meeting Anda telah berhasil diajukan dan sedang menunggu persetujuan Admin Building Management.';
     var userHtml = _mrBookingEmailHtml('Booking Ruang Meeting Berhasil Diajukan', userIntro, booking, '', _mrUserBookingUrl(), 'Lihat Booking Saya');
-    var userPlain = 'Booking ruang meeting berhasil diajukan' + '\nKode: ' + booking.booking_code + '\nRuang: ' + booking.room_name + '\nTanggal: ' + _mrDateStr(booking.booking_date) + '\nWaktu: ' + _mrTimeStr(booking.start_time) + '-' + _mrTimeStr(booking.end_time) + ' WIB\nStatus: MENUNGGU PERSETUJUAN\nBuka: ' + _mrUserBookingUrl();
+    var userPlain = 'Booking ruang meeting berhasil diajukan' + '\nKode: ' + booking.booking_code + '\nDepartemen: '+( _mrStr(booking.department)||'-') + '\nRuang: ' + booking.room_name + '\nTanggal: ' + _mrDateStr(booking.booking_date) + '\nWaktu: ' + _mrTimeStr(booking.start_time) + '-' + _mrTimeStr(booking.end_time) + ' WIB\nStatus: MENUNGGU PERSETUJUAN\nBuka: ' + _mrUserBookingUrl();
     var sentUser = _mrSendEmailSafe({module:'meeting_new_user', to:userEmail, subject:userSubject, body:userPlain, htmlBody:userHtml, booking_code:booking.booking_code, context:{requesterEmail:userEmail, requesterName:_mrStr(booking.employee_name), bookingCode:_mrStr(booking.booking_code)}});
     _mrLog(booking.id, "SYSTEM", sentUser?"EMAIL_NEW_BOOKING_USER_SENT":"EMAIL_NEW_BOOKING_USER_FAILED", "", "", sentUser?"Email notifikasi booking baru dikirim ke user":"Email notifikasi booking baru ke user gagal", {to:userEmail});
   }
@@ -1217,7 +1217,7 @@ function _mrNotifyBookingStatus(booking, type){
   if(status===BOOKING_STATUS.REJECTED && _mrStr(booking.rejection_reason)) extra=_mrEmailNotice_("Alasan penolakan", _mrStr(booking.rejection_reason), "red");
   if(status===BOOKING_STATUS.CANCELLED && _mrStr(booking.cancellation_reason)) extra=_mrEmailNotice_("Alasan pembatalan", _mrStr(booking.cancellation_reason), "slate");
   var html=_mrBookingEmailHtml(titleMap[type]||'Update Booking Ruang Meeting', introMap[type]||'Status booking Anda diperbarui.', booking, extra, _mrUserBookingUrl(), 'Lihat Booking Saya');
-  var plain=(titleMap[type]||'Update Booking')+'\nKode: '+booking.booking_code+'\nRuang: '+booking.room_name+'\nTanggal: '+_mrDateStr(booking.booking_date)+'\nWaktu: '+_mrTimeStr(booking.start_time)+'-'+_mrTimeStr(booking.end_time)+' WIB\nStatus: '+_mrStatusLabel(status)+(extra?'':'')+'\nBuka: '+_mrUserBookingUrl();
+  var plain=(titleMap[type]||'Update Booking')+'\nKode: '+booking.booking_code+'\nDepartemen: '+( _mrStr(booking.department)||'-')+'\nRuang: '+booking.room_name+'\nTanggal: '+_mrDateStr(booking.booking_date)+'\nWaktu: '+_mrTimeStr(booking.start_time)+'-'+_mrTimeStr(booking.end_time)+' WIB\nStatus: '+_mrStatusLabel(status)+(extra?'':'')+'\nBuka: '+_mrUserBookingUrl();
 
   // in-app to requester
   _mrNotifCreate(booking.user_id || booking.email, booking.id, type, titleMap[type]||type, 'Booking '+booking.booking_code+' - '+_mrStatusLabel(status), "USER");

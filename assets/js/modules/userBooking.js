@@ -99,6 +99,10 @@ const UserBookingModule=(()=>{
       const s=window.BCS?.Storage?.getSession?.(); return s?.user||s||{};
     }catch(e){ return {}; }
   }
+  function getUserDept(){
+    const d = state.user.departemen || state.user.department || Session?.getDept?.() || '';
+    return String(d || '').trim();
+  }
   function loadUser(){
     state.user=getSessionUser();
     const nama=state.user.nama||state.user.name||Session?.getNama?.()||'User';
@@ -118,6 +122,7 @@ const UserBookingModule=(()=>{
     $('formDate').min = todayStr();
     $('formStart').value = '09:00';
     $('formEnd').value = '10:00';
+    if ($('formDepartment')) $('formDepartment').value = getUserDept();
     initTime24Inputs();
     const filterDate = $('filterDate');
     if (filterDate) filterDate.value = todayStr();
@@ -182,7 +187,7 @@ const UserBookingModule=(()=>{
     $('closeDetailModal').addEventListener('click',closeDetailModal);
     $('submitBookingBtn').addEventListener('click',submitBooking);
     $('formRoom').addEventListener('change',onRoomChange);
-    ['formTitle','formAgenda','formDate','formStart','formEnd','formParticipants','formNotes','formRoom'].forEach(id=>$(id).addEventListener('input',function(){
+    ['formTitle','formAgenda','formDepartment','formDate','formStart','formEnd','formParticipants','formNotes','formRoom'].forEach(id=>$(id).addEventListener('input',function(){
       this.classList.remove('invalid');
       updateSummary();
     }));
@@ -211,6 +216,7 @@ const UserBookingModule=(()=>{
     $('bookingModal').classList.add('show');
     $('bookingModal').setAttribute('aria-hidden','false');
     document.body.style.overflow='hidden';
+    if ($('formDepartment') && !String($('formDepartment').value||'').trim()) $('formDepartment').value = getUserDept();
     if(roomId){ $('formRoom').value=roomId; onRoomChange(); }
     checkRoomConflict();
     updateSummary();
@@ -495,6 +501,7 @@ const UserBookingModule=(()=>{
     const end=normalizeTime24($('formEnd').value) || $('formEnd').value;
     const items=[
       ['Judul', $('formTitle').value || '-', true],
+      ['Departemen', $('formDepartment')?.value || '-', false],
       ['Ruang', room?room.room_name:'-', false],
       ['Tanggal', fmtDate($('formDate').value), false],
       ['Waktu', (fmtTime(start)||'-')+' - '+(fmtTime(end)||'-')+' WIB', false],
@@ -510,6 +517,7 @@ const UserBookingModule=(()=>{
     const room=state.rooms.find(r=>String(r.id)===String($('formRoom').value));
     const startRaw=$('formStart').value;
     const endRaw=$('formEnd').value;
+    const dept=String($('formDepartment')?.value || '').trim();
     const startN=normalizeTime24(startRaw);
     const endN=normalizeTime24(endRaw);
     const payload={
@@ -522,12 +530,13 @@ const UserBookingModule=(()=>{
       participant_count: Number($('formParticipants').value||0),
       requested_facilities: getSelectedFacilities(),
       notes: $('formNotes').value.trim(),
-      department: state.user.departemen || state.user.department || Session?.getDept?.() || '',
+      department: dept,
       company: 'Radiant Group Duri'
     };
     const errors=[]; const invalid=[];
     const fail=(field,msg)=>{ errors.push(msg); invalid.push(field); };
     if(!payload.meeting_title) fail('formTitle','Judul meeting wajib diisi.');
+    if(!dept) fail('formDepartment','Departemen wajib diisi.');
     if(!payload.agenda) fail('formAgenda','Agenda meeting wajib diisi.');
     if(!payload.room_id) fail('formRoom','Ruang meeting wajib dipilih.');
     if(!payload.booking_date) fail('formDate','Tanggal meeting wajib diisi.');
@@ -577,6 +586,7 @@ const UserBookingModule=(()=>{
 
   function resetForm(){
     $('formTitle').value=''; $('formAgenda').value=''; $('formNotes').value=''; $('formParticipants').value='';
+    if ($('formDepartment')) $('formDepartment').value = getUserDept();
     $('formDate').value=todayStr(); $('formStart').value='09:00'; $('formEnd').value='10:00';
     document.querySelectorAll('input[name="fac"]').forEach(i=>{ i.checked=false; i.closest('.facility-chip')?.classList.remove('active'); });
     document.querySelectorAll('.field.invalid').forEach(el=>el.classList.remove('invalid'));

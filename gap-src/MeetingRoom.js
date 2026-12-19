@@ -96,12 +96,40 @@ function _mrJson(v, fallback){
 }
 function _mrStr(v){ return String(v===undefined||v===null?"":v).trim(); }
 function _mrNum(v, def){ var n=Number(v); return isNaN(n)?def:n; }
+function _mrTimeStr(v){
+  if(v===undefined||v===null||v==="") return "";
+  if(v instanceof Date && !isNaN(v.getTime())){
+    return Utilities.formatDate(v, CONFIG.TIMEZONE, "HH:mm");
+  }
+  var s=String(v).trim();
+  if(!s) return "";
+  var m=s.match(/^(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/);
+  if(m){
+    var hh=parseInt(m[1],10), mm=parseInt(m[2],10);
+    if(hh>=0 && hh<24 && mm>=0 && mm<60) return _mrMinToTime(hh*60+mm);
+    return s;
+  }
+  var d=new Date(s);
+  if(!isNaN(d.getTime())) return Utilities.formatDate(d, CONFIG.TIMEZONE, "HH:mm");
+  return s;
+}
+function _mrDateStr(v){
+  if(v===undefined||v===null||v==="") return "";
+  if(v instanceof Date && !isNaN(v.getTime())){
+    return Utilities.formatDate(v, CONFIG.TIMEZONE, "yyyy-MM-dd");
+  }
+  var s=String(v).trim();
+  if(_mrValidDate(s)) return s;
+  var d=new Date(s);
+  if(!isNaN(d.getTime())) return Utilities.formatDate(d, CONFIG.TIMEZONE, "yyyy-MM-dd");
+  return s;
+}
 function _mrTimeToMin(t){
-  var m=String(t||"").match(/^(\d{1,2}):(\d{2})/); if(!m) return -1; return parseInt(m[1],10)*60+parseInt(m[2],10);
+  var m=_mrTimeStr(t).match(/^(\d{1,2}):(\d{2})/); if(!m) return -1; return parseInt(m[1],10)*60+parseInt(m[2],10);
 }
 function _mrMinToTime(min){ var h=Math.floor(min/60); var m=min%60; return ("0"+h).slice(-2)+":"+("0"+m).slice(-2); }
 function _mrValidDate(v){ return /^\d{4}-\d{2}-\d{2}$/.test(String(v||"")); }
-function _mrValidTime(v){ return /^([01]?\d|2[0-3]):[0-5]\d$/.test(String(v||"")); }
+function _mrValidTime(v){ return /^([01]?\d|2[0-3]):[0-5]\d$/.test(_mrTimeStr(v)); }
 function _mrToday(){ return Utilities.formatDate(new Date(), CONFIG.TIMEZONE, "yyyy-MM-dd"); }
 function _mrNowDate(){ return new Date(); }
 function _mrOverlap(aStart,aEnd,bStart,bEnd){ return aStart < bEnd && aEnd > bStart; }
@@ -126,8 +154,8 @@ function _mrSettings(){
   var s=rows[0]||{};
   return {
     id: s.id || "default",
-    operational_start_time: s.operational_start_time || "08:00",
-    operational_end_time: s.operational_end_time || "18:00",
+    operational_start_time: _mrTimeStr(s.operational_start_time) || "08:00",
+    operational_end_time: _mrTimeStr(s.operational_end_time) || "18:00",
     pending_expiration_minutes: _mrNum(s.pending_expiration_minutes, 30),
     minimum_booking_duration_minutes: _mrNum(s.minimum_booking_duration_minutes, 30),
     maximum_booking_duration_minutes: _mrNum(s.maximum_booking_duration_minutes, 480),
@@ -140,8 +168,8 @@ function _mrSaveSettings(data, actor){
   var rows=_mrRows(sheetName, MEETING_ROOM_SETTINGS_HEADERS);
   var patch={
     id: "default",
-    operational_start_time: _mrStr(data.operational_start_time || data.operationalStartTime || "08:00"),
-    operational_end_time: _mrStr(data.operational_end_time || data.operationalEndTime || "18:00"),
+    operational_start_time: _mrTimeStr(data.operational_start_time || data.operationalStartTime || "08:00") || "08:00",
+    operational_end_time: _mrTimeStr(data.operational_end_time || data.operationalEndTime || "18:00") || "18:00",
     pending_expiration_minutes: _mrNum(data.pending_expiration_minutes || data.pendingExpirationMinutes, 30),
     minimum_booking_duration_minutes: _mrNum(data.minimum_booking_duration_minutes || data.minimumBookingDuration, 30),
     maximum_booking_duration_minutes: _mrNum(data.maximum_booking_duration_minutes || data.maximumBookingDuration, 480),
@@ -317,19 +345,9 @@ function deactivateMeetingRoom(data){
 function _mrNormalizeBookingInput(data, authUser){
   var roomId=_mrStr(data.room_id||data.roomId||data.room);
   var rawBookingDate=data.booking_date||data.date;
-  var bookingDate="";
-  if(rawBookingDate instanceof Date){
-    bookingDate=Utilities.formatDate(rawBookingDate, CONFIG.TIMEZONE, "yyyy-MM-dd");
-  }else if(typeof rawBookingDate==="string" && _mrValidDate(rawBookingDate)){
-    bookingDate=_mrStr(rawBookingDate);
-  }else if(rawBookingDate){
-    try{
-      var d=new Date(rawBookingDate);
-      if(!isNaN(d.getTime())) bookingDate=Utilities.formatDate(d, CONFIG.TIMEZONE, "yyyy-MM-dd");
-    }catch(e){ bookingDate=_mrStr(rawBookingDate); }
-  }
-  var start=_mrStr(data.start_time||data.startTime||data.time);
-  var end=_mrStr(data.end_time||data.endTime);
+  var bookingDate=_mrDateStr(rawBookingDate);
+  var start=_mrTimeStr(data.start_time||data.startTime||data.time);
+  var end=_mrTimeStr(data.end_time||data.endTime);
   // support single time + duration? If only start given, default 1 hour
   if(start && !end){
     var sm=_mrTimeToMin(start); if(sm>=0) end=_mrMinToTime(sm+60);
@@ -369,11 +387,11 @@ function _mrBookingPublic(b, opts){
     company:_mrStr(b.company),
     meeting_title:_mrStr(b.meeting_title),
     agenda:_mrStr(b.agenda),
-    booking_date:_mrStr(b.booking_date),
-    date:_mrStr(b.booking_date),
-    start_time:_mrStr(b.start_time),
-    end_time:_mrStr(b.end_time),
-    time:_mrStr(b.start_time),
+    booking_date:_mrDateStr(b.booking_date),
+    date:_mrDateStr(b.booking_date),
+    start_time:_mrTimeStr(b.start_time),
+    end_time:_mrTimeStr(b.end_time),
+    time:_mrTimeStr(b.start_time),
     participant_count:_mrNum(b.participant_count,0),
     participants:_mrNum(b.participant_count,0),
     requested_facilities:facilities,
@@ -425,7 +443,7 @@ function _mrFindConflicts(roomId, date, startMin, endMin, excludeId){
     var st=String(b.status||"").toUpperCase();
     if([BOOKING_STATUS.PENDING, BOOKING_STATUS.APPROVED].indexOf(st)===-1) return false;
     if(String(b.room_id)!==String(roomId)) return false;
-    if(String(b.booking_date)!==String(date)) return false;
+    if(_mrDateStr(b.booking_date)!==String(date)) return false;
     var bs=_mrTimeToMin(b.start_time); var be=_mrTimeToMin(b.end_time);
     if(bs<0||be<0) return false;
     return _mrOverlap(startMin,endMin,bs,be);
@@ -445,7 +463,7 @@ function _mrValidateBooking(input, room, settings, excludeId){
   if(dur > _mrNum(settings.maximum_booking_duration_minutes,480)) return "Durasi booking melebihi batas maksimum.";
   var opStart=_mrTimeToMin(settings.operational_start_time||"08:00");
   var opEnd=_mrTimeToMin(settings.operational_end_time||"18:00");
-  if(startMin < opStart || endMin > opEnd) return "Booking harus dalam jam operasional "+(settings.operational_start_time||"08:00")+" - "+(settings.operational_end_time||"18:00")+".";
+  if(startMin < opStart || endMin > opEnd) return "Booking harus dalam jam operasional "+(_mrTimeStr(settings.operational_start_time)||"08:00")+" - "+(_mrTimeStr(settings.operational_end_time)||"18:00")+".";
   if(input.booking_date < _mrToday()) return "Tanggal meeting tidak boleh di masa lalu.";
   // advance booking limit
   var maxDate=new Date(); maxDate.setDate(maxDate.getDate()+_mrNum(settings.advance_booking_days,30));
@@ -529,7 +547,7 @@ function createMeetingBooking(data){
       try{ lock.releaseLock(); }catch(e){}
     }
 
-    _mrLog(booking.id, booking.user_id, "CREATE_BOOKING", "", BOOKING_STATUS.PENDING, "Booking dibuat", {room:booking.room_name, date:booking.booking_date, start:booking.start_time, end:booking.end_time});
+    _mrLog(booking.id, booking.user_id, "CREATE_BOOKING", "", BOOKING_STATUS.PENDING, "Booking dibuat", {room:booking.room_name, date:_mrDateStr(booking.booking_date), start:_mrTimeStr(booking.start_time), end:_mrTimeStr(booking.end_time)});
     saveActivity(booking.user_id, "CREATE_MEETING_BOOKING", "Meeting Booking", "Booking "+booking.booking_code+" ("+booking.room_name+")");
 
     // notify management (email + in-app)
@@ -560,7 +578,7 @@ function getMeetingBookings(data){
       var st=String(b.status||"").toUpperCase();
       if(statusFilter && st!==statusFilter) return false;
       if(roomFilter && String(b.room_id)!==roomFilter && String(b.room_name)!==roomFilter) return false;
-      var bd=_mrStr(b.booking_date);
+      var bd=_mrDateStr(b.booking_date);
       if(dateFrom && bd < dateFrom) return false;
       if(dateTo && bd > dateTo) return false;
       if(q){
@@ -669,7 +687,7 @@ function cancelMeetingBooking(data){
       var uid=_mrStr(a.auth.user.email||a.auth.user.nik||"");
       if(uid !== _mrStr(booking.user_id) && uid !== _mrStr(booking.email)) return failed("Anda tidak dapat membatalkan booking ini.");
       // optional rule: cannot cancel past start
-      if(String(booking.booking_date) < _mrToday()) return failed("Booking yang sudah lewat tidak dapat dibatalkan.");
+      if(_mrDateStr(booking.booking_date) < _mrToday()) return failed("Booking yang sudah lewat tidak dapat dibatalkan.");
     } else {
       if(!reason) return failed("Alasan pembatalan wajib diisi oleh admin.");
     }
@@ -686,11 +704,11 @@ function getMeetingRoomSchedule(data){
   try{
     data=data||{}; var a=_mrAuth(data,{adminOnly:false}); if(!a.ok) return a.err;
     _mrExpirePendingBookings();
-    var date=_mrStr(data.date||data.booking_date) || _mrToday();
+    var date=_mrDateStr(data.date||data.booking_date) || _mrToday();
     var roomId=_mrStr(data.room_id||data.room);
     var rows=_mrRows(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS);
     var bookings=rows.filter(function(b){
-      if(String(b.booking_date)!==String(date)) return false;
+      if(_mrDateStr(b.booking_date)!==String(date)) return false;
       if(roomId && String(b.room_id)!==String(roomId)) return false;
       var st=String(b.status||"").toUpperCase();
       return [BOOKING_STATUS.PENDING, BOOKING_STATUS.APPROVED].indexOf(st)!==-1;
@@ -724,7 +742,7 @@ function getMeetingBookingSummary(data){
     var today=_mrToday();
     var mine=rows.filter(function(b){ return _mrCanViewBooking({isAdmin:false,auth:a.auth}, b); });
     var pending=rows.filter(function(b){return String(b.status).toUpperCase()===BOOKING_STATUS.PENDING;});
-    var todayBookings=rows.filter(function(b){return String(b.booking_date)===today && ["PENDING","APPROVED"].indexOf(String(b.status).toUpperCase())!==-1;});
+    var todayBookings=rows.filter(function(b){return _mrDateStr(b.booking_date)===today && ["PENDING","APPROVED"].indexOf(String(b.status).toUpperCase())!==-1;});
     // room availability for today (simple): available if no approved/pending covers now? We'll mark by bookings count
     var activeRooms=rooms.filter(function(r){return r.is_active;});
     var roomStats=activeRooms.map(function(r){
@@ -810,8 +828,8 @@ function _mrBookingEmailHtml(title, intro, booking, extraHtml, ctaUrl, ctaLabel)
     ["Departemen", _mrStr(booking.department||"-")],
     ["Ruang Meeting", _mrStr(booking.room_name)],
     ["Judul Meeting", _mrStr(booking.title||"-")],
-    ["Tanggal Booking", _mrStr(booking.booking_date)],
-    ["Waktu", _mrStr(booking.start_time)+" - "+_mrStr(booking.end_time)+" WIB"],
+    ["Tanggal Booking", _mrDateStr(booking.booking_date)],
+    ["Waktu", _mrTimeStr(booking.start_time)+" - "+_mrTimeStr(booking.end_time)+" WIB"],
     ["Jumlah Peserta", String(_mrNum(booking.participant_count,0))+" orang"],
     ["Status", '<span style="display:inline-block;padding:4px 12px;border-radius:8px;background:'+statusColor+'15;color:'+statusColor+';font-weight:700;font-size:12px">'+statusLabel+'</span>']
   ];
@@ -850,8 +868,8 @@ function _mrNotifyBookingCreated(booking, room){
   var subject='[BCS] Pengajuan Booking Ruang Meeting Baru - '+_mrStr(booking.booking_code);
   var intro='Ada pengajuan booking ruang meeting baru yang membutuhkan persetujuan Admin Building Management.';
   var html=_mrBookingEmailHtml('Pengajuan Booking Ruang Meeting Baru', intro, booking, '<p style="margin-top:18px;padding:12px 14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;color:#9a3412"><b>Perlu tindakan:</b> Silakan buka dashboard BCS untuk menyetujui atau menolak pengajuan ini.</p>', _mrDashboardUrl(), 'Buka Dashboard Admin');
-  var plain='Pengajuan booking ruang meeting baru\nKode: '+booking.booking_code+'\nPemohon: '+booking.employee_name+'\nRuang: '+booking.room_name+'\nTanggal: '+booking.booking_date+'\nWaktu: '+booking.start_time+'-'+booking.end_time+' WIB\nStatus: MENUNGGU PERSETUJUAN\nBuka: '+_mrDashboardUrl();
-  _mrNotifCreate("", booking.id, "NEW_BOOKING", "Booking Baru Menunggu Persetujuan", booking.employee_name+" mengajukan "+booking.room_name+" ("+booking.booking_date+" "+booking.start_time+"-"+booking.end_time+")", "ADMIN");
+  var plain='Pengajuan booking ruang meeting baru\nKode: '+booking.booking_code+'\nPemohon: '+booking.employee_name+'\nRuang: '+booking.room_name+'\nTanggal: '+_mrDateStr(booking.booking_date)+'\nWaktu: '+_mrTimeStr(booking.start_time)+'-'+_mrTimeStr(booking.end_time)+' WIB\nStatus: MENUNGGU PERSETUJUAN\nBuka: '+_mrDashboardUrl();
+  _mrNotifCreate("", booking.id, "NEW_BOOKING", "Booking Baru Menunggu Persetujuan", booking.employee_name+" mengajukan "+booking.room_name+" ("+_mrDateStr(booking.booking_date)+" "+_mrTimeStr(booking.start_time)+"-"+_mrTimeStr(booking.end_time)+")", "ADMIN");
   var sent=_mrSendEmailSafe({to:recipients.to, cc:recipients.cc.join(","), subject:subject, body:plain, htmlBody:html, booking_code:booking.booking_code, replyTo:CONFIG.EMAIL.NOTIFICATION_TO||recipients.to});
   // Also send notification to requester/user
   var userEmail = _mrStr(booking.email || booking.user_id);
@@ -859,7 +877,7 @@ function _mrNotifyBookingCreated(booking, room){
     var userSubject = '[BCS] Booking Ruang Meeting Berhasil Diajukan - ' + _mrStr(booking.booking_code);
     var userIntro = 'Booking ruang meeting Anda telah berhasil diajukan dan sedang menunggu persetujuan Admin Building Management.';
     var userHtml = _mrBookingEmailHtml('Booking Ruang Meeting Berhasil Diajukan', userIntro, booking, '', _mrUserBookingUrl(), 'Lihat Booking Saya');
-    var userPlain = 'Booking ruang meeting berhasil diajukan' + '\nKode: ' + booking.booking_code + '\nRuang: ' + booking.room_name + '\nTanggal: ' + booking.booking_date + '\nWaktu: ' + booking.start_time + '-' + booking.end_time + ' WIB\nStatus: MENUNGGU PERSETUJUAN\nBuka: ' + _mrUserBookingUrl();
+    var userPlain = 'Booking ruang meeting berhasil diajukan' + '\nKode: ' + booking.booking_code + '\nRuang: ' + booking.room_name + '\nTanggal: ' + _mrDateStr(booking.booking_date) + '\nWaktu: ' + _mrTimeStr(booking.start_time) + '-' + _mrTimeStr(booking.end_time) + ' WIB\nStatus: MENUNGGU PERSETUJUAN\nBuka: ' + _mrUserBookingUrl();
     var sentUser = _mrSendEmailSafe({to:userEmail, subject:userSubject, body:userPlain, htmlBody:userHtml, booking_code:booking.booking_code, replyTo:CONFIG.EMAIL.NOTIFICATION_TO||recipients.to});
     _mrLog(booking.id, "SYSTEM", sentUser?"EMAIL_NEW_BOOKING_USER_SENT":"EMAIL_NEW_BOOKING_USER_FAILED", "", "", sentUser?"Email notifikasi booking baru dikirim ke user":"Email notifikasi booking baru ke user gagal", {to:userEmail});
   }
@@ -887,7 +905,7 @@ function _mrNotifyBookingStatus(booking, type){
   if(status===BOOKING_STATUS.REJECTED && _mrStr(booking.rejection_reason)) extra='<p style="margin-top:18px;padding:12px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;color:#991b1b"><b>Alasan penolakan:</b> '+_mrStr(booking.rejection_reason)+'</p>';
   if(status===BOOKING_STATUS.CANCELLED && _mrStr(booking.cancellation_reason)) extra='<p style="margin-top:18px;padding:12px 14px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;color:#374151"><b>Alasan pembatalan:</b> '+_mrStr(booking.cancellation_reason)+'</p>';
   var html=_mrBookingEmailHtml(titleMap[type]||'Update Booking Ruang Meeting', introMap[type]||'Status booking Anda diperbarui.', booking, extra, _mrUserBookingUrl(), 'Lihat Booking Saya');
-  var plain=(titleMap[type]||'Update Booking')+'\nKode: '+booking.booking_code+'\nRuang: '+booking.room_name+'\nTanggal: '+booking.booking_date+'\nWaktu: '+booking.start_time+'-'+booking.end_time+' WIB\nStatus: '+_mrStatusLabel(status)+(extra?'':'')+'\nBuka: '+_mrUserBookingUrl();
+  var plain=(titleMap[type]||'Update Booking')+'\nKode: '+booking.booking_code+'\nRuang: '+booking.room_name+'\nTanggal: '+_mrDateStr(booking.booking_date)+'\nWaktu: '+_mrTimeStr(booking.start_time)+'-'+_mrTimeStr(booking.end_time)+' WIB\nStatus: '+_mrStatusLabel(status)+(extra?'':'')+'\nBuka: '+_mrUserBookingUrl();
 
   // in-app to requester
   _mrNotifCreate(booking.user_id || booking.email, booking.id, type, titleMap[type]||type, 'Booking '+booking.booking_code+' - '+_mrStatusLabel(status), "USER");
@@ -915,14 +933,14 @@ function getMeetingRoomAvailability(data){
     data=data||{};
     var a=_mrAuth(data,{adminOnly:false}); if(!a.ok) return a.err;
     _mrExpirePendingBookings();
-    var date=_mrStr(data.date||data.booking_date) || _mrToday();
+    var date=_mrDateStr(data.date||data.booking_date) || _mrToday();
     var rooms=_mrGetRooms(false);
     var rows=_mrRows(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS);
-    var bookings=rows.filter(function(b){ return String(b.booking_date)===String(date) && [BOOKING_STATUS.PENDING,BOOKING_STATUS.APPROVED].indexOf(String(b.status).toUpperCase())!==-1; });
+    var bookings=rows.filter(function(b){ return _mrDateStr(b.booking_date)===String(date) && [BOOKING_STATUS.PENDING,BOOKING_STATUS.APPROVED].indexOf(String(b.status).toUpperCase())!==-1; });
     var availability=rooms.map(function(r){
       var rb=bookings.filter(function(b){ return String(b.room_id)===String(r.id); });
       var status=rb.length===0?"AVAILABLE":(rb.length>=4?"FULL":"PARTIAL");
-      return {room_id:r.id, room_name:r.room_name, capacity:r.capacity, status:status, bookings:rb.map(function(b){ return {start_time:b.start_time,end_time:b.end_time,status:b.status}; })};
+      return {room_id:r.id, room_name:r.room_name, capacity:r.capacity, status:status, bookings:rb.map(function(b){ return {start_time:_mrTimeStr(b.start_time),end_time:_mrTimeStr(b.end_time),status:b.status}; })};
     });
     return success({date:date, availability:availability});
   }catch(err){ saveError("getMeetingRoomAvailability()", err.toString()); return failed(err.toString()); }

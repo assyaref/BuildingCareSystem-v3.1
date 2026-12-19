@@ -885,7 +885,7 @@ function version() {
     success: true,
     data: {
       build:
-        "19-12-2026-ADMIN-SESSION-FIX",
+        "19-12-2026-MEETING-TIME-FIX",
 
       app:
         CONFIG.APP.NAME,

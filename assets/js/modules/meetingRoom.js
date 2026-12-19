@@ -31,18 +31,61 @@
     img.onerror=()=>{ img.classList.add('d-none'); err?.classList.remove('d-none'); };
     img.src=url;
   }
-  function fmtDate(d){ if(!d) return '-'; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}); }
-  function fmtDT(d){ if(!d) return '-'; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})+' WIB'; }
+  const TZ='Asia/Jakarta';
+  function fmtDate(d){ if(!d) return '-'; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric',timeZone:TZ}); }
+  function normalizeTime24(raw){
+    if(raw===undefined||raw===null||raw==='') return '';
+    if(raw instanceof Date && !isNaN(raw)){
+      const parts=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(raw);
+      const hh=parts.find(p=>p.type==='hour')?.value||'00'; const mm=parts.find(p=>p.type==='minute')?.value||'00';
+      return String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+    }
+    let s=String(raw).trim().replace(/\./g,':').replace(/\s+/g,' ');
+    const ampm=s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])$/);
+    let h,m;
+    if(ampm){ h=parseInt(ampm[1],10); m=parseInt(ampm[2],10); const ap=ampm[4].toUpperCase(); if(ap==='PM'&&h<12) h+=12; if(ap==='AM'&&h===12) h=0; }
+    else { const mm=s.match(/^(\d{1,2}):(\d{2})/); if(!mm) return ''; h=parseInt(mm[1],10); m=parseInt(mm[2],10); }
+    if(!(h>=0&&h<=23&&m>=0&&m<=59)) return '';
+    return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  }
+  function fmtDT(d){
+    if(!d) return '-'; const dt=new Date(d); if(isNaN(dt)) return d;
+    const date=dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric',timeZone:TZ});
+    const time=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}).format(dt);
+    return date+' '+time+' WIB';
+  }
   function fmtTime(t){
     if(t===undefined||t===null||t==='') return '-';
-    if(t instanceof Date && !isNaN(t)) return t.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false}).replace('.',':');
-    const s=String(t).trim();
-    const m=s.match(/(\d{1,2}):(\d{2})/);
-    if(m){ const h=Math.min(23,parseInt(m[1],10)); const mm=Math.min(59,parseInt(m[2],10)); return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0'); }
-    const dt=new Date(s); if(!isNaN(dt)) return dt.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false}).replace('.',':');
-    return s;
+    const norm=normalizeTime24(t); if(norm) return norm;
+    const dt=new Date(t); if(!isNaN(dt)) return normalizeTime24(dt)||'-';
+    return String(t);
   }
   function fmtRange(start,end){ return fmtTime(start)+' - '+fmtTime(end)+' WIB'; }
+  function initTime24Inputs(root=document){
+    root.querySelectorAll('input[data-time24], input.js-time24').forEach(inp=>{
+      if(inp.dataset.time24Bound==='1') return;
+      inp.dataset.time24Bound='1';
+      inp.setAttribute('placeholder','HH:mm');
+      inp.setAttribute('inputmode','numeric');
+      inp.setAttribute('maxlength','5');
+      inp.autocomplete='off';
+      inp.addEventListener('input',()=>{
+        let v=inp.value.replace(/[^0-9]/g,'').slice(0,4);
+        if(v.length>=3) inp.value=v.slice(0,2)+':'+v.slice(2);
+        else inp.value=v;
+      });
+      const normalize=()=>{ const n=normalizeTime24(inp.value); if(inp.value.trim()==='') return; if(n) inp.value=n; };
+      inp.addEventListener('blur',normalize);
+      inp.addEventListener('change',normalize);
+      if(inp.value) { const n=normalizeTime24(inp.value); if(n) inp.value=n; }
+    });
+  }
+  function readTime24Input(id){
+    const el=$(id); if(!el) return '';
+    const n=normalizeTime24(el.value);
+    if(!n){ el.classList.add('is-invalid'); return ''; }
+    el.classList.remove('is-invalid'); el.value=n; return n;
+  }
   function statusBadge(s){ const up=String(s||'').toUpperCase(); const label={PENDING:'Menunggu',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',COMPLETED:'Selesai'}[up]||up; return '<span class="status-badge s-'+up+'">'+label+'</span>'; }
   function todayStr(){ return isoOf(new Date()); }
   function isoOf(d){ const n=d instanceof Date ? d : new Date(d); return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,'0')+"-"+String(n.getDate()).padStart(2,'0'); }
@@ -61,6 +104,7 @@
     $('saveSettingsBtn').addEventListener('click',saveSettings);
     const roomImageInput=$('roomImage');
     if(roomImageInput) roomImageInput.addEventListener('input',updateRoomImagePreview);
+    initTime24Inputs();
   }
 
   function loadUser(){
@@ -77,16 +121,25 @@
   async function loadAll(){ await Promise.all([loadRooms(), loadBookings(), loadSettings()]); renderCalendar(); }
   async function loadSettings(){
     try{ const res=await api('getMeetingBookingSettings',{}); state.settings=res?.data?.settings||{};
-      $('setStart').value=state.settings.operational_start_time||'08:00';
-      $('setEnd').value=state.settings.operational_end_time||'18:00';
+      $('setStart').value=normalizeTime24(state.settings.operational_start_time)||'08:00';
+      $('setEnd').value=normalizeTime24(state.settings.operational_end_time)||'18:00';
         $('setAdvance').value=state.settings.advance_booking_days||30;
       $('setPolicy').value=state.settings.cancellation_policy||'';
       if($('setEmailSender')) $('setEmailSender').value=state.settings.email_sender||'';
       if($('setEmailCc')) $('setEmailCc').value=state.settings.email_cc||'';
+      initTime24Inputs();
     }catch(e){ console.warn(e); }
   }
   async function saveSettings(){
-    const payload={operational_start_time:$('setStart').value, operational_end_time:$('setEnd').value, advance_booking_days:Number($('setAdvance').value||30), cancellation_policy:$('setPolicy').value.trim(), email_sender:$('setEmailSender')?$('setEmailSender').value.trim():'', email_cc:$('setEmailCc')?$('setEmailCc').value.trim():'', minimum_booking_duration_minutes:30, maximum_booking_duration_minutes:480};
+    const start=readTime24Input('setStart');
+    const end=readTime24Input('setEnd');
+    if(!start||!end){
+      return BCS.Joy.fire({icon:'warning',title:'Format waktu tidak valid',text:'Gunakan format 24 jam HH:mm, contoh 08:00 atau 17:30.'});
+    }
+    if(start>=end){
+      return BCS.Joy.fire({icon:'warning',title:'Jam operasional tidak valid',text:'Jam selesai harus lebih besar dari jam mulai.'});
+    }
+    const payload={operational_start_time:start, operational_end_time:end, advance_booking_days:Number($('setAdvance').value||30), cancellation_policy:$('setPolicy').value.trim(), email_sender:$('setEmailSender')?$('setEmailSender').value.trim():'', email_cc:$('setEmailCc')?$('setEmailCc').value.trim():'', minimum_booking_duration_minutes:30, maximum_booking_duration_minutes:480};
     const res=await api('updateMeetingBookingSettings',payload);
     if(res?.success) BCS.Joy.success({
       kicker:'Pengaturan Meeting Room',

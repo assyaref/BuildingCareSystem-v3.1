@@ -299,7 +299,7 @@
 
     function updateLastUpdate() {
         if (DOM.lastUpdate) {
-            DOM.lastUpdate.textContent = 'Terakhir diperbarui: ' + new Date().toLocaleTimeString('id-ID');
+            DOM.lastUpdate.textContent = 'Terakhir diperbarui: ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }) + ' WIB';
         }
     }
 

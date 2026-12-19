@@ -140,6 +140,8 @@
         }
         if (DOM.currentTime) {
             DOM.currentTime.textContent = now.toLocaleTimeString('id-ID', {
+      hour12: false,
+      timeZone: 'Asia/Jakarta',
                 hour: '2-digit',
                 minute: '2-digit',
                 second: '2-digit'

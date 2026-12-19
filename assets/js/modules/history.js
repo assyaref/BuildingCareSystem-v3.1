@@ -978,7 +978,7 @@
 
         doc.setFontSize(8);
         doc.setTextColor(150, 150, 150);
-        doc.text('Generated: ' + new Date().toLocaleString('id-ID'), 14, 280);
+        doc.text('Generated: ' + new Date().toLocaleString('id-ID', {hour12:false,timeZone:'Asia/Jakarta'}), 14, 280);
         doc.text('System by Radiant Group', 14, 285);
 
         doc.save('Detail_Laporan_' + (report.id || 'export') + '.pdf');
@@ -1031,7 +1031,7 @@
         doc.text('Riwayat Laporan', 14, 30);
         doc.setFontSize(9);
         doc.setTextColor(100, 100, 100);
-        doc.text('Generated: ' + new Date().toLocaleString('id-ID') + ' | Total: ' + state.filtered.length +
+        doc.text('Generated: ' + new Date().toLocaleString('id-ID', {hour12:false,timeZone:'Asia/Jakarta'}) + ' | Total: ' + state.filtered.length +
             ' data', 14, 36);
 
         const headers = ['ID', 'Tanggal', 'Pelapor', 'Departemen', 'Kategori', 'Lokasi', 'Status', 'Prioritas', 'SLA'];

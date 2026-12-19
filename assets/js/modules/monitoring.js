@@ -170,7 +170,7 @@ function renderOnlineUsers(users) {
                 role: user.role || 'User',
                 email: currentEmail,
                 nik: session.nik || user.nik || '',
-                lastActive: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+                lastActive: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }),
                 isCurrent: true
             };
             console.log('👤 Current user from session:', currentUser);

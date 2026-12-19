@@ -79,7 +79,7 @@ const ElectricityController = {
             second: '2-digit',
             hour12: false
         };
-        el.textContent = now.toLocaleString('id-ID', options);
+        el.textContent = now.toLocaleString('id-ID', Object.assign({hour12:false,timeZone:'Asia/Jakarta'}, options||{}));
     },
 
     // ==========================================================
@@ -1157,7 +1157,7 @@ const ElectricityController = {
             const printedBy = (window.BCS && BCS.Session && typeof BCS.Session.getNama === 'function' && BCS.Session.getNama())
                 || (window.Session && typeof Session.getNama === 'function' && Session.getNama())
                 || '-';
-            const printedAt = new Date().toLocaleString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour:'2-digit', minute:'2-digit' });
+            const printedAt = new Date().toLocaleString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour:'2-digit', minute:'2-digit', hour12:false, timeZone:'Asia/Jakarta' });
 
             doc.setFontSize(16);
             doc.text('Data Pemakaian Listrik', pageWidth / 2, 16, { align: 'center' });

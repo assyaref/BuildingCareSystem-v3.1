@@ -4,14 +4,47 @@ const UserBookingModule=(()=>{
   const state={user:{},rooms:[],bookings:[],availability:[],summary:{},selectedRoomId:"",filterStatus:"",settings:null,submitting:false,cancellingId:""};
   const $=id=>document.getElementById(id);
   function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));}
-  function fmtDate(d){ if(!d) return "-"; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}); }
-  function fmtDT(d){ if(!d) return "-"; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' WIB'; }
-  function fmtTime(t){ const m=String(t||'').match(/(\d{1,2}):(\d{2})/); if(!m) return t||'-'; const h=Math.min(23,parseInt(m[1],10)); return `${String(h).padStart(2,'0')}:${m[2]}`; }
+  const TZ='Asia/Jakarta';
+  function fmtDate(d){ if(!d) return "-"; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric',timeZone:TZ}); }
+  function normalizeTime24(raw){
+    if(raw===undefined||raw===null||raw==='') return '';
+    if(raw instanceof Date && !isNaN(raw)){
+      const parts=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(raw);
+      const hh=parts.find(p=>p.type==='hour')?.value||'00'; const mm=parts.find(p=>p.type==='minute')?.value||'00';
+      return String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+    }
+    let s=String(raw).trim().replace(/\./g,':').replace(/\s+/g,' ');
+    const ampm=s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])$/);
+    let h,m;
+    if(ampm){ h=parseInt(ampm[1],10); m=parseInt(ampm[2],10); const ap=ampm[4].toUpperCase(); if(ap==='PM'&&h<12) h+=12; if(ap==='AM'&&h===12) h=0; }
+    else { const mm=s.match(/^(\d{1,2}):(\d{2})/); if(!mm) return ''; h=parseInt(mm[1],10); m=parseInt(mm[2],10); }
+    if(!(h>=0&&h<=23&&m>=0&&m<=59)) return '';
+    return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  }
+  function fmtDT(d){
+    if(!d) return "-"; const dt=new Date(d); if(isNaN(dt)) return d;
+    const date=dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric',timeZone:TZ});
+    const time=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}).format(dt);
+    return date+' '+time+' WIB';
+  }
+  function fmtTime(t){ const n=normalizeTime24(t); if(n) return n; const dt=new Date(t); if(!isNaN(dt)) return normalizeTime24(dt)||'-'; return t||'-'; }
   function statusLabel(s){ const m={PENDING:'Menunggu Persetujuan',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',COMPLETED:'Selesai'}; return m[String(s||'').toUpperCase()]||s||'-'; }
   function badgeLabel(s){ const m={PENDING:'Menunggu',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',COMPLETED:'Selesai'}; return m[String(s||'').toUpperCase()]||s||'-'; }
   function badgeClass(s){ const k=String(s||'').toUpperCase(); return 'badge-status st-'+k; }
-  function fmtDay(d){ if(!d) return ''; const dt=new Date(d); if(isNaN(dt)) return ''; return dt.toLocaleDateString('id-ID',{weekday:'long'}); }
+  function fmtDay(d){ if(!d) return ''; const dt=new Date(d); if(isNaN(dt)) return ''; return dt.toLocaleDateString('id-ID',{weekday:'long',timeZone:TZ}); }
   function fmtTime12(t){ return fmtTime(t); }
+  function initTime24Inputs(root=document){
+    root.querySelectorAll('input[data-time24], input.js-time24').forEach(inp=>{
+      if(inp.dataset.time24Bound==='1') return;
+      inp.dataset.time24Bound='1';
+      inp.setAttribute('placeholder','HH:mm'); inp.setAttribute('inputmode','numeric'); inp.setAttribute('maxlength','5'); inp.autocomplete='off';
+      inp.addEventListener('input',()=>{ let v=inp.value.replace(/[^0-9]/g,'').slice(0,4); inp.value = v.length>=3 ? v.slice(0,2)+':'+v.slice(2) : v; });
+      const normalize=()=>{ const n=normalizeTime24(inp.value); if(inp.value.trim()==='') return; if(n) inp.value=n; };
+      inp.addEventListener('blur',normalize); inp.addEventListener('change',normalize);
+      if(inp.value){ const n=normalizeTime24(inp.value); if(n) inp.value=n; }
+    });
+  }
+  function readTime24Input(id){ const el=$(id); if(!el) return ''; const n=normalizeTime24(el.value); if(!n){ el.classList.add('invalid'); return ''; } el.classList.remove('invalid'); el.value=n; return n; }
   function parseFacilities(v){ if(Array.isArray(v)) return v.map(f=>typeof f==='string'?f:(f.name||'')).filter(Boolean); if(typeof v==='string') return v.split(',').map(f=>f.trim()).filter(Boolean); return []; }
   function facilityIcon(name){ const n=String(name||'').toLowerCase(); if(n.includes('tv')||n.includes('led')) return 'fa-solid fa-tv'; if(n.includes('proyektor')||n.includes('projector')) return 'fa-solid fa-video'; if(n.includes('whiteboard')) return 'fa-solid fa-chalkboard'; if(n.includes('sound')||n.includes('audio')||n.includes('speaker')) return 'fa-solid fa-volume-high'; if(n.includes('ac')||n.includes('pendingin')) return 'fa-solid fa-snowflake'; if(n.includes('wifi')) return 'fa-solid fa-wifi'; return 'fa-solid fa-check'; }
   function roomPhoto(seed){ const photos=['https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=420&q=80','https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&w=420&q=80','https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=420&q=80','https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=420&q=80']; const s=String(seed||'room'); let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return photos[h%photos.length]; }
@@ -79,6 +112,7 @@ const UserBookingModule=(()=>{
     $('formDate').min = todayStr();
     $('formStart').value = '09:00';
     $('formEnd').value = '10:00';
+    initTime24Inputs();
     const filterDate = $('filterDate');
     if (filterDate) filterDate.value = todayStr();
   }
@@ -147,11 +181,14 @@ const UserBookingModule=(()=>{
       updateSummary();
     }));
     $('formStart').addEventListener('change',function(){
-      const s=toMin(this.value); const e=toMin($('formEnd').value);
-      if(s>=0 && (e<0 || e<=s)) $('formEnd').value=String(Math.floor((s+60)/60)).padStart(2,'0')+':'+String((s+60)%60).padStart(2,'0');
+      const startVal = readTime24Input('formStart') || this.value;
+      const endVal = readTime24Input('formEnd') || $('formEnd').value;
+      const s=toMin(startVal); const e=toMin(endVal);
+      if(s>=0 && (e<0 || e<=s)) { $('formEnd').value=String(Math.floor((s+60)/60)).padStart(2,'0')+':'+String((s+60)%60).padStart(2,'0'); }
       checkRoomConflict(); updateSummary();
     });
     ['formDate','formStart','formEnd'].forEach(id=>$(id).addEventListener('change',checkRoomConflict));
+    initTime24Inputs();
     document.querySelectorAll('.chip[data-status]').forEach(ch=>ch.addEventListener('click',function(){
       document.querySelectorAll('.chip[data-status]').forEach(x=>x.classList.remove('active'));
       this.classList.add('active'); state.filterStatus=this.dataset.status||''; renderMyBookings();
@@ -429,9 +466,13 @@ const UserBookingModule=(()=>{
     if(!el) return;
     const roomId=$('formRoom').value;
     const date=$('formDate').value;
-    const sMin=toMin($('formStart').value), eMin=toMin($('formEnd').value);
+    const startN=normalizeTime24($('formStart').value);
+    const endN=normalizeTime24($('formEnd').value);
+    const sMin=toMin(startN), eMin=toMin(endN);
     const show=(cls,msg)=>{ el.className='conflict-note '+cls; el.innerHTML=`<i class="fa-solid ${cls==='ok'?'fa-circle-check':'fa-triangle-exclamation'}"></i>${msg}`; el.classList.remove('hidden'); };
-    if(!roomId || !date || sMin<0 || eMin<0 || eMin<=sMin){ el.classList.add('hidden'); return; }
+    if(!roomId || !date || !$('formStart').value || !$('formEnd').value){ el.classList.add('hidden'); return; }
+    if(!startN || !endN){ show('','Format waktu harus HH:mm (24 jam), contoh 08:00 atau 13:30.'); return; }
+    if(eMin<=sMin){ show('','Jam selesai harus lebih besar dari jam mulai.'); return; }
     if(date !== ($('filterDate').value||todayStr())){ el.classList.add('hidden'); return; }
     const a=state.availability.find(x=>String(x.room_id)===String(roomId));
     if(!a || !Array.isArray(a.bookings)){ el.classList.add('hidden'); return; }
@@ -444,12 +485,13 @@ const UserBookingModule=(()=>{
   function updateSummary(){
     const room=state.rooms.find(r=>String(r.id)===String($('formRoom').value));
     const facilities=getSelectedFacilities();
-    const start=$('formStart').value, end=$('formEnd').value;
+    const start=normalizeTime24($('formStart').value) || $('formStart').value;
+    const end=normalizeTime24($('formEnd').value) || $('formEnd').value;
     const items=[
       ['Judul', $('formTitle').value || '-', true],
       ['Ruang', room?room.room_name:'-', false],
       ['Tanggal', fmtDate($('formDate').value), false],
-      ['Waktu', (start||'-')+' - '+(end||'-')+' WIB', false],
+      ['Waktu', (fmtTime(start)||'-')+' - '+(fmtTime(end)||'-')+' WIB', false],
       ['Durasi', calcDuration(start,end), false],
       ['Peserta', ($('formParticipants').value||'-') + (room? ' / '+room.capacity+' maks':'') , false],
       ['Fasilitas', facilities.length? facilities.join(', ') : '-', true]
@@ -460,13 +502,17 @@ const UserBookingModule=(()=>{
   async function submitBooking(){
     if(state.submitting) return;
     const room=state.rooms.find(r=>String(r.id)===String($('formRoom').value));
+    const startRaw=$('formStart').value;
+    const endRaw=$('formEnd').value;
+    const startN=normalizeTime24(startRaw);
+    const endN=normalizeTime24(endRaw);
     const payload={
       room_id: $('formRoom').value,
       meeting_title: $('formTitle').value.trim(),
       agenda: $('formAgenda').value.trim(),
       booking_date: $('formDate').value,
-      start_time: $('formStart').value,
-      end_time: $('formEnd').value,
+      start_time: startN,
+      end_time: endN,
       participant_count: Number($('formParticipants').value||0),
       requested_facilities: getSelectedFacilities(),
       notes: $('formNotes').value.trim(),
@@ -479,8 +525,9 @@ const UserBookingModule=(()=>{
     if(!payload.agenda) fail('formAgenda','Agenda meeting wajib diisi.');
     if(!payload.room_id) fail('formRoom','Ruang meeting wajib dipilih.');
     if(!payload.booking_date) fail('formDate','Tanggal meeting wajib diisi.');
-    if(!payload.start_time || !payload.end_time){ fail('formStart','Waktu mulai dan selesai wajib diisi.'); fail('formEnd','Waktu mulai dan selesai wajib diisi.'); }
-    if(payload.start_time && payload.end_time && toMin(payload.end_time) <= toMin(payload.start_time)){ fail('formEnd','Waktu selesai harus lebih besar dari waktu mulai.'); }
+    if(!startRaw || !endRaw){ fail('formStart','Waktu mulai dan selesai wajib diisi.'); fail('formEnd','Waktu mulai dan selesai wajib diisi.'); }
+    else if(!startN || !endN){ fail('formStart','Format waktu harus HH:mm (24 jam), contoh 08:00 atau 13:30.'); fail('formEnd','Format waktu harus HH:mm (24 jam), contoh 08:00 atau 13:30.'); }
+    else if(toMin(endN) <= toMin(startN)){ fail('formEnd','Waktu selesai harus lebih besar dari waktu mulai.'); }
     if(!payload.participant_count || payload.participant_count < 1) fail('formParticipants','Jumlah peserta wajib diisi.');
     if(room && payload.participant_count > Number(room.capacity||0)) fail('formParticipants','Jumlah peserta melebihi kapasitas maksimum ruangan.');
     if(payload.booking_date && payload.booking_date < todayStr()) fail('formDate','Tanggal meeting tidak boleh di masa lalu.');
@@ -490,6 +537,7 @@ const UserBookingModule=(()=>{
       if(invalid[0] && $(invalid[0])) $(invalid[0]).scrollIntoView({behavior:'smooth',block:'center'});
       BCS.Joy.fire({icon:'warning',title:'Periksa Kembali Data',html:'<ul style="text-align:left;margin:0;padding-left:18px">'+[...new Set(errors)].map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>',confirmButtonColor:'#1e5eff'}); return;
     }
+    $('formStart').value=startN; $('formEnd').value=endN;
 
     const btn=$('submitBookingBtn'); state.submitting=true; btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...';
     try{

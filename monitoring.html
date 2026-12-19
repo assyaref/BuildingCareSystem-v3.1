@@ -1479,7 +1479,7 @@ main.content,
                     monthlyListrik: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
                     monthlyGedung: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
                     monthlyTotal: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-                    lastUpdate: new Date().toLocaleString(),
+                    lastUpdate: new Date().toLocaleString('id-ID',{hour12:false,timeZone:'Asia/Jakarta'})+' WIB',
                     activity: [],
                     activeUsers: []
                 };
@@ -1544,7 +1544,7 @@ main.content,
                         kategori: categories[rand(0, 2)],
                         lokasi: locations[rand(0, 4)],
                         status: st,
-                        waktu: new Date(Date.now() - i * 3600000 * rand(1, 5)).toLocaleString('id-ID', {
+                        waktu: new Date(Date.now() - i * 3600000 * rand(1, 5)).toLocaleString('id-ID', { hour12:false, timeZone:'Asia/Jakarta',
                             hour: '2-digit',
                             minute: '2-digit',
                             day: '2-digit',
@@ -1557,7 +1557,7 @@ main.content,
                 var names = ['Admin', 'User1', 'User2', 'User3', 'User4'];
                 base.activeUsers = names.slice(0, rand(2, 4)).map(function(n) {
                     return { nama: n, role: n === 'Admin' ? 'Administrator' : 'User', lastActive: new Date()
-                            .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) };
+                            .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12:false, timeZone:'Asia/Jakarta' }) + ' WIB'; }
                 });
 
                 return base;
@@ -2325,7 +2325,7 @@ main.content,
                     monthlyListrik:new Array(12).fill(0),
                     monthlyGedung:new Array(12).fill(0),
                     monthlyTotal:new Array(12).fill(0),
-                    lastUpdate:new Date().toLocaleString('id-ID'),
+                    lastUpdate:new Date().toLocaleString('id-ID',{hour12:false,timeZone:'Asia/Jakarta'}) + ' WIB',
                     activity:[]
                 };
 
@@ -2351,7 +2351,7 @@ main.content,
                         kategori:r.kategori||r.category||'Report',
                         lokasi:r.lokasi||r.location||'',
                         status:normalizeReportStatus(r.status),
-                        waktu:d?d.toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'-'
+                        waktu:d?d.toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Jakarta'})+' WIB':'-'
                     };
                 });
                 return data;
@@ -2399,7 +2399,7 @@ main.content,
                 updateStatusCards(data);
 
                 if (DOM.lastUpdate) DOM.lastUpdate.textContent = data.lastUpdate || data.serverTime || new Date()
-                    .toLocaleString();
+                    .toLocaleString('id-ID',{hour12:false,timeZone:'Asia/Jakarta'}) + ' WIB';
 
                 // Charts
                 renderCategoryChart(data);

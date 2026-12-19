@@ -312,7 +312,13 @@ async function sendMailWithConfig(cfg, message, meta, token) {
     baseLog.status = diag.status;
       baseLog.error = safeStr((err && err.code === "CONFIG_INVALID" && err.message ? err.message : diag.safe) + (err && err.code ? ` (${err.code})` : ""), 500);
     await logDelivery(baseLog, token);
-    return { ok: false, correlationId: cid, status: diag.status, message: diag.safe, code: err && err.code };
+    return {
+      ok: false,
+      correlationId: cid,
+      status: diag.status,
+      message: err && err.code === "CONFIG_INVALID" ? err.message : diag.safe,
+      code: err && err.code,
+    };
   }
 }
 

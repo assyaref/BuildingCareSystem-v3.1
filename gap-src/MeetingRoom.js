@@ -887,12 +887,14 @@ function _mrSendEmailSafe(payload){
     try{
       var settings=_mrSettings();
       var cfgEmail=(typeof CONFIG!=="undefined" && CONFIG.EMAIL) ? CONFIG.EMAIL : {};
+      // Only set from/name as fallback hints; Vercel config is source of truth.
       if(!p.from && settings.email_sender) p.from=settings.email_sender;
       if(!p.name) p.name=cfgEmail.FROM_NAME || "Building Care System";
     }catch(e){ Logger.log("[MR] sender read fail: "+e); }
+    // module/context allow Vercel service to resolve configured routing.
+    if(!p.module) p.module = p.moduleKey || "meeting_new";
+    if(!p.context) p.context = {};
     bcsSendEmail_(p);
-    // log via saveEmailLog if exists
-    try{ if(typeof saveEmailLog === "function") saveEmailLog({id:p.booking_code||p.bookingId||"-", reportId:p.booking_code||p.bookingId||"-"}, p.to, p.subject, p.cc?String(p.cc).split(",").map(function(s){return s.trim();}).filter(Boolean):[]); }catch(e){}
     return true;
   }catch(e){ Logger.log("[MR] email fail: "+e); return false; }
 }
@@ -1180,7 +1182,7 @@ function _mrNotifyBookingCreated(booking, room){
   var html=_mrBookingEmailHtml('Pengajuan Booking Ruang Meeting Baru', intro, booking, _mrEmailNotice_("Perlu tindakan", "Silakan buka dashboard BCS untuk menyetujui atau menolak pengajuan ini.", "amber"), _mrDashboardUrl(), 'Buka Dashboard Admin');
   var plain='Pengajuan booking ruang meeting baru\nKode: '+booking.booking_code+'\nPemohon: '+booking.employee_name+'\nRuang: '+booking.room_name+'\nTanggal: '+_mrDateStr(booking.booking_date)+'\nWaktu: '+_mrTimeStr(booking.start_time)+'-'+_mrTimeStr(booking.end_time)+' WIB\nStatus: MENUNGGU PERSETUJUAN\nBuka: '+_mrDashboardUrl();
   _mrNotifCreate("", booking.id, "NEW_BOOKING", "Booking Baru Menunggu Persetujuan", booking.employee_name+" mengajukan "+booking.room_name+" ("+_mrDateStr(booking.booking_date)+" "+_mrTimeStr(booking.start_time)+"-"+_mrTimeStr(booking.end_time)+")", "ADMIN");
-  var sent=_mrSendEmailSafe({to:recipients.to, cc:recipients.cc.join(","), subject:subject, body:plain, htmlBody:html, booking_code:booking.booking_code, replyTo:CONFIG.EMAIL.NOTIFICATION_TO||recipients.to});
+  var sent=_mrSendEmailSafe({module:'meeting_new', to:recipients.to, cc:recipients.cc.join(","), subject:subject, body:plain, htmlBody:html, booking_code:booking.booking_code, context:{requesterEmail:_mrStr(booking.email||booking.user_id), requesterName:_mrStr(booking.employee_name), bookingCode:_mrStr(booking.booking_code)}});
   // Also send notification to requester/user
   var userEmail = _mrStr(booking.email || booking.user_id);
   if(userEmail && userEmail.indexOf("@") > -1){
@@ -1188,7 +1190,7 @@ function _mrNotifyBookingCreated(booking, room){
     var userIntro = 'Booking ruang meeting Anda telah berhasil diajukan dan sedang menunggu persetujuan Admin Building Management.';
     var userHtml = _mrBookingEmailHtml('Booking Ruang Meeting Berhasil Diajukan', userIntro, booking, '', _mrUserBookingUrl(), 'Lihat Booking Saya');
     var userPlain = 'Booking ruang meeting berhasil diajukan' + '\nKode: ' + booking.booking_code + '\nRuang: ' + booking.room_name + '\nTanggal: ' + _mrDateStr(booking.booking_date) + '\nWaktu: ' + _mrTimeStr(booking.start_time) + '-' + _mrTimeStr(booking.end_time) + ' WIB\nStatus: MENUNGGU PERSETUJUAN\nBuka: ' + _mrUserBookingUrl();
-    var sentUser = _mrSendEmailSafe({to:userEmail, subject:userSubject, body:userPlain, htmlBody:userHtml, booking_code:booking.booking_code, replyTo:CONFIG.EMAIL.NOTIFICATION_TO||recipients.to});
+    var sentUser = _mrSendEmailSafe({module:'meeting_new_user', to:userEmail, subject:userSubject, body:userPlain, htmlBody:userHtml, booking_code:booking.booking_code, context:{requesterEmail:userEmail, requesterName:_mrStr(booking.employee_name), bookingCode:_mrStr(booking.booking_code)}});
     _mrLog(booking.id, "SYSTEM", sentUser?"EMAIL_NEW_BOOKING_USER_SENT":"EMAIL_NEW_BOOKING_USER_FAILED", "", "", sentUser?"Email notifikasi booking baru dikirim ke user":"Email notifikasi booking baru ke user gagal", {to:userEmail});
   }
   _mrLog(booking.id, "SYSTEM", sent?"EMAIL_NEW_BOOKING_SENT":"EMAIL_NEW_BOOKING_FAILED", "", "", sent?"Email notifikasi booking baru dikirim ke management":"Email notifikasi booking baru gagal dikirim", {to:recipients.to, cc:recipients.cc});
@@ -1221,14 +1223,15 @@ function _mrNotifyBookingStatus(booking, type){
   _mrNotifCreate(booking.user_id || booking.email, booking.id, type, titleMap[type]||type, 'Booking '+booking.booking_code+' - '+_mrStatusLabel(status), "USER");
 
   if(userEmail && userEmail.indexOf('@')>-1){
-    var sentUser=_mrSendEmailSafe({to:userEmail, subject:subjectMap[type]||('[BCS] Update Booking - '+booking.booking_code), body:plain, htmlBody:html, booking_code:booking.booking_code, replyTo:CONFIG.EMAIL.NOTIFICATION_TO||recipients.to});
+    var moduleKey = (type==='APPROVED'?'meeting_approved':type==='REJECTED'?'meeting_rejected':type==='CANCELLED'?'meeting_cancelled':type==='EXPIRED'?'meeting_expired':'meeting_status');
+    var sentUser=_mrSendEmailSafe({module:moduleKey, to:userEmail, subject:subjectMap[type]||('[BCS] Update Booking - '+booking.booking_code), body:plain, htmlBody:html, booking_code:booking.booking_code, context:{requesterEmail:userEmail, requesterName:_mrStr(booking.employee_name), bookingCode:_mrStr(booking.booking_code), status:type}});
     _mrLog(booking.id, "SYSTEM", sentUser?"EMAIL_STATUS_USER_SENT":"EMAIL_STATUS_USER_FAILED", "", status, "Email status booking ke user "+(sentUser?"terkirim":"gagal"), {to:userEmail, type:type});
   }
   // also notify management for cancelled/expired optionally
   if(type==="CANCELLED" || type==="EXPIRED"){
     var adminSubject='[BCS] Informasi Booking '+_mrStatusLabel(status)+' - '+booking.booking_code;
     var adminHtml=_mrBookingEmailHtml('Informasi Booking '+_mrStatusLabel(status), 'Berikut informasi pembaruan status booking ruang meeting.', booking, extra, _mrDashboardUrl(), 'Buka Dashboard Admin');
-    _mrSendEmailSafe({to:recipients.to, cc:recipients.cc.join(","), subject:adminSubject, body:plain, htmlBody:adminHtml, booking_code:booking.booking_code, replyTo:CONFIG.EMAIL.NOTIFICATION_TO||recipients.to});
+    _mrSendEmailSafe({module:(type==='CANCELLED'?'meeting_cancelled':'meeting_expired'), to:recipients.to, cc:recipients.cc.join(","), subject:adminSubject, body:plain, htmlBody:adminHtml, booking_code:booking.booking_code, context:{requesterEmail:userEmail, bookingCode:_mrStr(booking.booking_code), status:type, adminCopy:true}});
   }
 }
 // =====================================================

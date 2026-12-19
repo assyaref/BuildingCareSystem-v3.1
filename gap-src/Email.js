@@ -81,119 +81,120 @@ function bcsBuildInlineLogoOptions_(options) {
 }
 
 // =====================================================
-// FINAL MAIL TRANSPORT
-// GmailApp utama, MailApp sebagai fallback otomatis.
-// Mendukung inlineImages (CID) dan attachments.
+// FINAL MAIL TRANSPORT (Zimbra SMTP via Vercel API)
+// - Does NOT use GmailApp/MailApp as SMTP transport.
+// - Sends through configured Vercel email service (Nodemailer + Zimbra SMTP).
+// - Requires Script Properties:
+//     EMAIL_SERVICE_URL      = https://<your-vercel-domain>/api/email/send
+//     EMAIL_INTERNAL_TOKEN   = <same value as Vercel env EMAIL_INTERNAL_TOKEN>
 // =====================================================
+function bcsGetEmailServiceConfig_() {
+  var props = PropertiesService.getScriptProperties();
+  return {
+    url: String(props.getProperty("EMAIL_SERVICE_URL") || "").trim(),
+    token: String(props.getProperty("EMAIL_INTERNAL_TOKEN") || "").trim()
+  };
+}
+
+function bcsBuildMailPayload_(options) {
+  var senderName = options.name || options.senderName || "Building Care System";
+  var senderEmail = options.from || options.senderEmail || "";
+  var replyTo = options.replyTo || "building.management-duri@radiant-utama.com";
+  var needsBcsLogo = !!(options.useBcsLogo || (options.htmlBody && String(options.htmlBody).indexOf("cid:" + BCS_LOGO_CID_) > -1));
+
+  var htmlBody = options.htmlBody || "";
+  var inlineImages = options.inlineImages || null;
+
+  // Preserve existing inline-logo behavior by embedding CID image as data URI when needed.
+  // This keeps templates intact and avoids GmailApp dependency.
+  if (needsBcsLogo && String(htmlBody).indexOf("cid:" + BCS_LOGO_CID_) > -1 && !(inlineImages && inlineImages[BCS_LOGO_CID_])) {
+    try {
+      var logoBlob = bcsGetLogoBlob_();
+      if (logoBlob) {
+        var ct = String(logoBlob.getContentType() || "image/png");
+        var b64 = Utilities.base64Encode(logoBlob.getBytes());
+        var dataUri = "data:" + ct + ";base64," + b64;
+        htmlBody = htmlBody.split("cid:" + BCS_LOGO_CID_).join(dataUri);
+      } else {
+        Logger.log("[MAIL][LOGO][WARN] Logo blob unavailable; cid logo may not render.");
+      }
+    } catch (logoErr) {
+      Logger.log("[MAIL][LOGO][WARN] Failed to inline logo: " + logoErr);
+    }
+  }
+
+  var payload = {
+    module: options.module || options.moduleKey || "generic",
+    to: options.to,
+    cc: options.cc || "",
+    subject: options.subject || "[BCS] Notification",
+    html: htmlBody,
+    text: options.body || "",
+    from: senderEmail,
+    senderName: senderName,
+    replyTo: replyTo,
+    context: options.context || {}
+  };
+
+  // Attachments (best-effort): pass as base64 for Nodemailer.
+  if (options.attachments && options.attachments.length) {
+    payload.attachments = options.attachments.map(function(a, i) {
+      try {
+        return {
+          filename: a.getName ? a.getName() : ("attachment-" + (i + 1)),
+          content: Utilities.base64Encode(a.getBytes()),
+          encoding: "base64",
+          contentType: a.getContentType ? a.getContentType() : undefined
+        };
+      } catch (e) {
+        return null;
+      }
+    }).filter(Boolean);
+  }
+  return payload;
+}
+
 function bcsSendEmail_(options) {
   if (!options || !options.to || String(options.to).indexOf("@") === -1) {
     throw new Error("Alamat tujuan email tidak valid: " + (options && options.to));
   }
 
-  var senderName = options.name || options.senderName || "Building Care System";
-  var senderEmail = options.from || options.senderEmail || "";
-  var replyTo = options.replyTo || "building.management-duri@radiant-utama.com";
-
-  var needsBcsLogo = !!(options.useBcsLogo || (options.htmlBody && String(options.htmlBody).indexOf("cid:" + BCS_LOGO_CID_) > -1));
-  var gmailOptions;
-
-  if (needsBcsLogo && !(options.inlineImages && options.inlineImages[BCS_LOGO_CID_])) {
-    gmailOptions = bcsBuildInlineLogoOptions_(options);
-    gmailOptions.name = senderName;
-    gmailOptions.replyTo = replyTo;
-    if (options.cc) gmailOptions.cc = options.cc;
-    if (senderEmail) gmailOptions.from = String(senderEmail).trim();
-  } else {
-    gmailOptions = {
-      htmlBody: options.htmlBody || "",
-      name: senderName,
-      replyTo: replyTo
-    };
-    if (options.cc) gmailOptions.cc = options.cc;
-    if (senderEmail) gmailOptions.from = String(senderEmail).trim();
-    if (options.inlineImages) gmailOptions.inlineImages = options.inlineImages;
-    if (options.attachments) gmailOptions.attachments = options.attachments;
+  var svc = bcsGetEmailServiceConfig_();
+  if (!svc.url || !svc.token) {
+    var err = new Error("EMAIL_SERVICE_URL / EMAIL_INTERNAL_TOKEN belum diset di Script Properties. Email tidak dikirim (GmailApp/MailApp tidak digunakan).");
+    err.code = "EMAIL_SERVICE_NOT_CONFIGURED";
+    try { logEmailEventStore_({ timestamp: new Date().toISOString(), module: options.module || "generic", recipient: String(options.to||""), cc: String(options.cc||""), subject: String(options.subject||""), status: "Configuration Missing", error: err.message, provider: "zimbra-smtp-bridge" }); } catch (_) {}
+    throw err;
   }
 
-  // Diagnostic log (penting untuk audit Outlook CID)
-  try {
-    var html = String(gmailOptions.htmlBody || "");
-    var hasCid = html.indexOf("cid:" + BCS_LOGO_CID_) > -1;
-    var imgKeys = gmailOptions.inlineImages ? Object.keys(gmailOptions.inlineImages) : [];
-    var logoKey = !!(gmailOptions.inlineImages && gmailOptions.inlineImages[BCS_LOGO_CID_]);
-    var logoMeta = "none";
-    if (logoKey) {
-      var b = gmailOptions.inlineImages[BCS_LOGO_CID_];
-      logoMeta = String(b.getContentType && b.getContentType() || "?") + ":" + String((b.getBytes && b.getBytes().length) || 0) + "b";
-    }
-    Logger.log("[MAIL][CID] needsLogo=" + needsBcsLogo + ", hasCidInHtml=" + hasCid + ", hasLogoInlineKey=" + logoKey + ", inlineKeys=[" + imgKeys.join(",") + "], logo=" + logoMeta);
-    if (hasCid && !logoKey) Logger.log("[MAIL][CID][WARN] HTML punya cid:" + BCS_LOGO_CID_ + " tapi inlineImages key TIDAK ADA. Outlook akan broken image.");
-  } catch (diagErr) {
-    Logger.log("[MAIL][CID] diag error: " + diagErr.toString());
+  var payload = bcsBuildMailPayload_(options);
+
+  var resp = UrlFetchApp.fetch(svc.url, {
+    method: "post",
+    contentType: "application/json",
+    payload: JSON.stringify(payload),
+    headers: { "Authorization": "Bearer " + svc.token },
+    muteHttpExceptions: true,
+    followRedirects: true
+  });
+
+  var code = resp.getResponseCode();
+  var text = resp.getContentText() || "";
+  var result;
+  try { result = JSON.parse(text); } catch (e) {
+    result = { success: false, message: "Respons email service tidak valid.", raw: text.slice(0, 500) };
   }
 
-  function sendViaGmail(opts) {
-    GmailApp.sendEmail(
-      String(options.to).trim(),
-      String(options.subject || "[BCS] Notification"),
-      String(options.body || "Building Care System Notification"),
-      opts
-    );
-  }
-
-  try {
-    try {
-      sendViaGmail(gmailOptions);
-      Logger.log("[MAIL][GMAIL_OK] FROM=" + (senderEmail || "default") + " TO=" + options.to + " | SUBJECT=" + options.subject);
-      return true;
-    } catch (fromErr) {
-      if (!gmailOptions.from) throw fromErr;
-      Logger.log("[MAIL][GMAIL_FROM_FAIL] " + fromErr.toString() + " | retry tanpa alamat pengirim custom");
-      // PENTING: clone dari gmailOptions (yang sudah berisi inlineImages/logo), bukan dari options mentah.
-      var retryOptions = {
-        htmlBody: gmailOptions.htmlBody || "",
-        name: senderName,
-        replyTo: replyTo
-      };
-      if (gmailOptions.cc) retryOptions.cc = gmailOptions.cc;
-      if (gmailOptions.inlineImages) retryOptions.inlineImages = gmailOptions.inlineImages;
-      if (gmailOptions.attachments) retryOptions.attachments = gmailOptions.attachments;
-      try {
-        var rk = retryOptions.inlineImages ? Object.keys(retryOptions.inlineImages) : [];
-        Logger.log("[MAIL][RETRY] inlineKeys=[" + rk.join(",") + "], hasCid=" + (String(retryOptions.htmlBody||"").indexOf("cid:"+BCS_LOGO_CID_)>-1));
-      } catch(_re){}
-      sendViaGmail(retryOptions);
-      Logger.log("[MAIL][GMAIL_OK_FALLBACK_FROM] TO=" + options.to + " | SUBJECT=" + options.subject);
-      return true;
-    }
-  } catch (gmailErr) {
-    Logger.log("[MAIL][GMAIL_FAIL] " + gmailErr.toString());
-
-    // PENTING: clone dari gmailOptions agar inlineImages CID tidak hilang saat fallback.
-    var mailOptions = {
-      to: String(options.to).trim(),
-      subject: String(options.subject || "[BCS] Notification"),
-      body: String(options.body || "Building Care System Notification"),
-      htmlBody: gmailOptions.htmlBody || options.htmlBody || "",
-      name: senderName,
-      replyTo: replyTo
-    };
-
-    if (gmailOptions.cc) mailOptions.cc = gmailOptions.cc;
-    else if (options.cc) mailOptions.cc = options.cc;
-    if (gmailOptions.inlineImages) mailOptions.inlineImages = gmailOptions.inlineImages;
-    else if (options.inlineImages) mailOptions.inlineImages = options.inlineImages;
-    if (gmailOptions.attachments) mailOptions.attachments = gmailOptions.attachments;
-    else if (options.attachments) mailOptions.attachments = options.attachments;
-    try {
-      var mk = mailOptions.inlineImages ? Object.keys(mailOptions.inlineImages) : [];
-      Logger.log("[MAIL][MAILAPP_FALLBACK] inlineKeys=[" + mk.join(",") + "], hasCid=" + (String(mailOptions.htmlBody||"").indexOf("cid:"+BCS_LOGO_CID_)>-1));
-    } catch(_me){}
-
-    MailApp.sendEmail(mailOptions);
-    Logger.log("[MAIL][MAILAPP_OK] TO=" + options.to + " | SUBJECT=" + options.subject);
+  if (code >= 200 && code < 300 && result && result.success) {
+    Logger.log("[MAIL][SMTP_OK] TO=" + options.to + " | SUBJECT=" + options.subject + " | cid=" + (result.correlationId || ""));
     return true;
   }
+
+  var msg = (result && (result.message || result.error)) || ("HTTP " + code);
+  Logger.log("[MAIL][SMTP_FAIL] " + msg + " | TO=" + options.to + " | SUBJECT=" + options.subject);
+  // Log failure to email log sheet (best effort)
+  try { logEmailEventStore_({ timestamp: new Date().toISOString(), module: options.module || "generic", recipient: String(options.to||""), cc: String(options.cc||""), subject: String(options.subject||""), status: (result && result.status) || "Email Delivery Error", error: String(msg).slice(0, 500), correlationId: result && result.correlationId, provider: "zimbra-smtp-bridge" }); } catch (_) {}
+  throw new Error(msg);
 }
 
 /**
@@ -208,55 +209,34 @@ function sendReportNotification(reportData) {
       return false;
     }
 
-    // ROUTING KHUSUS LAPORAN KERUSAKAN BARU
-    // Jangan bergantung pada CONFIG agar tidak salah alamat / kosong.
-    var toEmail = "building.management-duri@radiant-utama.com";
     var subject = generateEmailSubject(reportData);
     var htmlBody = generateEmailHTML(reportData);
     var plainText = generateEmailPlainText(reportData);
 
-    // 🔥 Konfigurasi display name & CC
-    var fromName = "Building Care System";
-    var fromDisplay = fromName + " <bcs.duri@bcs.com>";
-    var replyTo = "building.management-duri@radiant-utama.com";
+    // Default fallback recipients (actual routing resolved by Vercel Email Service config: module report_new)
+    var toEmail = "building.management-duri@radiant-utama.com";
+    var ccList = ["muhammad.fakhriyadi@radiant-utama.com", "ga-duri@radiant-utama.com"];
 
-    // 🔥 Daftar CC
-    var ccList = [
-      "muhammad.fakhriyadi@radiant-utama.com",
-      "ga-duri@radiant-utama.com"
-    ];
-
-    Logger.log("Mengirim email dari: " + fromDisplay);
-    Logger.log("Ke: " + toEmail);
-    Logger.log("CC: " + ccList.join(", "));
-    Logger.log("Subject: " + subject);
-
-    if (!toEmail || toEmail.indexOf("@") === -1) {
-      throw new Error("Alamat TO laporan kerusakan tidak valid: " + toEmail);
-    }
-
-    // EMAIL LAPORAN KERUSAKAN BARU:
-    // TO  = Building Management
-    // CC  = Muhammad Fakhriyadi + GA Duri
     bcsSendEmail_({
+      module: "report_new",
       to: toEmail,
       subject: subject,
       body: plainText,
       htmlBody: htmlBody,
       cc: ccList.join(","),
-      replyTo: replyTo
+      context: {
+        reportId: reportData.reportId || reportData.id || "",
+        reporterEmail: reportData.email || "",
+        reporterName: reportData.nama || ""
+      }
     });
 
-    Logger.log("✅ Email terkirim dengan display name: " + fromDisplay + " dan CC");
-    try {
-      saveEmailLog(reportData, toEmail, subject, ccList);
-    } catch (logErr) {
-      Logger.log("[MAIL] Email terkirim, tetapi saveEmailLog gagal: " + logErr.toString());
-    }
+    Logger.log("✅ Email laporan baru dikirim via SMTP service.");
     return true;
 
   } catch (err) {
-    Logger.log("❌ Gagal kirim email: " + err.toString());
+    Logger.log("❌ Gagal kirim email laporan: " + err.toString());
+    try { logEmailEventStore_({ timestamp: new Date().toISOString(), module: "report_new", recipient: "building.management-duri@radiant-utama.com", cc: "muhammad.fakhriyadi@radiant-utama.com,ga-duri@radiant-utama.com", subject: (reportData && (reportData.reportId||reportData.id)) ? ("[BCS] Report " + (reportData.reportId||reportData.id)) : "[BCS] Report", status: "Email Delivery Error", error: String(err).slice(0,500), provider: "zimbra-smtp-bridge" }); } catch (_) {}
     saveError("sendReportNotification", err.toString());
     return false;
   }
@@ -773,15 +753,13 @@ function sendReportStatusEmail(reportData, oldStatus, newStatus) {
 
     oldStatus = safeString(oldStatus).toUpperCase();
     newStatus = safeString(newStatus).toUpperCase();
-
     if (["OPEN", "PROGRESS", "DONE"].indexOf(newStatus) === -1) return false;
-
-    // Jangan kirim ulang bila status tidak berubah, kecuali OPEN saat laporan baru dibuat.
     if (oldStatus && oldStatus === newStatus) return false;
 
     var toEmail = getReporterEmail_(reportData);
     if (!toEmail) {
       Logger.log("⚠️ Email pelapor tidak ditemukan untuk " + (reportData.id || reportData.reportId || "-"));
+      try { logEmailEventStore_({ timestamp:new Date().toISOString(), module:"report_status", recipient:"", subject:"[BCS] Status "+newStatus, status:"Email Delivery Error", error:"Email pelapor tidak ditemukan", provider:"zimbra-smtp-bridge" }); } catch(_){}
       return false;
     }
 
@@ -841,55 +819,27 @@ function sendReportStatusEmail(reportData, oldStatus, newStatus) {
               '<a href="' + historyUrl + '" style="display:inline-block;background:#1e5eff;color:#fff;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:700">Lihat Detail Laporan</a>' +
             '</div>' +
           '</div>' +
-          '<div style="padding:16px 24px;background:#f8fafc;color:#94a3b8;font-size:12px">System developed by <a href="https://api.whatsapp.com/send?phone=6282167472765&text=Haii%20..%F0%9F%91%8B" target="_blank" style="color:#1e5eff;text-decoration:none;font-weight:700">assyaref.dev</a></div>' +
+          '<div style="padding:16px 24px;background:#f8fafc;color:#94a3b8;font-size:12px">Building Care System Enterprise</div>' +
         '</div>' +
       '</div>';
 
-    var plainText =
-      title + "\n\n" +
-      "ID: " + id + "\n" +
-      "Status: " + newStatus + "\n" +
-      "Kategori: " + kategori + "\n" +
-      "Lokasi: " + lokasi + "\n" +
-      "Deskripsi: " + deskripsi + "\n\n" +
-      "Lihat detail: " + historyUrl;
-
-    // EMAIL STATUS OPEN / PROGRESS / DONE:
-    // TO hanya user/pelapor, management masuk sebagai CC.
-    var statusCc = [
-      "building.management-duri@radiant-utama.com",
-      "muhammad.fakhriyadi@radiant-utama.com",
-      "ga-duri@radiant-utama.com"
-    ].join(",");
+    var plainText = title + "\n\nID: " + id + "\nStatus: " + newStatus + "\nKategori: " + kategori + "\nLokasi: " + lokasi + "\nDeskripsi: " + deskripsi + "\n\nLihat detail: " + historyUrl;
 
     bcsSendEmail_({
+      module: "report_status",
       to: toEmail,
       subject: subject,
       body: plainText,
       htmlBody: htmlBody,
-      cc: statusCc,
-      replyTo: "building.management-duri@radiant-utama.com"
+      context: { reportId: id, reporterEmail: toEmail, reporterName: nama, status: newStatus }
     });
-
-    try {
-      saveActivity(
-        "SYSTEM",
-        "EMAIL_STATUS_" + newStatus,
-        "Email Notification",
-        "Email status " + newStatus +
-        " dikirim ke user " + toEmail +
-        " (CC: " + statusCc + ")" +
-        " | Report: " + id
-      );
-    } catch (activityErr) {
-      Logger.log("[MAIL] Email status terkirim, tetapi saveActivity gagal: " + activityErr.toString());
-    }
 
     Logger.log("✅ Email status " + newStatus + " terkirim ke " + toEmail);
     return true;
 
   } catch (err) {
     Logger.log("❌ Gagal kirim email status: " + err.toString());
+    try { logEmailEventStore_({ timestamp:new Date().toISOString(), module:"report_status", recipient:String((reportData&& (reportData.email||reportData.Email))||""), subject:"[BCS] Status "+String(newStatus||""), status:"Email Delivery Error", error:String(err).slice(0,500), provider:"zimbra-smtp-bridge" }); } catch(_){ }
     saveError("sendReportStatusEmail", err.toString());
     return false;
   }

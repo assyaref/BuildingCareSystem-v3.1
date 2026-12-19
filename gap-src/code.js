@@ -776,6 +776,29 @@ function doPost(e) {
         break;
 
       // =================================================
+      // EMAIL CONFIGURATION (ADMIN ONLY / INTERNAL)
+      // =================================================
+
+      case "verifyAdminSession":
+        result = verifyAdminSession(data);
+        break;
+      case "getEmailConfig":
+        result = getEmailConfig(data);
+        break;
+      case "saveEmailConfig":
+        result = saveEmailConfig(data);
+        break;
+      case "getEmailLogs":
+        result = getEmailLogs(data);
+        break;
+      case "logEmailEvent":
+        result = logEmailEvent(data);
+        break;
+      case "saveActivityLog":
+        result = saveActivityLog(data);
+        break;
+
+      // =================================================
       // VERSION
       // =================================================
 

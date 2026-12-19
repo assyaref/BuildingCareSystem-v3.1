@@ -1,0 +1,9 @@
+{
+  "name": "bcs-enterprise",
+  "private": true,
+  "version": "3.2.0",
+  "type": "commonjs",
+  "dependencies": {
+    "nodemailer": "^10.6.8"
+  }
+}

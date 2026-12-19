@@ -507,7 +507,7 @@ const UserBookingModule=(()=>{
           meta:[
             {icon:'room',label:'Ruang',value:b.room_name||room?.room_name||payload.room_id},
             {icon:'calendar',label:'Tanggal',value:b.booking_date||payload.booking_date},
-            {icon:'clock',label:'Waktu',value:(b.start_time||payload.start_time)+' - '+(b.end_time||payload.end_time)+' WIB'},
+            {icon:'clock',label:'Waktu',value:fmtRange(b.start_time||payload.start_time,b.end_time||payload.end_time)},
             {icon:'user',label:'Peserta',value:(b.participant_count||payload.participant_count)+' orang'}
           ],
           note:'Anda akan menerima notifikasi setelah Admin menyetujui atau menolak booking ini.',
@@ -570,7 +570,7 @@ const UserBookingModule=(()=>{
           </div>
           <div class="meta-item">
             <i class="fa-regular fa-clock"></i>
-            <span class="meta-copy"><strong>${fmtTime12(b.start_time)} - ${fmtTime12(b.end_time)}</strong><span>${calcDuration(b.start_time,b.end_time)}</span></span>
+            <span class="meta-copy"><strong>${fmtRange(b.start_time,b.end_time)}</strong><span>${calcDuration(b.start_time,b.end_time)}</span></span>
           </div>
           <button class="detail-pill" onclick="UserBooking.detail('${esc(b.id)}')">Detail<i class="fa-solid fa-arrow-right"></i></button>
         </div>

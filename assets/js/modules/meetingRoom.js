@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 (function(){
   if(typeof BCS==='undefined'){ console.error('BCS missing'); return; }
   const $=id=>document.getElementById(id);
@@ -32,7 +32,17 @@
     img.src=url;
   }
   function fmtDate(d){ if(!d) return '-'; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}); }
-  function fmtDT(d){ if(!d) return '-'; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+  function fmtDT(d){ if(!d) return '-'; const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})+' WIB'; }
+  function fmtTime(t){
+    if(t===undefined||t===null||t==='') return '-';
+    if(t instanceof Date && !isNaN(t)) return t.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false}).replace('.',':');
+    const s=String(t).trim();
+    const m=s.match(/(\d{1,2}):(\d{2})/);
+    if(m){ const h=Math.min(23,parseInt(m[1],10)); const mm=Math.min(59,parseInt(m[2],10)); return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0'); }
+    const dt=new Date(s); if(!isNaN(dt)) return dt.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false}).replace('.',':');
+    return s;
+  }
+  function fmtRange(start,end){ return fmtTime(start)+' - '+fmtTime(end)+' WIB'; }
   function statusBadge(s){ const up=String(s||'').toUpperCase(); const label={PENDING:'Menunggu',APPROVED:'Disetujui',REJECTED:'Ditolak',CANCELLED:'Dibatalkan',COMPLETED:'Selesai'}[up]||up; return '<span class="status-badge s-'+up+'">'+label+'</span>'; }
   function todayStr(){ return isoOf(new Date()); }
   function isoOf(d){ const n=d instanceof Date ? d : new Date(d); return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,'0')+"-"+String(n.getDate()).padStart(2,'0'); }
@@ -217,7 +227,7 @@
         '<td><div>'+esc(b.employee_name||'-')+'</div><div class="mini">'+esc(b.department||'-')+'</div></td>'+
         '<td><div class="fw-semibold">'+esc(b.meeting_title||'-')+'</div><div class="mini">'+esc((b.agenda||'').slice(0,40))+'</div></td>'+
         '<td>'+esc(b.room_name||'-')+'</td>'+
-        '<td><div>'+fmtDate(b.booking_date)+'</div><div class="mini">'+esc(b.start_time)+' - '+esc(b.end_time)+'</div></td>'+
+        '<td><div>'+fmtDate(b.booking_date)+'</div><div class="mini">'+esc(fmtRange(b.start_time,b.end_time))+'</div></td>'+
         '<td>'+statusBadge(b.status)+'</td>'+
         '<td><div class="d-flex gap-1 flex-wrap">'+
           '<button class="btn btn-sm btn-outline-secondary" onclick="MeetingRoomAdmin.detail(\''+esc(b.id)+'\')">Detail</button>'+
@@ -237,7 +247,7 @@
       '<div class="col-md-6"><div class="mini">Pemohon</div><div class="fw-semibold">'+esc(b.employee_name||'-')+' ('+esc(b.employee_id||'-')+')</div><div class="mini">'+esc(b.department||'-')+' · '+esc(b.company||'-')+'</div></div>'+
       '<div class="col-md-6"><div class="mini">Kontak</div><div>'+esc(b.email||'-')+'</div><div class="mini">'+esc(b.contact_number||'-')+'</div></div>'+
       '<div class="col-md-6"><div class="mini">Ruang</div><div class="fw-semibold">'+esc(b.room_name||'-')+'</div></div>'+
-      '<div class="col-md-6"><div class="mini">Waktu</div><div class="fw-semibold">'+fmtDate(b.booking_date)+' · '+esc(b.start_time)+'-'+esc(b.end_time)+' WIB</div></div>'+
+      '<div class="col-md-6"><div class="mini">Waktu</div><div class="fw-semibold">'+fmtDate(b.booking_date)+' · '+esc(fmtRange(b.start_time,b.end_time))+'</div></div>'+
       '<div class="col-md-6"><div class="mini">Judul Meeting</div><div>'+esc(b.meeting_title||'-')+'</div></div>'+
       '<div class="col-md-6"><div class="mini">Jumlah Peserta</div><div>'+esc(b.participant_count||0)+' orang</div></div>'+
       '<div class="col-12"><div class="mini">Agenda</div><div>'+esc(b.agenda||'-')+'</div></div>'+
@@ -270,7 +280,7 @@
         meta:[
           {icon:'room',label:'Ruang',value:b.room_name||'-'},
           {icon:'calendar',label:'Tanggal',value:fmtDate(b.booking_date)},
-          {icon:'clock',label:'Waktu',value:(b.start_time||'-')+' - '+(b.end_time||'-')+' WIB'},
+          {icon:'clock',label:'Waktu',value:fmtRange(b.start_time,b.end_time)},
           {icon:'user',label:'Pemohon',value:b.employee_name||'-'}
         ],
         note:'Notifikasi persetujuan telah dikirim ke pemohon.',
@@ -345,7 +355,7 @@
     const iso=isoOf(state.selectedDate);
     $('selectedDateLabel').textContent = fmtDate(iso);
     const items=state.bookings.filter(b=>String(b.booking_date)===iso && ['PENDING','APPROVED'].includes(String(b.status).toUpperCase())).sort((a,b)=>String(a.start_time).localeCompare(String(b.start_time)));
-    $('daySchedule').innerHTML = items.length? items.map(b=>'<div class="p-2 border rounded"><div class="fw-semibold small">'+esc(b.room_name)+'</div><div class="mini">'+esc(b.start_time)+'-'+esc(b.end_time)+' · '+esc(b.meeting_title||'-')+'</div><div class="mt-1">'+statusBadge(b.status)+'</div></div>').join('') : '<div class="mini text-muted">Tidak ada booking.</div>';
+    $('daySchedule').innerHTML = items.length? items.map(b=>'<div class="p-2 border rounded"><div class="fw-semibold small">'+esc(b.room_name)+'</div><div class="mini">'+esc(fmtRange(b.start_time,b.end_time))+' · '+esc(b.meeting_title||'-')+'</div><div class="mt-1">'+statusBadge(b.status)+'</div></div>').join('') : '<div class="mini text-muted">Tidak ada booking.</div>';
   }
   async function init(){ if(!loadUser()) return; bind(); await loadAll(); }
   window.MeetingRoomAdmin={init, editRoom, toggleRoom, detail, approve, reject};

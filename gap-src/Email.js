@@ -487,6 +487,7 @@ function generateEmailHTML(data) {
 '</body>' +
 '</html>';
 
+/*
           <tr>
             <td style="padding: 28px 32px 20px;">
 
@@ -628,6 +629,7 @@ function generateEmailHTML(data) {
 </body>
 </html>
   `;
+*/
 }
 
 /**

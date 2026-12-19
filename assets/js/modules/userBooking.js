@@ -351,7 +351,6 @@ const UserBookingModule=(()=>{
           closeButton:true,
           closeButtonText:'Tutup'
         });
-        if(b.id) setTimeout(()=> showBookingDetail(b.id), 500);
       } else {
         BCS.Joy.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal mengirim booking.',confirmButtonColor:'#1e5eff'});
       }
@@ -534,6 +533,7 @@ const UserBookingModule=(()=>{
       const res=await api('cancelMeetingBooking',{id});
       if(res && res.success){ 
         const b=res?.data?.booking||existing;
+        closeDetailModal();
         BCS.Joy.success({
           kicker:'Booking Dibatalkan',
           title:'Booking Dibatalkan',
@@ -545,10 +545,11 @@ const UserBookingModule=(()=>{
             {icon:'clock',label:'Waktu',value:(b.start_time||'-')+' - '+(b.end_time||'-')+' WIB'}
           ],
           note:'Slot ruang meeting sudah tersedia kembali untuk pemohon lain.',
-          timer:3000
+          timer:3000,
+          closeButton:true,
+          closeButtonText:'Tutup'
         });
-        closeDetailModal(); 
-        await refreshAll(); 
+        await refreshAll();
       }
       else BCS.Joy.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal membatalkan booking.'});
     }catch(e){ BCS.Joy.fire({icon:'error',title:'Error',text:e.message||String(e)}); }

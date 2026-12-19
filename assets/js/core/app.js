@@ -327,6 +327,9 @@ console.log("✅ [BCS] app.js loaded without duplicate Session");
     animation: bcsJoyIn .5s cubic-bezier(.22, 1.35, .36, 1) both !important;
     font-family: inherit !important;
 }
+.swal2-popup.bcs-swal-joy-popup.swal2-hide {
+    animation: swal2-hide .1s forwards !important;
+}
 .swal2-popup.bcs-swal-joy-popup::before {
     content: "";
     position: absolute;
@@ -782,7 +785,13 @@ console.log("✅ [BCS] app.js loaded without duplicate Session");
             payload.confirmButtonText = opts.closeButtonText || opts.confirmButtonText || "Tutup";
             payload.confirmButtonColor = opts.confirmButtonColor || "#0b2a5b";
             payload.showCloseButton = true;
-            payload.timerProgressBar = false;
+            const closeTimer = Number(opts.timer);
+            if (Number.isFinite(closeTimer) && closeTimer > 0) {
+                payload.timer = closeTimer;
+                payload.timerProgressBar = opts.timerProgressBar === true;
+            } else {
+                payload.timerProgressBar = false;
+            }
         } else {
             payload.timer = Number(opts.timer) > 0 ? Number(opts.timer) : (opts.code ? 3400 : 2400);
             payload.timerProgressBar = true;

@@ -62,7 +62,9 @@
         {icon:'check',label:'CC Notifikasi',value:payload.email_cc||'Tanpa CC'}
       ],
       note:'Semua perubahan langsung berlaku untuk booking berikutnya.',
-      timer:2600
+      timer:2600,
+      closeButton:true,
+      closeButtonText:'Tutup'
     });
     else BCS.Joy.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal menyimpan pengaturan.'});
   }
@@ -131,7 +133,9 @@
             {icon:'sparkles',label:'Fasilitas',value:facilities.length?facilities.slice(0,3).join(', ')+(facilities.length>3?' +'+(facilities.length-3)+' lainnya':''):'Standar'}
           ],
           note:payload.is_active?'Ruang siap digunakan untuk booking.':'Ruang ditambahkan dalam kondisi nonaktif.',
-          timer:2600
+          timer:2600,
+          closeButton:true,
+          closeButtonText:'Tutup'
         });
         await loadRooms();
       }
@@ -155,7 +159,9 @@
           {icon:'sparkles',label:'Status',value:isActive==='true'?'Aktif & bisa dibooking':'Nonaktif sementara'}
         ],
         note:isActive==='true'?'Ruang kini muncul di pilihan booking.':'Riwayat booking lama tetap tersimpan.',
-        timer:2400
+        timer:2400,
+        closeButton:true,
+        closeButtonText:'Tutup'
       });
     }
     else BCS.Joy.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal memperbarui status ruang.'});
@@ -265,7 +271,9 @@
           {icon:'user',label:'Pemohon',value:b.employee_name||'-'}
         ],
         note:'Alasan penolakan: '+reason,
-        timer:3200
+        timer:3200,
+        closeButton:true,
+        closeButtonText:'Tutup'
       });
       await loadAll();
     }

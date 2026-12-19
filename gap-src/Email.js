@@ -331,41 +331,161 @@ function generateEmailHTML(data) {
     `;
   }
 
-  return `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Laporan Kerusakan Baru</title>
-</head>
-<body style="margin: 0; padding: 20px; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; background: #e8ecf1;">
+  var safeTitle = safeString("Laporan Kerusakan Baru Masuk");
+  var safeIntro = safeString("Laporan kerusakan baru telah masuk ke sistem Building Care System.");
+  var preheader = safeString(("Laporan baru masuk - " + id + " " + kategori));
+  var safeNama = safeString(nama || "-");
+  var safeId = safeString(id || "-");
+  var safeKategori = safeString(kategori || "-");
+  var safeLokasi = safeString(lokasi || "-");
+  var safeDeskripsi = safeString(deskripsi || "-");
+  var safeDepartemen = safeString(departemen || "-");
+  var safeNik = safeString(nik || "-");
+  var safePrioritas = safeString(prioritas || "NORMAL");
+  var year = String((new Date()).getFullYear());
+  var logoCid = "bcsLogo";
+  var logoLink = "https://drive.google.com/file/d/1dPxI4jlrC9cUHe80wGvm35pMK2Qlk-ns/view?usp=sharing";
+  var appUrl = "https://bcs-radiant.vercel.app";
 
-  <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background: #e8ecf1; padding: 30px 0;">
-    <tr>
-      <td align="center">
-        
-        <table cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width: 620px; background: #ffffff; border-radius: 16px; border: 4px solid #1e5eff; box-shadow: 0 8px 40px rgba(0,0,0,0.12);">
-          
-          <tr>
-            <td style="background: #1e5eff; padding: 30px 36px 26px; border-radius: 12px 12px 0 0;">
-              <table cellpadding="0" cellspacing="0" border="0" width="100%">
-                <tr>
-                  <td style="color: #ffffff; font-size: 22px; font-weight: 700; letter-spacing: 1px;">
-                    BUILDING CARE SYSTEM
-                  </td>
-                  <td align="right" style="color: rgba(255,255,255,0.8); font-size: 12px; font-weight: 500;">
-                    #${id}
-                  </td>
-                </tr>
-                <tr>
-                  <td colspan="2" style="color: rgba(255,255,255,0.9); font-size: 15px; font-weight: 400; padding-top: 4px;">
-                    LAPORAN KERUSAKAN BARU MASUK
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+  var priorityTheme = {
+    NORMAL: { bg:"#dcfce7", border:"#bbf7d0", color:"#166534", dot:"#16a34a" },
+    HIGH: { bg:"#fef3c7", border:"#fde68a", color:"#92400e", dot:"#d97706" },
+    URGENT: { bg:"#fee2e2", border:"#fecaca", color:"#991b1b", dot:"#dc2626" }
+  }[safePrioritas] || { bg:"#dcfce7", border:"#bbf7d0", color:"#166534", dot:"#16a34a" };
+
+  var detailRow = function(label, value, last) {
+    var bd = last ? "" : "border-bottom:1px solid #e2e8f0;";
+    return '<tr>' +
+      '<td width="36%" class="label-col" style="padding:12px 16px;background-color:#f8fafc;' + bd + 'font-size:12px;font-weight:600;color:#64748b;">' + label + '</td>' +
+      '<td class="value-col" style="padding:12px 16px;background-color:#ffffff;' + bd + 'font-size:13px;color:#1e293b;">' + value + '</td>' +
+    '</tr>';
+  };
+
+  var detailsHtml = '' +
+    detailRow('ID Laporan', '<strong style="color:#0f172a;font-family:Consolas,\'Courier New\',monospace;">' + safeId + '</strong>', false) +
+    detailRow('Nama Pelapor', '<strong style="color:#0f172a;">' + safeNama + '</strong>', false) +
+    detailRow('Departemen', safeDepartemen, false) +
+    detailRow('NIK', safeNik, false) +
+    detailRow('Kategori Kerusakan', safeKategori, false) +
+    detailRow('Lokasi', '<strong style="color:#091f3f;">' + safeLokasi + '</strong>', false) +
+    detailRow('Prioritas', '<strong style="color:' + priorityTheme.color + ';">' + safePrioritas + '</strong>', false) +
+    detailRow('Deskripsi Kerusakan', deskripsiSafe, true);
+
+  var fotoHtml = "";
+  if (fotoUrl && fotoUrl.trim() !== "") {
+    fotoHtml = '' +
+      '<div style="padding-top:24px;padding-bottom:8px;font-size:12px;line-height:18px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#091f3f;">Dokumentasi Kerusakan</div>' +
+      '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">' +
+        '<tr>' +
+          '<td bgcolor="#f8fafc" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px 16px;text-align:center;">' +
+            '<a href="' + safeString(fotoUrl) + '" target="_blank" style="display:inline-block;text-decoration:none;">' +
+              '<img src="' + safeString(fotoUrl) + '" alt="Foto Kerusakan" style="max-width:100%;max-height:250px;border-radius:8px;border:2px solid #d1d5db;">' +
+            '</a>' +
+            '<p style="margin:10px 0 0 0;font-size:12px;">' +
+              '<a href="' + safeString(fotoUrl) + '" target="_blank" style="color:#2563eb;text-decoration:none;font-weight:500;">Lihat Foto Lengkap</a>' +
+            '</p>' +
+          '</td>' +
+        '</tr>' +
+      '</table>';
+  }
+
+  return '' +
+'<!DOCTYPE html>' +
+'<html lang="id" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">' +
+'<head>' +
+  '<meta charset="UTF-8">' +
+  '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+  '<meta http-equiv="X-UA-Compatible" content="IE=edge">' +
+  '<meta name="x-apple-disable-message-reformatting">' +
+  '<title>' + safeTitle + '</title>' +
+  '<!--[if mso]>' +
+  '<noscript><xml><o:OfficeDocumentSettings><o:AllowPNG/><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>' +
+  '<style type="text/css">table, td, div, a { font-family: Arial, Helvetica, sans-serif !important; } .mono-code { font-family: Consolas, "Courier New", monospace !important; }</style>' +
+  '<![endif]-->' +
+  '<style type="text/css">' +
+    'body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }' +
+    'table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse; }' +
+    'img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }' +
+    '@media screen and (max-width: 620px) {' +
+      '.email-container { width: 100% !important; max-width: 100% !important; }' +
+      '.px-mobile { padding-left: 20px !important; padding-right: 20px !important; }' +
+      '.label-col { display:block !important; width: 100% !important; padding-bottom: 4px !important; border-bottom: 0 !important; }' +
+      '.value-col { display:block !important; width: 100% !important; padding-top: 0 !important; }' +
+    '}' +
+  '</style>' +
+'</head>' +
+'<body style="margin:0;padding:0;background-color:#e9eef5;font-family:\'Segoe UI\',Arial,Helvetica,sans-serif;color:#1e293b;">' +
+  '<div style="display:none;font-size:1px;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;mso-hide:all;">' + preheader + '</div>' +
+  '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#e9eef5" style="background-color:#e9eef5;border-collapse:collapse;">' +
+    '<tr><td align="center" style="padding:32px 12px;">' +
+      '<!--[if mso]><table role="presentation" align="center" border="0" cellpadding="0" cellspacing="0" width="600"><tr><td><![endif]-->' +
+      '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" bgcolor="#ffffff" class="email-container" style="width:600px;max-width:600px;background-color:#ffffff;border:1px solid #d8e1ec;border-radius:12px;overflow:hidden;border-collapse:collapse;">' +
+        '<tr><td height="4" bgcolor="#c8a64b" style="height:4px;line-height:4px;font-size:1px;background-color:#c8a64b;">&nbsp;</td></tr>' +
+        '<tr><td bgcolor="#091f3f" class="px-mobile" style="background-color:#091f3f;padding:28px 36px 26px 36px;">' +
+          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">' +
+            '<tr>' +
+              '<td width="74" valign="middle" style="width:74px;padding-right:16px;">' +
+                '<a href="' + safeString(logoLink) + '" target="_blank" style="text-decoration:none;display:inline-block;">' +
+                  '<img src="cid:' + safeString(logoCid) + '" width="64" height="64" alt="Logo Building Care System" border="0" style="display:block;width:64px;height:64px;border:1px solid rgba(217,184,95,0.45);border-radius:10px;background-color:#ffffff;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;">' +
+                '</a>' +
+              '</td>' +
+              '<td valign="middle">' +
+                '<div style="font-size:17px;line-height:22px;font-weight:700;letter-spacing:1.4px;color:#ffffff;">BUILDING CARE SYSTEM</div>' +
+                '<div style="padding-top:3px;font-size:11px;line-height:16px;font-weight:700;letter-spacing:2.2px;color:#d9b85f;">RADIANT GROUP &nbsp;|&nbsp; DURI</div>' +
+              '</td>' +
+            '</tr>' +
+          '</table>' +
+          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:22px;">' +
+            '<tr><td style="border-top:1px solid rgba(255,255,255,0.14);padding-top:20px;">' +
+              '<div style="font-size:23px;line-height:30px;font-weight:700;letter-spacing:-0.2px;color:#ffffff;">Laporan Kerusakan Baru Masuk</div>' +
+              '<div style="padding-top:6px;font-size:13px;line-height:20px;color:#cbd8ea;">Notifikasi laporan kerusakan baru dari sistem Building Care System.</div>' +
+            '</td></tr>' +
+          '</table>' +
+        '</td></tr>' +
+        '<tr><td class="px-mobile" style="padding:32px 36px 24px 36px;background-color:#ffffff;">' +
+          '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>' +
+            '<td bgcolor="' + priorityTheme.bg + '" style="background-color:' + priorityTheme.bg + ';border:1px solid ' + priorityTheme.border + ';border-radius:999px;padding:6px 14px;font-size:11px;line-height:14px;font-weight:700;letter-spacing:0.9px;color:' + priorityTheme.color + ';">&#9679;&nbsp; ' + safePrioritas + '</td>' +
+          '</tr></table>' +
+          '<div style="padding-top:18px;font-size:22px;line-height:29px;font-weight:700;color:#091f3f;letter-spacing:-0.2px;">Laporan #' + safeId + '</div>' +
+          '<div style="padding-top:10px;font-size:14px;line-height:23px;color:#475569;">Halo Tim Building Management,<br>' + safeIntro + '</div>' +
+          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:24px;">' +
+            '<tr><td bgcolor="#f4f7fb" style="background-color:#f4f7fb;border:1px solid #dbe5f2;border-left:4px solid #0f4c9c;border-radius:8px;padding:16px 20px;">' +
+              '<div style="font-size:10px;line-height:14px;font-weight:700;letter-spacing:1.4px;color:#64748b;">KODE LAPORAN</div>' +
+              '<div class="mono-code" style="padding-top:5px;font-size:22px;line-height:28px;font-weight:700;letter-spacing:0.6px;color:#0f4c9c;font-family:Consolas,\'Courier New\',monospace;">' + safeId + '</div>' +
+            '</td></tr>' +
+          '</table>' +
+          '<div style="padding-top:28px;padding-bottom:12px;font-size:12px;line-height:18px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#091f3f;">Detail Laporan</div>' +
+          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">' + detailsHtml + '</table>' +
+          fotoHtml +
+          '<div style="padding-top:22px;font-size:13px;line-height:21px;color:#64748b;">Silakan segera proses laporan ini dan ubah statusnya menjadi PROGRESS ketika penanganan dimulai.</div>' +
+          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:28px auto 14px auto;">' +
+            '<tr><td align="center">' +
+              '<!--[if mso]>' +
+              '<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="' + appUrl + '" style="height:46px;v-text-anchor:middle;width:270px;" arcsize="18%" stroke="f" fillcolor="#0f4c9c">' +
+                '<w:anchorlock/>' +
+                '<center style="color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:bold;letter-spacing:0.6px;">BUKA DASHBOARD BCS</center>' +
+              '</v:roundrect>' +
+              '<![endif]-->' +
+              '<!--[if !mso]><!-- -->' +
+              '<a href="' + appUrl + '" target="_blank" style="display:inline-block;background-color:#0f4c9c;color:#ffffff;font-family:\'Segoe UI\',Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;font-weight:700;letter-spacing:0.6px;text-decoration:none;padding:14px 28px;border-radius:8px;">BUKA DASHBOARD BCS</a>' +
+              '<!--<![endif]-->' +
+            '</td></tr>' +
+          '</table>' +
+          '<div style="padding-bottom:6px;text-align:center;font-size:11px;line-height:18px;color:#8793a3;">Tombol tidak berfungsi? Buka: <a href="' + safeString(appUrl) + '" target="_blank" style="color:#0f4c9c;text-decoration:underline;">bcs-radiant.vercel.app</a></div>' +
+        '</td></tr>' +
+        '<tr><td bgcolor="#091f3f" class="px-mobile" style="background-color:#091f3f;padding:24px 36px;text-align:center;border-top:3px solid #c8a64b;">' +
+          '<div style="font-size:13px;line-height:19px;font-weight:700;letter-spacing:1px;color:#ffffff;">BUILDING CARE SYSTEM</div>' +
+          '<div style="padding-top:3px;font-size:10px;line-height:16px;letter-spacing:1.8px;color:#d9b85f;">RADIANT GROUP &nbsp;|&nbsp; DURI</div>' +
+          '<div style="padding-top:12px;font-size:11px;line-height:17px;color:#b9c9de;">Email ini dikirim secara otomatis oleh sistem BCS. Mohon tidak membalas email ini.</div>' +
+          '<div style="padding-top:8px;font-size:11px;line-height:17px;color:#b9c9de;">Powered by <a href="https://api.whatsapp.com/send?phone=6282167472765&amp;text=Haii%20..%F0%9F%91%8B" target="_blank" style="color:#ffffff;text-decoration:none;font-weight:700;">assyaref.dev</a></div>' +
+        '</td></tr>' +
+      '</table>' +
+      '<!--[if mso]></td></tr></table><![endif]-->' +
+      '<div style="padding-top:14px;font-size:11px;line-height:16px;color:#7b8a9e;text-align:center;">&copy; ' + safeString(year) + ' Radiant Group. All rights reserved.</div>' +
+    '</td></tr>' +
+  '</table>' +
+'</body>' +
+'</html>';
 
           <tr>
             <td style="padding: 28px 32px 20px;">
@@ -775,8 +895,11 @@ function sendReportStatusEmail(reportData, oldStatus, newStatus) {
 
     var title = "";
     var intro = "";
-    var badgeColor = "#2563eb";
-    var badgeBg = "#dbeafe";
+    var statusTheme = {
+      OPEN: { bg:"#dbeafe", border:"#bfdbfe", color:"#1e40af", dot:"#2563eb" },
+      PROGRESS: { bg:"#fef3c7", border:"#fde68a", color:"#92400e", dot:"#d97706" },
+      DONE: { bg:"#dcfce7", border:"#bbf7d0", color:"#166534", dot:"#16a34a" }
+    }[newStatus] || { bg:"#fef6dc", border:"#ebd082", color:"#8a6109", dot:"#d97706" };
 
     if (newStatus === "OPEN") {
       title = "Laporan Anda Telah Diterima";
@@ -784,46 +907,147 @@ function sendReportStatusEmail(reportData, oldStatus, newStatus) {
     } else if (newStatus === "PROGRESS") {
       title = "Laporan Anda Sedang Diproses";
       intro = "Status laporan Anda berubah menjadi PROGRESS dan sedang ditangani.";
-      badgeColor = "#d97706";
-      badgeBg = "#fef3c7";
     } else if (newStatus === "DONE") {
       title = "Perbaikan Telah Selesai";
       intro = "Status laporan Anda berubah menjadi DONE. Proses perbaikan telah selesai.";
-      badgeColor = "#16a34a";
-      badgeBg = "#dcfce7";
     }
 
     var subject = "[BCS] [" + newStatus + "] [" + id + "] " + kategori + " - " + lokasi;
     var historyUrl = "https://bcs-radiant.vercel.app/user-history?reportId=" + encodeURIComponent(id);
+    var appUrl = "https://bcs-radiant.vercel.app";
+    var year = String((new Date()).getFullYear());
+    var logoCid = "bcsLogo";
+    var logoLink = "https://drive.google.com/file/d/1dPxI4jlrC9cUHe80wGvm35pMK2Qlk-ns/view?usp=sharing";
 
-    var htmlBody =
-      '<div style="font-family:Arial,sans-serif;background:#f4f7fb;padding:24px">' +
-        '<div style="max-width:620px;margin:auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #e5e7eb">' +
-          '<div style="background:#1e5eff;color:#fff;padding:24px">' +
-            '<div style="font-size:12px;opacity:.85">BUILDING CARE SYSTEM</div>' +
-            '<h2 style="margin:6px 0 0">' + title + '</h2>' +
-          '</div>' +
-          '<div style="padding:24px;color:#334155">' +
-            '<p>Hai <b>' + nama + '</b>,</p>' +
-            '<p>' + intro + '</p>' +
-            '<div style="margin:18px 0">' +
-              '<span style="display:inline-block;padding:7px 12px;border-radius:999px;background:' + badgeBg + ';color:' + badgeColor + ';font-weight:700">' + newStatus + '</span>' +
-            '</div>' +
-            '<table style="width:100%;border-collapse:collapse;font-size:14px">' +
-              '<tr><td style="padding:8px 0;color:#64748b;width:145px">ID Laporan</td><td><b>' + id + '</b></td></tr>' +
-              '<tr><td style="padding:8px 0;color:#64748b">Kategori</td><td>' + kategori + '</td></tr>' +
-              '<tr><td style="padding:8px 0;color:#64748b">Lokasi</td><td>' + lokasi + '</td></tr>' +
-              '<tr><td style="padding:8px 0;color:#64748b">Deskripsi</td><td>' + deskripsi + '</td></tr>' +
-              (newStatus !== "OPEN" ? '<tr><td style="padding:8px 0;color:#64748b">Teknisi</td><td>' + teknisi + '</td></tr>' : '') +
-              (newStatus === "DONE" ? '<tr><td style="padding:8px 0;color:#64748b">Catatan</td><td>' + catatan + '</td></tr>' : '') +
-            '</table>' +
-            '<div style="margin-top:24px">' +
-              '<a href="' + historyUrl + '" style="display:inline-block;background:#1e5eff;color:#fff;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:700">Lihat Detail Laporan</a>' +
-            '</div>' +
-          '</div>' +
-          '<div style="padding:16px 24px;background:#f8fafc;color:#94a3b8;font-size:12px">Building Care System Enterprise</div>' +
-        '</div>' +
-      '</div>';
+    var safeTitle = safeString(title || "Notifikasi Status Laporan");
+    var safeIntro = safeString(intro || "Informasi pembaruan status laporan Anda.");
+    var preheader = safeString((intro || "Informasi status laporan") + " - " + (id || "") + " " + (kategori || ""));
+    var safeNama = safeString(nama || "-");
+    var safeId = safeString(id || "-");
+    var safeKategori = safeString(kategori || "-");
+    var safeLokasi = safeString(lokasi || "-");
+    var safeDeskripsi = safeString(deskripsi || "-");
+    var safeTeknisi = safeString(teknisi || "-");
+    var safeCatatan = safeString(catatan || "-");
+    var safeStatus = safeString(newStatus || "-");
+
+    var detailRow = function(label, value, last) {
+      var bd = last ? "" : "border-bottom:1px solid #e2e8f0;";
+      return '<tr>' +
+        '<td width="36%" class="label-col" style="padding:12px 16px;background-color:#f8fafc;' + bd + 'font-size:12px;font-weight:600;color:#64748b;">' + label + '</td>' +
+        '<td class="value-col" style="padding:12px 16px;background-color:#ffffff;' + bd + 'font-size:13px;color:#1e293b;">' + value + '</td>' +
+      '</tr>';
+    };
+
+    var detailsHtml = '' +
+      detailRow('ID Laporan', '<strong style="color:#0f172a;font-family:Consolas,\'Courier New\',monospace;">' + safeId + '</strong>', false) +
+      detailRow('Nama Pelapor', '<strong style="color:#0f172a;">' + safeNama + '</strong>', false) +
+      detailRow('Kategori Kerusakan', safeKategori, false) +
+      detailRow('Lokasi', '<strong style="color:#091f3f;">' + safeLokasi + '</strong>', false) +
+      detailRow('Deskripsi Kerusakan', safeDeskripsi, (newStatus === "OPEN" ? true : false));
+
+    if (newStatus !== "OPEN") {
+      detailsHtml += detailRow('Teknisi Penanganan', safeTeknisi, (newStatus === "PROGRESS" ? true : false));
+    }
+    if (newStatus === "DONE") {
+      detailsHtml += detailRow('Catatan Penyelesaian', safeCatatan, true);
+    }
+
+    var htmlBody = '<!DOCTYPE html>' +
+'<html lang="id" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">' +
+'<head>' +
+  '<meta charset="UTF-8">' +
+  '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+  '<meta http-equiv="X-UA-Compatible" content="IE=edge">' +
+  '<meta name="x-apple-disable-message-reformatting">' +
+  '<title>' + safeTitle + '</title>' +
+  '<!--[if mso]>' +
+  '<noscript><xml><o:OfficeDocumentSettings><o:AllowPNG/><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>' +
+  '<style type="text/css">table, td, div, a { font-family: Arial, Helvetica, sans-serif !important; } .mono-code { font-family: Consolas, "Courier New", monospace !important; }</style>' +
+  '<![endif]-->' +
+  '<style type="text/css">' +
+    'body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }' +
+    'table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse; }' +
+    'img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }' +
+    '@media screen and (max-width: 620px) {' +
+      '.email-container { width: 100% !important; max-width: 100% !important; }' +
+      '.px-mobile { padding-left: 20px !important; padding-right: 20px !important; }' +
+      '.label-col { display:block !important; width: 100% !important; padding-bottom: 4px !important; border-bottom: 0 !important; }' +
+      '.value-col { display:block !important; width: 100% !important; padding-top: 0 !important; }' +
+    '}' +
+  '</style>' +
+'</head>' +
+'<body style="margin:0;padding:0;background-color:#e9eef5;font-family:\'Segoe UI\',Arial,Helvetica,sans-serif;color:#1e293b;">' +
+  '<div style="display:none;font-size:1px;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;mso-hide:all;">' + preheader + '</div>' +
+  '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#e9eef5" style="background-color:#e9eef5;border-collapse:collapse;">' +
+    '<tr><td align="center" style="padding:32px 12px;">' +
+      '<!--[if mso]><table role="presentation" align="center" border="0" cellpadding="0" cellspacing="0" width="600"><tr><td><![endif]-->' +
+      '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" bgcolor="#ffffff" class="email-container" style="width:600px;max-width:600px;background-color:#ffffff;border:1px solid #d8e1ec;border-radius:12px;overflow:hidden;border-collapse:collapse;">' +
+        '<tr><td height="4" bgcolor="#c8a64b" style="height:4px;line-height:4px;font-size:1px;background-color:#c8a64b;">&nbsp;</td></tr>' +
+        '<tr><td bgcolor="#091f3f" class="px-mobile" style="background-color:#091f3f;padding:28px 36px 26px 36px;">' +
+          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">' +
+            '<tr>' +
+              '<td width="74" valign="middle" style="width:74px;padding-right:16px;">' +
+                '<a href="' + safeString(logoLink) + '" target="_blank" style="text-decoration:none;display:inline-block;">' +
+                  '<img src="cid:' + safeString(logoCid) + '" width="64" height="64" alt="Logo Building Care System" border="0" style="display:block;width:64px;height:64px;border:1px solid rgba(217,184,95,0.45);border-radius:10px;background-color:#ffffff;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;">' +
+                '</a>' +
+              '</td>' +
+              '<td valign="middle">' +
+                '<div style="font-size:17px;line-height:22px;font-weight:700;letter-spacing:1.4px;color:#ffffff;">BUILDING CARE SYSTEM</div>' +
+                '<div style="padding-top:3px;font-size:11px;line-height:16px;font-weight:700;letter-spacing:2.2px;color:#d9b85f;">RADIANT GROUP &nbsp;|&nbsp; DURI</div>' +
+              '</td>' +
+            '</tr>' +
+          '</table>' +
+          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:22px;">' +
+            '<tr><td style="border-top:1px solid rgba(255,255,255,0.14);padding-top:20px;">' +
+              '<div style="font-size:23px;line-height:30px;font-weight:700;letter-spacing:-0.2px;color:#ffffff;">' + safeTitle + '</div>' +
+              '<div style="padding-top:6px;font-size:13px;line-height:20px;color:#cbd8ea;">Informasi dan pembaruan status laporan kerusakan Anda.</div>' +
+            '</td></tr>' +
+          '</table>' +
+        '</td></tr>' +
+        '<tr><td class="px-mobile" style="padding:32px 36px 24px 36px;background-color:#ffffff;">' +
+          '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>' +
+            '<td bgcolor="' + statusTheme.bg + '" style="background-color:' + statusTheme.bg + ';border:1px solid ' + statusTheme.border + ';border-radius:999px;padding:6px 14px;font-size:11px;line-height:14px;font-weight:700;letter-spacing:0.9px;color:' + statusTheme.color + ';">&#9679;&nbsp; ' + safeStatus + '</td>' +
+          '</tr></table>' +
+          '<div style="padding-top:18px;font-size:22px;line-height:29px;font-weight:700;color:#091f3f;letter-spacing:-0.2px;">' + safeTitle + '</div>' +
+          '<div style="padding-top:10px;font-size:14px;line-height:23px;color:#475569;">Halo <strong style="color:#0f172a;">' + safeNama + '</strong>,<br>' + safeIntro + '</div>' +
+          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:24px;">' +
+            '<tr><td bgcolor="#f4f7fb" style="background-color:#f4f7fb;border:1px solid #dbe5f2;border-left:4px solid #0f4c9c;border-radius:8px;padding:16px 20px;">' +
+              '<div style="font-size:10px;line-height:14px;font-weight:700;letter-spacing:1.4px;color:#64748b;">KODE LAPORAN</div>' +
+              '<div class="mono-code" style="padding-top:5px;font-size:22px;line-height:28px;font-weight:700;letter-spacing:0.6px;color:#0f4c9c;font-family:Consolas,\'Courier New\',monospace;">' + safeId + '</div>' +
+            '</td></tr>' +
+          '</table>' +
+          '<div style="padding-top:28px;padding-bottom:12px;font-size:12px;line-height:18px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#091f3f;">Detail Laporan</div>' +
+          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">' + detailsHtml + '</table>' +
+          '<div style="padding-top:22px;font-size:13px;line-height:21px;color:#64748b;">' + (newStatus === "OPEN" ? "Laporan Anda akan segera diproses oleh tim teknisi. Anda akan mendapatkan notifikasi selanjutnya ketika status laporan berubah menjadi PROGRESS." : newStatus === "PROGRESS" ? "Tim teknisi sedang menangani laporan Anda. Mohon menunggu proses penyelesaian perbaikan." : "Proses perbaikan telah selesai. Jika Anda masih menemukan masalah, silakan buat laporan baru atau hubungi Building Management.") + '</div>' +
+          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:28px auto 14px auto;">' +
+            '<tr><td align="center">' +
+              '<!--[if mso]>' +
+              '<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="' + historyUrl + '" style="height:46px;v-text-anchor:middle;width:270px;" arcsize="18%" stroke="f" fillcolor="#0f4c9c">' +
+                '<w:anchorlock/>' +
+                '<center style="color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:bold;letter-spacing:0.6px;">LIHAT DETAIL LAPORAN</center>' +
+              '</v:roundrect>' +
+              '<![endif]-->' +
+              '<!--[if !mso]><!-- -->' +
+              '<a href="' + historyUrl + '" target="_blank" style="display:inline-block;background-color:#0f4c9c;color:#ffffff;font-family:\'Segoe UI\',Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;font-weight:700;letter-spacing:0.6px;text-decoration:none;padding:14px 28px;border-radius:8px;">LIHAT DETAIL LAPORAN</a>' +
+              '<!--<![endif]-->' +
+            '</td></tr>' +
+          '</table>' +
+          '<div style="padding-bottom:6px;text-align:center;font-size:11px;line-height:18px;color:#8793a3;">Tombol tidak berfungsi? Buka: <a href="' + safeString(appUrl) + '" target="_blank" style="color:#0f4c9c;text-decoration:underline;">bcs-radiant.vercel.app</a></div>' +
+        '</td></tr>' +
+        '<tr><td bgcolor="#091f3f" class="px-mobile" style="background-color:#091f3f;padding:24px 36px;text-align:center;border-top:3px solid #c8a64b;">' +
+          '<div style="font-size:13px;line-height:19px;font-weight:700;letter-spacing:1px;color:#ffffff;">BUILDING CARE SYSTEM</div>' +
+          '<div style="padding-top:3px;font-size:10px;line-height:16px;letter-spacing:1.8px;color:#d9b85f;">RADIANT GROUP &nbsp;|&nbsp; DURI</div>' +
+          '<div style="padding-top:12px;font-size:11px;line-height:17px;color:#b9c9de;">Email ini dikirim secara otomatis oleh sistem BCS. Mohon tidak membalas email ini.</div>' +
+          '<div style="padding-top:8px;font-size:11px;line-height:17px;color:#b9c9de;">Powered by <a href="https://api.whatsapp.com/send?phone=6282167472765&amp;text=Haii%20..%F0%9F%91%8B" target="_blank" style="color:#ffffff;text-decoration:none;font-weight:700;">assyaref.dev</a></div>' +
+        '</td></tr>' +
+      '</table>' +
+      '<!--[if mso]></td></tr></table><![endif]-->' +
+      '<div style="padding-top:14px;font-size:11px;line-height:16px;color:#7b8a9e;text-align:center;">&copy; ' + safeString(year) + ' Radiant Group. All rights reserved.</div>' +
+    '</td></tr>' +
+  '</table>' +
+'</body>' +
+'</html>';
 
     var plainText = title + "\n\nID: " + id + "\nStatus: " + newStatus + "\nKategori: " + kategori + "\nLokasi: " + lokasi + "\nDeskripsi: " + deskripsi + "\n\nLihat detail: " + historyUrl;
 

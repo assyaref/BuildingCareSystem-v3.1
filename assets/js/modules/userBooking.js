@@ -45,7 +45,9 @@ const UserBookingModule=(()=>{
     $('empNik').textContent = nik;
     $('empDept').textContent = dept;
     $('empEmail').textContent = email;
+    $('empAvatar').textContent = (nama||'U').trim().charAt(0).toUpperCase()||'U';
     $('formDate').value = todayStr();
+    $('formDate').min = todayStr();
     $('formStart').value = '09:00';
     $('formEnd').value = '10:00';
     $('filterDate').value = todayStr();
@@ -65,7 +67,16 @@ const UserBookingModule=(()=>{
     $('closeDetailModal').addEventListener('click',closeDetailModal);
     $('submitBookingBtn').addEventListener('click',submitBooking);
     $('formRoom').addEventListener('change',onRoomChange);
-    ['formTitle','formAgenda','formDate','formStart','formEnd','formParticipants','formNotes','formRoom'].forEach(id=>$(id).addEventListener('input',updateSummary));
+    ['formTitle','formAgenda','formDate','formStart','formEnd','formParticipants','formNotes','formRoom'].forEach(id=>$(id).addEventListener('input',function(){
+      this.classList.remove('invalid');
+      updateSummary();
+    }));
+    $('formStart').addEventListener('change',function(){
+      const s=toMin(this.value); const e=toMin($('formEnd').value);
+      if(s>=0 && (e<0 || e<=s)) $('formEnd').value=String(Math.floor((s+60)/60)).padStart(2,'0')+':'+String((s+60)%60).padStart(2,'0');
+      checkRoomConflict(); updateSummary();
+    });
+    ['formDate','formStart','formEnd'].forEach(id=>$(id).addEventListener('change',checkRoomConflict));
     $('filterSearch').addEventListener('input',renderRooms);
     $('filterCapacity').addEventListener('input',renderRooms);
     $('filterDate').addEventListener('change',()=>{ loadAvailability(); });
@@ -88,6 +99,7 @@ const UserBookingModule=(()=>{
     $('bookingModal').setAttribute('aria-hidden','false');
     document.body.style.overflow='hidden';
     if(roomId){ $('formRoom').value=roomId; onRoomChange(); }
+    checkRoomConflict();
     updateSummary();
     setTimeout(()=> $('formRoom').focus(), 100);
   }
@@ -222,31 +234,57 @@ const UserBookingModule=(()=>{
     const roomId=$('formRoom').value;
     state.selectedRoomId=roomId;
     const room=state.rooms.find(r=>String(r.id)===String(roomId));
-    $('roomCapacityInfo').textContent = room ? `Kapasitas maksimum: ${room.capacity} orang. Lokasi: ${room.location||room.building||'-'}` : '';
+    const capEl=$('roomCapacityInfo');
+    if(room){
+      capEl.classList.remove('hidden');
+      capEl.innerHTML=`<i class="fa-solid fa-users"></i>Kapasitas ${esc(room.capacity)} orang${(room.location||room.building)?` · ${esc(room.location||room.building)}`:''}`;
+      $('formParticipants').max=String(room.capacity||'');
+    }else{
+      capEl.classList.add('hidden'); capEl.innerHTML='';
+      $('formParticipants').removeAttribute('max');
+    }
     const fac=(room?.facilities||[]).filter(f=>f && (f.available===true||f.available==='true'||f.available===undefined));
     if(!fac.length){ $('facilityOptions').innerHTML=''; $('facilityHint').textContent = room ? 'Belum ada fasilitas terdaftar untuk ruang ini.' : 'Pilih ruang untuk melihat fasilitas.'; }
     else {
       $('facilityHint').textContent='Pilih fasilitas yang dibutuhkan:';
-      $('facilityOptions').innerHTML = fac.map(f=>{ const name=typeof f==='string'?f:(f.name||''); return `<label class="facility-pill"><input type="checkbox" name="fac" value="${esc(name)}"> <span>${esc(name)}</span></label>`; }).join('');
-      $('facilityOptions').querySelectorAll('input').forEach(i=>i.addEventListener('change',updateSummary));
+      $('facilityOptions').innerHTML = fac.map(f=>{ const name=typeof f==='string'?f:(f.name||''); return `<label class="facility-chip"><input type="checkbox" name="fac" value="${esc(name)}"><span class="tick"><i class="fa-solid fa-check"></i></span><span>${esc(name)}</span></label>`; }).join('');
+      $('facilityOptions').querySelectorAll('input').forEach(i=>i.addEventListener('change',function(){ this.closest('.facility-chip').classList.toggle('active',this.checked); updateSummary(); }));
     }
     renderRooms();
+    checkRoomConflict();
     updateSummary();
+  }
+  function checkRoomConflict(){
+    const el=$('roomConflict');
+    if(!el) return;
+    const roomId=$('formRoom').value;
+    const date=$('formDate').value;
+    const sMin=toMin($('formStart').value), eMin=toMin($('formEnd').value);
+    const show=(cls,msg)=>{ el.className='conflict-note '+cls; el.innerHTML=`<i class="fa-solid ${cls==='ok'?'fa-circle-check':'fa-triangle-exclamation'}"></i>${msg}`; el.classList.remove('hidden'); };
+    if(!roomId || !date || sMin<0 || eMin<0 || eMin<=sMin){ el.classList.add('hidden'); return; }
+    if(date !== ($('filterDate').value||todayStr())){ el.classList.add('hidden'); return; }
+    const a=state.availability.find(x=>String(x.room_id)===String(roomId));
+    if(!a || !Array.isArray(a.bookings)){ el.classList.add('hidden'); return; }
+    const conflict=a.bookings.some(b=>{ const bs=toMin(b.start_time), be=toMin(b.end_time); return bs>=0&&be>=0 && sMin<be && eMin>bs; });
+    if(conflict) show('','Ruang sudah terpakai pada jam ini. Pilih waktu lain.');
+    else show('ok','Slot waktu tersedia. Siap diajukan.');
   }
   function getSelectedFacilities(){ return Array.from(document.querySelectorAll('input[name="fac"]:checked')).map(i=>i.value); }
 
   function updateSummary(){
     const room=state.rooms.find(r=>String(r.id)===String($('formRoom').value));
     const facilities=getSelectedFacilities();
+    const start=$('formStart').value, end=$('formEnd').value;
     const items=[
-      ['Ruang', room?room.room_name:'-'],
-      ['Tanggal', fmtDate($('formDate').value)],
-      ['Waktu', ($('formStart').value||'-')+' - '+($('formEnd').value||'-')+' WIB'],
-      ['Peserta', ($('formParticipants').value||'-') + (room? ' / '+room.capacity+' maks':'')],
-      ['Fasilitas', facilities.length? facilities.join(', ') : '-'],
-      ['Judul', $('formTitle').value || '-']
+      ['Judul', $('formTitle').value || '-', true],
+      ['Ruang', room?room.room_name:'-', false],
+      ['Tanggal', fmtDate($('formDate').value), false],
+      ['Waktu', (start||'-')+' - '+(end||'-')+' WIB', false],
+      ['Durasi', calcDuration(start,end), false],
+      ['Peserta', ($('formParticipants').value||'-') + (room? ' / '+room.capacity+' maks':'') , false],
+      ['Fasilitas', facilities.length? facilities.join(', ') : '-', true]
     ];
-    $('bookingSummary').innerHTML = items.map(([k,v])=>`<div class="flex justify-between gap-3"><span class="text-slate-500">${esc(k)}</span><span class="font-semibold text-right">${esc(v)}</span></div>`).join('');
+    $('bookingSummary').innerHTML = items.map(([k,v,wide])=>`<div class="summary-item ${wide?'wide':''}"><div class="summary-key">${esc(k)}</div><div class="summary-val">${esc(v)}</div></div>`).join('');
   }
 
   async function submitBooking(){
@@ -264,19 +302,25 @@ const UserBookingModule=(()=>{
       department: state.user.departemen || state.user.department || Session?.getDept?.() || '',
       company: 'Radiant Group Duri'
     };
-    const errors=[];
-    if(!payload.meeting_title) errors.push('Judul meeting wajib diisi.');
-    if(!payload.agenda) errors.push('Agenda meeting wajib diisi.');
-    if(!payload.room_id) errors.push('Ruang meeting wajib dipilih.');
-    if(!payload.booking_date) errors.push('Tanggal meeting wajib diisi.');
-    if(!payload.start_time || !payload.end_time) errors.push('Waktu mulai dan selesai wajib diisi.');
-    if(payload.start_time && payload.end_time && toMin(payload.end_time) <= toMin(payload.start_time)) errors.push('Waktu selesai harus lebih besar dari waktu mulai.');
-    if(!payload.participant_count || payload.participant_count < 1) errors.push('Jumlah peserta wajib diisi.');
-    if(room && payload.participant_count > Number(room.capacity||0)) errors.push('Jumlah peserta melebihi kapasitas maksimum ruangan.');
-    if(payload.booking_date && payload.booking_date < todayStr()) errors.push('Tanggal meeting tidak boleh di masa lalu.');
-    if(errors.length){ Swal.fire({icon:'warning',title:'Validasi',html:'<ul style="text-align:left;margin:0;padding-left:18px">'+errors.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>',confirmButtonColor:'#1e5eff'}); return; }
+    const errors=[]; const invalid=[];
+    const fail=(field,msg)=>{ errors.push(msg); invalid.push(field); };
+    if(!payload.meeting_title) fail('formTitle','Judul meeting wajib diisi.');
+    if(!payload.agenda) fail('formAgenda','Agenda meeting wajib diisi.');
+    if(!payload.room_id) fail('formRoom','Ruang meeting wajib dipilih.');
+    if(!payload.booking_date) fail('formDate','Tanggal meeting wajib diisi.');
+    if(!payload.start_time || !payload.end_time){ fail('formStart','Waktu mulai dan selesai wajib diisi.'); fail('formEnd','Waktu mulai dan selesai wajib diisi.'); }
+    if(payload.start_time && payload.end_time && toMin(payload.end_time) <= toMin(payload.start_time)){ fail('formEnd','Waktu selesai harus lebih besar dari waktu mulai.'); }
+    if(!payload.participant_count || payload.participant_count < 1) fail('formParticipants','Jumlah peserta wajib diisi.');
+    if(room && payload.participant_count > Number(room.capacity||0)) fail('formParticipants','Jumlah peserta melebihi kapasitas maksimum ruangan.');
+    if(payload.booking_date && payload.booking_date < todayStr()) fail('formDate','Tanggal meeting tidak boleh di masa lalu.');
+    if(errors.length){
+      document.querySelectorAll('.field.invalid').forEach(el=>el.classList.remove('invalid'));
+      invalid.forEach(id=>$(id)&&$(id).classList.add('invalid'));
+      if(invalid[0] && $(invalid[0])) $(invalid[0]).scrollIntoView({behavior:'smooth',block:'center'});
+      Swal.fire({icon:'warning',title:'Validasi',html:'<ul style="text-align:left;margin:0;padding-left:18px">'+[...new Set(errors)].map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>',confirmButtonColor:'#1e5eff'}); return;
+    }
 
-    const btn=$('submitBookingBtn'); btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-spinner fa-spin mr-2"></i>Mengirim...';
+    const btn=$('submitBookingBtn'); btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...';
     try{
       const res=await api('createMeetingBooking', payload);
       if(res && res.success){
@@ -290,13 +334,15 @@ const UserBookingModule=(()=>{
         Swal.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal mengirim booking.',confirmButtonColor:'#1e5eff'});
       }
     }catch(e){ console.error(e); Swal.fire({icon:'error',title:'Error',text:e.message||String(e),confirmButtonColor:'#1e5eff'}); }
-    finally{ btn.disabled=false; btn.innerHTML='Ajukan Booking'; }
+    finally{ btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-paper-plane"></i> Ajukan Booking'; }
   }
 
   function resetForm(){
     $('formTitle').value=''; $('formAgenda').value=''; $('formNotes').value=''; $('formParticipants').value='';
     $('formDate').value=todayStr(); $('formStart').value='09:00'; $('formEnd').value='10:00';
-    document.querySelectorAll('input[name="fac"]').forEach(i=>i.checked=false);
+    document.querySelectorAll('input[name="fac"]').forEach(i=>{ i.checked=false; i.closest('.facility-chip')?.classList.remove('active'); });
+    document.querySelectorAll('.field.invalid').forEach(el=>el.classList.remove('invalid'));
+    $('roomConflict')?.classList.add('hidden');
     updateSummary();
   }
 

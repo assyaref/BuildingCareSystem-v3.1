@@ -42,20 +42,72 @@
     .btn-secondary{background:#eff6ff;color:#1e5eff;border:none;padding:10px 12px;border-radius:10px;font-size:12px;font-weight:700}
     .chip{padding:7px 12px;border-radius:999px;background:#f3f4f6;color:#64748b;font-size:11px;font-weight:700;border:1px solid transparent;white-space:nowrap}
     .chip.active{background:#1e5eff;color:#fff}
-    .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:flex-end;justify-content:center;z-index:9999;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fadeIn 0.25s ease forwards}
+    .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:9999;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fadeIn 0.25s ease forwards;padding:16px}
     .modal-overlay.show{display:flex}
     @keyframes fadeIn{from{opacity:0}to{opacity:1}}
-    .bottom-sheet{width:100%;max-width:480px;max-height:92dvh;background:#fff;border-radius:24px 24px 0 0;overflow:hidden;display:flex;flex-direction:column;animation:slideUp 0.35s cubic-bezier(0.4,0,0.2,1) forwards;transform:translateY(100%)}
-    @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+    .bottom-sheet{width:100%;max-width:680px;max-height:90dvh;min-height:0;background:#fff;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;animation:scaleIn 0.35s cubic-bezier(0.4,0,0.2,1) forwards;transform:scale(0.95);box-shadow:0 25px 50px -12px rgba(0,0,0,.25)}
+    @keyframes scaleIn{from{transform:scale(0.95);opacity:0}to{transform:scale(1);opacity:1}}
     .sheet-handle{width:40px;height:5px;background:#e2e8f0;border-radius:99px;margin:0 auto 14px;flex-shrink:0}
-    .sheet-header{padding:16px 20px 12px;border-bottom:1px solid #eef2f7;flex-shrink:0;background:#fff;position:sticky;top:0;z-index:10}
-    .sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 20px 16px;overscroll-behavior:contain}
+    .sheet-header{padding:20px 24px 16px;border-bottom:1px solid #eef2f7;flex-shrink:0;background:#fff}
+    .sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 24px 20px;overscroll-behavior:contain}
     .sheet-body::-webkit-scrollbar{display:none}
-    .sheet-footer{flex-shrink:0;padding:14px 20px calc(18px + env(safe-area-inset-bottom));border-top:1px solid #eef2f7;background:#fff;position:sticky;bottom:0;z-index:10}
+    .sheet-footer{flex-shrink:0;width:100%;box-sizing:border-box;padding:16px 24px;border-top:1px solid #eef2f7;background:#fff;display:flex;justify-content:flex-end;gap:12px;align-items:center} .sheet-footer button{box-sizing:border-box;min-width:auto;max-width:none;flex:0 0 auto !important}
+    @media(max-width:768px){
+      .modal-overlay{align-items:flex-end;padding:0}
+      .bottom-sheet{max-width:100%;max-height:92dvh;border-radius:20px 20px 0 0;animation:slideUp 0.35s cubic-bezier(0.4,0,0.2,1) forwards;transform:translateY(100%)}
+      @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+      .sheet-header{padding:16px 20px 12px}
+      .sheet-body{padding:0 20px 16px}
+      .sheet-footer{padding:14px 20px calc(18px + env(safe-area-inset-bottom));justify-content:stretch;gap:12px} .sheet-footer button{flex:1 !important}
+    }
     .section-title{font-size:13px;font-weight:800;color:#0f172a;margin-bottom:10px}
     .muted{color:#64748b;font-size:12px}
     .facility-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;background:#f8fafc;border:1px solid #e5e7eb;font-size:11px;color:#334155;margin:0 6px 6px 0}
     .facility-pill input{accent-color:#1e5eff}
+    .form-section{margin-bottom:20px}
+    .section-head{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+    .section-ico{width:28px;height:28px;border-radius:9px;background:#eff6ff;color:#1e5eff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+    .section-head h4{margin:0;font-size:13px;font-weight:800;color:#0f172a;letter-spacing:-.1px}
+    .req{color:#dc2626;font-weight:800}
+    .field.invalid{border-color:#dc2626;background:#fef2f2}
+    .field.invalid:focus{box-shadow:0 0 0 4px rgba(220,38,38,.12);background:#fff}
+    .emp-strip{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#eff6ff,#f8fbff);border:1px solid #dbeafe;margin:18px 0 20px}
+    .emp-avatar{width:42px;height:42px;border-radius:50%;background:#1e5eff;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;flex-shrink:0}
+    .emp-name{font-size:14px;font-weight:800;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .emp-meta{font-size:11px;color:#64748b;display:flex;align-items:center;gap:6px;margin-top:1px;flex-wrap:wrap}
+    .emp-email{font-size:11px;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+    .emp-badge{margin-left:auto;font-size:10px;font-weight:800;color:#1e5eff;background:#fff;border:1px solid #dbeafe;border-radius:999px;padding:4px 9px;white-space:nowrap;flex-shrink:0}
+    .emp-badge i{font-size:9px;margin-right:2px}
+    @media(max-width:420px){.emp-badge{display:none}}
+    .facility-chip{position:relative;display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;background:#f8fafc;border:1.5px solid #e2e8f0;font-size:12px;font-weight:600;color:#334155;margin:0 8px 8px 0;cursor:pointer;transition:all .18s ease;user-select:none}
+    .facility-chip input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+    .facility-chip .tick{width:16px;height:16px;border-radius:50%;border:1.5px solid #cbd5e1;display:inline-flex;align-items:center;justify-content:center;font-size:8px;color:transparent;background:#fff;transition:all .18s ease;flex-shrink:0}
+    .facility-chip:hover{border-color:#bfdbfe;background:#f1f7ff}
+    .facility-chip.active{border-color:#1e5eff;background:#eff6ff;color:#1e40af}
+    .facility-chip.active .tick{background:#1e5eff;border-color:#1e5eff;color:#fff}
+    .capacity-tag{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 10px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:11px;font-weight:700}
+    .capacity-tag.hidden{display:none}
+    .capacity-tag i{color:#1e5eff;font-size:10px}
+    .conflict-note{display:flex;align-items:center;gap:6px;margin-top:8px;padding:7px 10px;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:700}
+    .conflict-note.ok{background:#f0fdf4;color:#15803d}
+    .conflict-note.hidden{display:none}
+    .summary-card{border:1px solid #e2e8f0;border-radius:16px;background:linear-gradient(180deg,#f8fafc,#f1f5f9);padding:14px;margin-top:2px}
+    .summary-head{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:#0f172a;margin-bottom:10px}
+    .summary-head i{color:#1e5eff}
+    .summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+    .summary-item{min-width:0}
+    .summary-item.wide{grid-column:1/-1}
+    .summary-key{font-size:10px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+    .summary-val{font-size:12px;font-weight:700;color:#0f172a;overflow:hidden;text-overflow:ellipsis;word-break:break-word}
+    .sheet-icon{width:40px;height:40px;border-radius:12px;background:#eff6ff;color:#1e5eff;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+    .footer-actions{display:flex;gap:12px;align-items:center}
+    @media(max-width:768px){.footer-actions{flex:1;width:100%}.footer-actions button{flex:1}}
+    .btn-submit{background:#1e5eff;color:#fff;border:none;padding:14px 22px;border-radius:14px;font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 20px rgba(30,94,255,.25);min-height:48px;cursor:pointer;transition:all .18s ease}
+    .btn-submit:hover{background:#174fe0;transform:translateY(-1px)}
+    .btn-submit:active{transform:translateY(0)}
+    .btn-submit:disabled{opacity:.65;cursor:not-allowed;transform:none}
+    .btn-cancel{background:#fff;color:#475569;border:1.5px solid #e2e8f0;padding:14px 22px;border-radius:14px;font-weight:800;font-size:14px;min-height:48px;cursor:pointer;transition:all .18s ease}
+    .btn-cancel:hover{background:#f8fafc;border-color:#cbd5e1}
     .booking-item{border:1px solid #e5e7eb;border-radius:14px;padding:12px;background:#fff;margin-bottom:10px}
     .empty{padding:28px 16px;text-align:center;color:#94a3b8;font-size:13px}
     .mini-label{font-size:12px;font-weight:700;color:#334155;margin-bottom:8px;display:block}
@@ -140,11 +192,14 @@
   <div class="modal-overlay" id="bookingModal" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">
     <div class="bottom-sheet" id="bookingSheet">
       <div class="sheet-header">
-        <div class="sheet-handle"></div>
+        <div class="sheet-handle md:hidden"></div>
         <div class="flex items-start justify-between gap-3">
-          <div class="flex-1">
-            <h3 id="bookingModalTitle" class="text-lg font-extrabold text-slate-900 m-0">Form Booking Meeting</h3>
-            <p class="muted m-0 mt-1">Lengkapi detail reservasi. Booking akan menunggu persetujuan admin.</p>
+          <div class="flex items-start gap-3">
+            <div class="sheet-icon"><i class="fa-solid fa-calendar-plus"></i></div>
+            <div>
+              <h3 id="bookingModalTitle" class="text-lg font-extrabold text-slate-900 m-0">Form Booking Meeting</h3>
+              <p class="muted m-0 mt-1">Lengkapi detail reservasi. Booking akan menunggu persetujuan admin.</p>
+            </div>
           </div>
           <button id="closeBookingModal" class="text-slate-400 text-xl border-0 bg-transparent p-1 hover:text-slate-600 transition-colors" aria-label="Tutup form booking">
             <i class="fa-solid fa-xmark"></i>
@@ -152,40 +207,60 @@
         </div>
       </div>
       <div class="sheet-body">
-        <div class="mb-4 p-3 rounded-xl bg-blue-50 border border-blue-100">
-          <div class="section-title mb-2">Informasi Pegawai</div>
-          <div class="grid grid-cols-2 gap-2 text-xs text-slate-700">
-            <div><span class="text-slate-500">Nama</span><div class="font-semibold" id="empName">-</div></div>
-            <div><span class="text-slate-500">NIK</div><div class="font-semibold" id="empNik">-</div></div>
-            <div><span class="text-slate-500">Departemen</span><div class="font-semibold" id="empDept">-</div></div>
-            <div><span class="text-slate-500">Email</span><div class="font-semibold break-all" id="empEmail">-</div></div>
+        <div class="emp-strip">
+          <div class="emp-avatar" id="empAvatar">U</div>
+          <div class="min-w-0">
+            <div class="emp-name" id="empName">-</div>
+            <div class="emp-meta"><span id="empDept">-</span><span class="dot" style="width:3px;height:3px;border-radius:50%;background:#cbd5e1;display:inline-block"></span><span id="empNik">-</span></div>
+            <div class="emp-email" id="empEmail">-</div>
+          </div>
+          <span class="emp-badge"><i class="fa-solid fa-user-check"></i>Pemesan</span>
+        </div>
+
+        <div class="form-section">
+          <div class="section-head"><span class="section-ico"><i class="fa-solid fa-pen-to-square"></i></span><h4>Detail Meeting</h4></div>
+          <div class="space-y-3">
+            <div><label class="mini-label">Judul Meeting <span class="req">*</span></label><input id="formTitle" class="field" placeholder="Contoh: Weekly Coordination Meeting" /></div>
+            <div><label class="mini-label">Agenda Meeting <span class="req">*</span></label><textarea id="formAgenda" class="field" rows="3" placeholder="Jelaskan agenda meeting..."></textarea></div>
           </div>
         </div>
 
-        <div class="space-y-3">
-          <div><label class="mini-label">Judul Meeting *</label><input id="formTitle" class="field" placeholder="Contoh: Weekly Coordination Meeting" /></div>
-          <div><label class="mini-label">Agenda Meeting *</label><textarea id="formAgenda" class="field" rows="3" placeholder="Jelaskan agenda meeting..."></textarea></div>
-          <div><label class="mini-label">Ruang Meeting *</label><select id="formRoom" class="field"></select><div class="muted mt-1" id="roomCapacityInfo"></div></div>
-          <div class="grid grid-cols-2 gap-2">
-            <div><label class="mini-label">Tanggal *</label><input id="formDate" type="date" class="field" /></div>
-            <div><label class="mini-label">Jumlah Peserta *</label><input id="formParticipants" type="number" min="1" class="field" placeholder="0" /></div>
-            <div><label class="mini-label">Mulai *</label><input id="formStart" type="time" class="field" /></div>
-            <div><label class="mini-label">Selesai *</label><input id="formEnd" type="time" class="field" /></div>
+        <div class="form-section">
+          <div class="section-head"><span class="section-ico"><i class="fa-solid fa-door-open"></i></span><h4>Ruang &amp; Waktu</h4></div>
+          <div class="space-y-3">
+            <div>
+              <label class="mini-label">Ruang Meeting <span class="req">*</span></label>
+              <select id="formRoom" class="field"></select>
+              <div class="capacity-tag hidden" id="roomCapacityInfo"></div>
+              <div class="conflict-note hidden" id="roomConflict"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="mini-label">Tanggal <span class="req">*</span></label><input id="formDate" type="date" class="field" /></div>
+              <div><label class="mini-label">Jumlah Peserta <span class="req">*</span></label><input id="formParticipants" type="number" min="1" class="field" placeholder="0" /></div>
+              <div><label class="mini-label">Mulai <span class="req">*</span></label><input id="formStart" type="time" class="field" /></div>
+              <div><label class="mini-label">Selesai <span class="req">*</span></label><input id="formEnd" type="time" class="field" /></div>
+            </div>
           </div>
-          <div><label class="mini-label">Fasilitas yang dibutuhkan</label><div id="facilityOptions" class="mt-1"></div><div class="muted" id="facilityHint">Pilih ruang untuk melihat fasilitas.</div></div>
-          <div><label class="mini-label">Catatan Tambahan</label><textarea id="formNotes" class="field" rows="2" placeholder="Opsional"></textarea></div>
         </div>
 
-        <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <div class="section-title mb-2">Ringkasan Booking</div>
-          <div id="bookingSummary" class="text-xs text-slate-700 space-y-1"></div>
+        <div class="form-section">
+          <div class="section-head"><span class="section-ico"><i class="fa-solid fa-wand-magic-sparkles"></i></span><h4>Fasilitas &amp; Catatan</h4></div>
+          <div class="space-y-3">
+            <div><label class="mini-label">Fasilitas yang dibutuhkan</label><div id="facilityOptions" class="mt-1"></div><div class="muted" id="facilityHint">Pilih ruang untuk melihat fasilitas.</div></div>
+            <div><label class="mini-label">Catatan Tambahan</label><textarea id="formNotes" class="field" rows="2" placeholder="Opsional"></textarea></div>
+          </div>
         </div>
-        <div style="height:16px"></div>
+
+        <div class="summary-card">
+          <div class="summary-head"><i class="fa-solid fa-receipt"></i> Ringkasan Booking</div>
+          <div id="bookingSummary" class="summary-grid"></div>
+        </div>
+        <div style="height:12px"></div>
       </div>
       <div class="sheet-footer">
-        <div class="grid grid-cols-2 gap-3">
-          <button id="cancelFormBtn" class="py-3.5 rounded-xl border border-slate-200 font-bold text-slate-700 bg-white hover:bg-slate-50 transition-colors min-h-[48px]">Batal</button>
-          <button id="submitBookingBtn" class="py-3.5 rounded-xl bg-[#1e5eff] font-bold text-white hover:bg-blue-600 transition-colors shadow-lg shadow-blue-500/20 min-h-[48px]">Ajukan Booking</button>
+        <div class="footer-actions">
+          <button id="cancelFormBtn" class="btn-cancel">Batal</button>
+          <button id="submitBookingBtn" class="btn-submit"><i class="fa-solid fa-paper-plane"></i> Ajukan Booking</button>
         </div>
       </div>
     </div>
@@ -194,7 +269,7 @@
   <div class="modal-overlay" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
     <div class="bottom-sheet" id="detailSheet">
       <div class="sheet-header">
-        <div class="sheet-handle"></div>
+        <div class="sheet-handle md:hidden"></div>
         <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <h3 id="detailModalTitle" class="text-lg font-extrabold text-slate-900 m-0">Detail Booking</h3>

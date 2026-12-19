@@ -320,12 +320,22 @@
     const y=state.currentMonth.getFullYear(), m=state.currentMonth.getMonth();
     $('currentMonth').textContent = new Date(y,m,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
     const first=new Date(y,m,1).getDay(); const days=new Date(y,m+1,0).getDate();
+    const todayIso = isoOf(new Date());
     let html=''; for(let i=0;i<first;i++) html+='<div></div>';
     for(let d=1; d<=days; d++){
       const date=new Date(y,m,d); const iso=isoOf(date);
       const isSelected = iso===isoOf(state.selectedDate);
+      const isToday = iso===todayIso;
       const count = state.bookings.filter(b=>String(b.booking_date)===iso && ['PENDING','APPROVED'].includes(String(b.status).toUpperCase())).length;
-      html += '<div class="calendar-day '+(isSelected?'selected':'')+'" data-date="'+iso+'" title="'+count+' booking">'+d+(count?'<div style="font-size:9px;line-height:1">'+count+'</div>':'')+'</div>';
+      const booked = count > 0;
+      const cls = ['calendar-day', isSelected?'selected':'', isToday?'today':'', booked?'booked':''].filter(Boolean).join(' ');
+      const wm = booked ? '<span class="day-watermark">BOOKED</span>' : '';
+      const badge = booked ? '<span class="day-booked-count">'+count+'</span>' : '';
+      html += '<div class="'+cls+'" data-date="'+iso+'" title="'+(booked?count+' booking (terisi)':'Tersedia')+'">'
+        + wm
+        + '<span class="day-num">'+d+'</span>'
+        + badge
+        + '</div>';
     }
     $('calendarDays').innerHTML=html;
     $('calendarDays').querySelectorAll('[data-date]').forEach(el=>el.addEventListener('click',()=>{ state.selectedDate=new Date(el.dataset.date+'T00:00:00'); renderCalendar(); renderDaySchedule(); }));

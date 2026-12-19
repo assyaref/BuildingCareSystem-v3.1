@@ -1,14 +1,14 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="description" content="Booking Ruang Meeting — Building Care System Enterprise">
+    <meta name="description" content="Booking Ruang Meeting â€” Building Care System Enterprise">
     <meta name="author" content="Radiant Group Duri">
 
-    <title>Booking Ruang Meeting — Building Care System</title>
+    <title>Booking Ruang Meeting â€” Building Care System</title>
 
     <link rel="icon" type="image/png" href="assets/img/logo.png">
 
@@ -469,6 +469,9 @@
             font-size: 12.5px;
             color: #475569;
             transition: all .2s ease;
+            position: relative;
+            overflow: hidden;
+            min-height: 52px;
         }
         .calendar-day:hover { background: rgba(37, 99, 235, .08); transform: translateY(-1px); }
         .calendar-day.selected {
@@ -479,6 +482,28 @@
         .calendar-day.today { border: 2px solid rgba(124, 58, 237, .55); }
         .calendar-day.selected.today { border-color: rgba(255,255,255,.75); }
         [data-theme="dark"] .calendar-day { color: #cbd5e1; }
+        .calendar-day.booked {
+            background: linear-gradient(180deg, rgba(254,242,242,.95), rgba(255,255,255,1));
+            border: 1px solid rgba(248, 113, 113, .35);
+        }
+        .calendar-day.booked:not(.selected) .day-num { color: #b91c1c; font-weight: 700; }
+        .calendar-day .day-num { position: relative; z-index: 2; font-size: 13px; line-height: 1; }
+        .calendar-day .day-watermark {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            font-size: 8px; font-weight: 900; letter-spacing: .08em; color: rgba(220, 38, 38, .18);
+            transform: rotate(-24deg); pointer-events: none; z-index: 1; text-transform: uppercase; white-space: nowrap;
+        }
+        .calendar-day .day-booked-count {
+            position: relative; z-index: 2; margin-top: 3px; min-width: 18px; padding: 1px 5px;
+            border-radius: 999px; background: #ef4444; color: #fff; font-size: 9px; font-weight: 800;
+            line-height: 1.2; text-align: center; box-shadow: 0 4px 10px rgba(239,68,68,.28);
+        }
+        .calendar-day.selected .day-watermark { color: rgba(255,255,255,.22); }
+        .calendar-day.selected .day-booked-count { background: rgba(255,255,255,.25); color: #fff; box-shadow: none; }
+        .calendar-day.selected.booked { border-color: transparent; }
+        [data-theme="dark"] .calendar-day.booked { background: rgba(127, 29, 29, .22); border-color: rgba(248,113,113,.35); }
+        [data-theme="dark"] .calendar-day.booked:not(.selected) .day-num { color: #fca5a5; }
+        [data-theme="dark"] .calendar-day .day-watermark { color: rgba(248, 113, 113, .2); }
         #daySchedule > div {
             border: 1px solid var(--mr-line) !important;
             border-left: 4px solid #22c55e !important;
@@ -706,6 +731,7 @@
                                 <span><i style="background:#f59e0b"></i> Menunggu</span>
                                 <span><i style="background:#22c55e"></i> Disetujui</span>
                                 <span><i style="background:#2563eb"></i> Dipilih</span>
+                                <span><i style="background:#ef4444"></i> Terisi (Booked)</span>
                             </div>
                             <hr>
                             <div class="mini mb-2">Jadwal tanggal terpilih: <span id="selectedDateLabel" class="fw-semibold"></span></div>
@@ -854,3 +880,6 @@
     </script>
 </body>
 </html>
+
+
+

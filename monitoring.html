@@ -415,122 +415,7 @@
             background: #ffe6e6;
             color: #e74c3c;
         }
-
-        .stat-card {
-            background: var(--bg-card);
-            border-radius: 20px;
-            padding: 20px;
-            box-shadow: var(--shadow);
-            border: 1px solid var(--border-color);
-            transition: all 0.3s ease;
-            height: 100%;
-            text-align: center;
-        }
-        .stat-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
-        }
-        /* ===== GOOGLE SERVICE LOGO — LARGE & ELEGANT ===== */
-        .stat-card .stat-icon.service-brand {
-            width: 88px;
-            height: 88px;
-            margin: 0 auto 16px;
-            border-radius: 24px;
-            background: linear-gradient(145deg, #ffffff, #f8fafc) !important;
-            border: 1px solid rgba(148, 163, 184, 0.18);
-            box-shadow:
-                0 12px 28px rgba(15, 23, 42, 0.08),
-                inset 0 1px 0 rgba(255, 255, 255, 0.9);
-            position: relative;
-            overflow: hidden;
-            transition: transform .3s ease, box-shadow .3s ease;
-        }
-
-        .stat-card .stat-icon.service-brand::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(135deg, rgba(255,255,255,.55), transparent 55%);
-            pointer-events: none;
-        }
-
-        .stat-card .service-logo {
-            width: 54px;
-            height: 54px;
-            object-fit: contain;
-            display: block;
-            position: relative;
-            z-index: 1;
-            filter: drop-shadow(0 5px 8px rgba(15, 23, 42, 0.12));
-            transition: transform .3s ease;
-        }
-
-        .stat-card:hover .stat-icon.service-brand {
-            transform: translateY(-4px);
-            box-shadow:
-                0 18px 36px rgba(15, 23, 42, 0.12),
-                inset 0 1px 0 rgba(255, 255, 255, 0.95);
-        }
-
-        .stat-card:hover .service-logo {
-            transform: scale(1.08);
-        }
-
-        [data-theme="dark"] .stat-card .stat-icon.service-brand {
-            background: linear-gradient(145deg, #273449, #182235) !important;
-            border-color: rgba(148, 163, 184, 0.16);
-            box-shadow:
-                0 14px 32px rgba(0, 0, 0, 0.28),
-                inset 0 1px 0 rgba(255, 255, 255, 0.04);
-        }
-
-        .stat-card .stat-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-            margin: 0 auto 12px;
-        }
-        .stat-card .stat-icon.blue {
-            background: #e0f2fe;
-            color: #0284c7;
-        }
-        .stat-card .stat-icon.green {
-            background: #dcfce7;
-            color: #22c55e;
-        }
-        .stat-card .stat-icon.orange {
-            background: #fef3c7;
-            color: #f59e0b;
-        }
-        .stat-card .stat-icon.purple {
-            background: #f3e8ff;
-            color: #a855f7;
-        }
-        .stat-card .stat-number {
-            font-size: 28px;
-            font-weight: 700;
-            color: var(--text-primary);
-            margin: 4px 0;
-        }
-        .stat-card .stat-label {
-            font-size: 13px;
-            color: var(--text-secondary);
-            font-weight: 500;
-        }
-        .stat-card .stat-trend {
-            font-size: 12px;
-            font-weight: 600;
-            margin-top: 4px;
-        }
-        .stat-card .stat-trend.up {
-            color: #22c55e;
-        }
-
-        .online-counter {
+.online-counter {
             display: flex;
             align-items: center;
             gap: 8px;
@@ -798,23 +683,7 @@
             border:1px dashed var(--border-color); border-radius:14px;
         }
         .min-width-0 { min-width:0; }
-
-    
-        /* API Server logo dibuat lebih proporsional */
-        .stat-card .apps-script-logo {
-            width: 118px;
-            height: 82px;
-            max-width: none;
-            object-fit: contain;
-            transform: scale(1.28);
-            filter: drop-shadow(0 5px 10px rgba(15, 23, 42, 0.10));
-        }
-
-        .stat-card:hover .apps-script-logo {
-            transform: scale(1.36);
-        }
-
-    </style>
+</style>
 
 <style id="bcs-sidebar-compat-final">
 /* =========================================================
@@ -1308,52 +1177,8 @@ main.content,
                     </div>
                 </section>
 
-                <!-- SYSTEM HEALTH -->
-                <section class="row g-4 mt-2">
-                    <div class="col-md-3">
-                        <div class="stat-card">
-                            <div class="stat-icon service-brand mx-auto"><img src="assets/img/google-apps-script-logo.png" class="service-logo apps-script-logo" alt="Google Apps Script"></div>
-                            <div class="stat-number" id="apiStatus" style="color:var(--text-primary);">●</div>
-                            <div class="stat-label" style="color:var(--text-secondary);">API Server</div>
-                            <div class="stat-trend up" id="apiStatusText" style="color:#22c55e;">Online</div>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="stat-card">
-                            <div class="stat-icon service-brand mx-auto"><svg class="service-logo" viewBox="0 0 64 64" aria-label="Google Sheets logo">
-<path fill="#0F9D58" d="M14 4h25l11 11v45H14z"/>
-<path fill="#87CEAC" d="M39 4v13h13z"/>
-<path fill="#fff" d="M21 25h22v22H21zm4 4v4h6v-4zm10 0v4h4v-4zM25 37v6h6v-6zm10 0v6h4v-6z"/>
-</svg></div>
-                            <div class="stat-number" id="dbStatus" style="color:var(--text-primary);">●</div>
-                            <div class="stat-label" style="color:var(--text-secondary);">Database</div>
-                            <div class="stat-trend up" id="dbStatusText" style="color:#22c55e;">Online</div>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="stat-card">
-                            <div class="stat-icon service-brand mx-auto"><svg class="service-logo" viewBox="0 0 64 64" aria-label="Google Drive logo">
-<path fill="#0F9D58" d="M24 7h16l16 28H40z"/>
-<path fill="#F4B400" d="M24 7L8 35l8 14 16-28z"/>
-<path fill="#4285F4" d="M16 49h32l8-14H24z"/>
-</svg></div>
-                            <div class="stat-number" id="driveStatus" style="color:var(--text-primary);">●</div>
-                            <div class="stat-label" style="color:var(--text-secondary);">Google Drive</div>
-                            <div class="stat-trend up" id="driveStatusText" style="color:#22c55e;">Online</div>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="stat-card">
-                            <div class="stat-icon purple mx-auto"><i class="bi bi-clock"></i></div>
-                            <div class="stat-number" id="serverTimeDisplay" style="font-size:24px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--text-primary);">--:--:--</div>
-                            <div class="stat-label" style="color:var(--text-secondary);">Server Time</div>
-                            <div class="stat-trend up" id="timezoneLabel" style="color:var(--text-secondary);">WIB</div>
-                        </div>
-                    </div>
-                </section>
-
                 <!-- USER ONLINE -->
-                <section class="row g-4 mt-2 mb-4">
+                <section class="row g-4 mb-4">
                     <div class="col-12">
                         <div class="card enterprise-card">
                             <div class="card-header d-flex justify-content-between align-items-center">
@@ -1554,14 +1379,6 @@ main.content,
                 userName: document.getElementById('userName'),
                 userRole: document.getElementById('userRole'),
                 userAvatar: document.getElementById('userAvatar'),
-                apiStatus: document.getElementById('apiStatus'),
-                dbStatus: document.getElementById('dbStatus'),
-                driveStatus: document.getElementById('driveStatus'),
-                apiStatusText: document.getElementById('apiStatusText'),
-                dbStatusText: document.getElementById('dbStatusText'),
-                driveStatusText: document.getElementById('driveStatusText'),
-                serverTimeDisplay: document.getElementById('serverTimeDisplay'),
-                timezoneLabel: document.getElementById('timezoneLabel'),
                 refreshBtn: document.getElementById('refreshMonitoring'),
                 onlineUserCount: document.getElementById('onlineUserCount'),
                 onlineCountBadge: document.getElementById('onlineCountBadge'),
@@ -2592,53 +2409,14 @@ main.content,
 
                 // Activity
                 renderActivity(data.activity || []);
-
-                // System Health
-                if (DOM.apiStatus) { DOM.apiStatus.textContent = '●';
-                    DOM.apiStatus.style.color = '#22c55e'; }
-                if (DOM.apiStatusText) { DOM.apiStatusText.textContent = 'Online';
-                    DOM.apiStatusText.className = 'stat-trend up'; }
-                if (DOM.dbStatus) { DOM.dbStatus.textContent = '●';
-                    DOM.dbStatus.style.color = '#22c55e'; }
-                if (DOM.dbStatusText) { DOM.dbStatusText.textContent = 'Online';
-                    DOM.dbStatusText.className = 'stat-trend up'; }
-                if (DOM.driveStatus) { DOM.driveStatus.textContent = '●';
-                    DOM.driveStatus.style.color = '#22c55e'; }
-                if (DOM.driveStatusText) { DOM.driveStatusText.textContent = 'Online';
-                    DOM.driveStatusText.className = 'stat-trend up'; }
-
-                // Server Time
-                var serverTime = data.serverTime || new Date().toISOString();
-                var time = new Date(serverTime);
-                if (DOM.serverTimeDisplay) {
-                    DOM.serverTimeDisplay.textContent = time.toLocaleTimeString('id-ID', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        second: '2-digit'
-                    });
-                }
-                if (DOM.timezoneLabel) DOM.timezoneLabel.textContent = 'WIB';
-
-                // Online Users - tetap diambil dari data.activeUsers (jika ada), tapi tidak di-auto-refresh
+// Online Users - tetap diambil dari data.activeUsers (jika ada), tapi tidak di-auto-refresh
                 if (data.activeUsers) {
                     renderOnlineUsers(data.activeUsers);
                 } else {
                     // Jangan override dengan kosong, biarkan data yang sudah ada
                 }
             }
-
-            // =============================================
-            // LIVE SERVER TIME
-            // =============================================
-            function startLiveServerTime() {
-                function update() {
-                    if (!DOM.serverTimeDisplay) return;
-                    var now = new Date();
-                    DOM.serverTimeDisplay.textContent = now.toLocaleTimeString('id-ID', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        second: '2-digit'
-                    });
+);
                 }
                 update();
                 setInterval(update, 1000);
@@ -2714,7 +2492,6 @@ main.content,
                 if (DOM.refreshOnlineUsersBtn) {
                     DOM.refreshOnlineUsersBtn.addEventListener('click', manualRefreshOnlineUsers);
                 }
-                startLiveServerTime();
                 initFilters();
                 initToggleDetail();
                 var costMonthFilter = document.getElementById('costMonthFilter');

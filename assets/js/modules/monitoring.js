@@ -27,14 +27,6 @@ const DOM = {
     userName: document.getElementById('userName'),
     userRole: document.getElementById('userRole'),
     userAvatar: document.getElementById('userAvatar'),
-    apiStatus: document.getElementById('apiStatus'),
-    dbStatus: document.getElementById('dbStatus'),
-    driveStatus: document.getElementById('driveStatus'),
-    apiStatusText: document.getElementById('apiStatusText'),
-    dbStatusText: document.getElementById('dbStatusText'),
-    driveStatusText: document.getElementById('driveStatusText'),
-    serverTimeDisplay: document.getElementById('serverTimeDisplay'),
-    timezoneLabel: document.getElementById('timezoneLabel'),
     refreshBtn: document.getElementById('refreshMonitoring'),
     onlineUserCount: document.getElementById('onlineUserCount'),
     onlineCountBadge: document.getElementById('onlineCountBadge'),
@@ -317,24 +309,6 @@ async function loadMonitoring() {
 
         renderActivity(data.activity || []);
 
-        // System Health (online)
-        ['api','db','drive'].forEach(type => {
-            const statusEl = DOM[type + 'Status'];
-            const textEl = DOM[type + 'StatusText'];
-            if (statusEl) { statusEl.textContent = '●'; statusEl.style.color = '#27ae60'; }
-            if (textEl) { textEl.textContent = 'Online'; textEl.className = 'stat-trend up'; }
-        });
-
-        // Server Time
-        const serverTime = data.serverTime || response.serverTime || new Date().toISOString();
-        const time = new Date(serverTime);
-        if (DOM.serverTimeDisplay) {
-            DOM.serverTimeDisplay.textContent = time.toLocaleTimeString('id-ID', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit'
-            });
-        }
-        if (DOM.timezoneLabel) DOM.timezoneLabel.textContent = 'WIB';
-
         // 🔥 LOAD ACTIVE USERS - refresh setiap kali
         await loadActiveUsers();
 
@@ -357,20 +331,6 @@ function renderCharts(data) {
     console.log('📊 Charts can be rendered here if needed.');
 }
 
-// =============================================
-// LIVE SERVER TIME
-// =============================================
-function startLiveServerTime() {
-    function updateClock() {
-        if (!DOM.serverTimeDisplay) return;
-        const now = new Date();
-        DOM.serverTimeDisplay.textContent = now.toLocaleTimeString('id-ID', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit'
-        });
-    }
-    updateClock();
-    setInterval(updateClock, 1000);
-}
 
 // =============================================
 // AUTO-REFRESH
@@ -438,7 +398,6 @@ if (DOM.refreshBtn) {
 function init() {
     initDarkMode();
     loadUserInfo();
-    startLiveServerTime();
     loadMonitoring();
     startAutoRefresh();
     console.log('✅ Monitoring page initialized (v4.7 FINAL)');

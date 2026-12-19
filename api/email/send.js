@@ -58,16 +58,67 @@ module.exports = async function handler(req, res) {
     if (to.length === 0) return json(res, 400, { success: false, message: "Penerima email tidak valid/kosong.", status: "Configuration Missing" });
 
     const subject = safeStr(body.subject, 300) || "(No Subject)";
-    const html = body.html ? String(body.html) : undefined;
-    const text = body.text ? String(body.text) : (html ? htmlToTextLite(html) : "");
+    const html = body.html !== undefined ? String(body.html || "") :
+      (body.htmlBody !== undefined ? String(body.htmlBody || "") : undefined);
+    const text = body.text !== undefined ? String(body.text || "") :
+      (body.textBody !== undefined ? String(body.textBody || "") : (html ? htmlToTextLite(html) : ""));
+    const attachments = normalizeAttachments(body.attachments);
+    const inlineAttachments = normalizeInlineAttachments(body.inlineImages);
 
-    const result = await sendMailWithConfig(cfg, { to: to.join(","), cc: cc.join(","), subject, html, text }, { module: moduleKey, force: !!body.force }, token || getServiceToken() || "");
+    const result = await sendMailWithConfig(cfg, {
+      to: to.join(","),
+      cc: cc.join(","),
+      subject,
+      html,
+      text,
+      attachments: [...attachments, ...inlineAttachments],
+      replyTo: body.replyTo || undefined
+    }, { module: moduleKey, force: !!body.force }, token || getServiceToken() || "");
     if (!result.ok) return json(res, 400, { success: false, message: result.message, status: result.status, code: result.code, correlationId: result.correlationId });
     return json(res, 200, { success: true, message: "Email dikirim.", status: "Email Sent", correlationId: result.correlationId, accepted: result.accepted });
   } catch (err) {
     return json(res, 400, { success: false, message: err.message || "Gagal mengirim email.", code: err.code || "SEND_FAILED" });
   }
 };
+
+function decodeAttachmentData_(item) {
+  if (!item) return null;
+  if (item.content) {
+    if (item.encoding === "base64") return Buffer.from(String(item.content), "base64");
+    if (Buffer.isBuffer(item.content) || Array.isArray(item.content)) return Buffer.from(item.content);
+  }
+  if (Array.isArray(item.bytes)) return Buffer.from(item.bytes);
+  if (typeof item.bytes === "string") return Buffer.from(item.bytes, "base64");
+  return null;
+}
+
+function normalizeAttachments(items) {
+  if (!Array.isArray(items)) return [];
+  return items.map((item, index) => {
+    const content = decodeAttachmentData_(item);
+    if (!content) return null;
+    return {
+      filename: item.filename || item.name || `attachment-${index + 1}`,
+      content,
+      contentType: item.contentType || undefined
+    };
+  }).filter(Boolean);
+}
+
+function normalizeInlineAttachments(inlineImages) {
+  if (!inlineImages || typeof inlineImages !== "object") return [];
+  return Object.keys(inlineImages).map((cid) => {
+    const item = inlineImages[cid];
+    const content = decodeAttachmentData_(item);
+    if (!content) return null;
+    return {
+      filename: item.name || `${cid}.bin`,
+      content,
+      contentType: item.contentType || undefined,
+      cid
+    };
+  }).filter(Boolean);
+}
 
 function htmlToTextLite(html) {
   return String(html || "").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();

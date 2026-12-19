@@ -141,7 +141,7 @@
     if(start>=end){
       return BCS.Joy.fire({icon:'warning',title:'Jam operasional tidak valid',text:'Jam selesai harus lebih besar dari jam mulai.'});
     }
-    const payload={operational_start_time:start, operational_end_time:end, advance_booking_days:Number($('setAdvance').value||30), cancellation_policy:$('setPolicy').value.trim(), email_sender:$('setEmailSender')?$('setEmailSender').value.trim():'', email_cc:$('setEmailCc')?$('setEmailCc').value.trim():'', minimum_booking_duration_minutes:30, maximum_booking_duration_minutes:480};
+    const payload={operational_start_time:start, operational_end_time:end, advance_booking_days:Number($('setAdvance').value||30), cancellation_policy:$('setPolicy').value.trim(), email_sender:$('setEmailSender')?$('setEmailSender').value.trim():'', email_cc:$('setEmailCc')?$('setEmailCc').value.trim():'', maximum_booking_duration_minutes:480};
     const res=await api('updateMeetingBookingSettings',payload);
     if(res?.success) BCS.Joy.success({
       kicker:'Pengaturan Meeting Room',

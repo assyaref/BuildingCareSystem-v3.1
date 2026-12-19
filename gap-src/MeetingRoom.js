@@ -169,7 +169,6 @@ function _mrSettings(){
     operational_start_time: _mrTimeStr(s.operational_start_time) || "08:00",
     operational_end_time: _mrTimeStr(s.operational_end_time) || "18:00",
     pending_expiration_minutes: _mrNum(s.pending_expiration_minutes, 30),
-    minimum_booking_duration_minutes: _mrNum(s.minimum_booking_duration_minutes, 30),
     maximum_booking_duration_minutes: _mrNum(s.maximum_booking_duration_minutes, 480),
     advance_booking_days: _mrNum(s.advance_booking_days, 30),
     cancellation_policy: s.cancellation_policy || "Pembatalan dapat dilakukan sebelum waktu meeting dimulai.",
@@ -194,7 +193,6 @@ function _mrSaveSettings(data, actor){
     operational_start_time: _mrTimeStr(data.operational_start_time || data.operationalStartTime || "08:00") || "08:00",
     operational_end_time: _mrTimeStr(data.operational_end_time || data.operationalEndTime || "18:00") || "18:00",
     pending_expiration_minutes: _mrNum(data.pending_expiration_minutes || data.pendingExpirationMinutes, 30),
-    minimum_booking_duration_minutes: _mrNum(data.minimum_booking_duration_minutes || data.minimumBookingDuration, 30),
     maximum_booking_duration_minutes: _mrNum(data.maximum_booking_duration_minutes || data.maximumBookingDuration, 480),
     advance_booking_days: _mrNum(data.advance_booking_days || data.advanceBookingDays, 30),
     cancellation_policy: _mrStr(data.cancellation_policy || data.cancellationPolicy || ""),
@@ -518,7 +516,6 @@ function _mrValidateBooking(input, room, settings, excludeId){
   var startMin=_mrTimeToMin(input.start_time); var endMin=_mrTimeToMin(input.end_time);
   if(endMin<=startMin) return "Waktu selesai harus lebih besar dari waktu mulai.";
   var dur=endMin-startMin;
-  if(dur < _mrNum(settings.minimum_booking_duration_minutes,30)) return "Durasi booking minimal "+settings.minimum_booking_duration_minutes+" menit.";
   if(dur > _mrNum(settings.maximum_booking_duration_minutes,480)) return "Durasi booking melebihi batas maksimum.";
   var opStart=_mrTimeToMin(settings.operational_start_time||"08:00");
   var opEnd=_mrTimeToMin(settings.operational_end_time||"18:00");

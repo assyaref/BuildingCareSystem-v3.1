@@ -9,68 +9,131 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <style>
-    *{box-sizing:border-box} html,body{margin:0;padding:0;min-height:100%;overflow-x:hidden;font-family:'Plus Jakarta Sans',sans-serif;background:#f3f4f6;-webkit-tap-highlight-color:transparent}
-    .app-card{width:100%;max-width:420px;min-height:100dvh;height:100dvh;background:#1e5eff;border-radius:28px;box-shadow:0 20px 60px rgba(30,94,255,.25);display:flex;flex-direction:column;overflow:hidden;margin:0 auto;position:relative}
-    @media(max-width:480px){.app-card{border-radius:0}}
-    .scroll-content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;min-height:100%;overflow-x:hidden;font-family:'Plus Jakarta Sans',sans-serif;background:#e9eff9;-webkit-tap-highlight-color:transparent}
+    body{display:flex;justify-content:center}
+    .app-card{width:100%;max-width:480px;min-width:0;min-height:100dvh;height:100dvh;background:linear-gradient(180deg,#f8fbff 0%,#f2f7ff 48%,#edf4ff 100%);border-radius:34px;box-shadow:0 24px 70px rgba(30,64,175,.20);display:flex;flex-direction:column;overflow:hidden;margin:0 auto;position:relative}
+    @media(max-width:520px){.app-card{border-radius:0}}
+    .app-orb{position:absolute;border-radius:50%;pointer-events:none;filter:blur(2px)}
+    .orb-one{width:300px;height:300px;right:-150px;top:-150px;background:radial-gradient(circle at 35% 35%,rgba(96,165,250,.35),rgba(59,130,246,0) 70%)}
+    .orb-two{width:230px;height:230px;left:-120px;top:250px;background:radial-gradient(circle at 60% 40%,rgba(167,139,250,.20),rgba(124,58,237,0) 72%)}
+    .orb-three{width:360px;height:360px;right:-190px;bottom:-170px;background:radial-gradient(circle at 40% 40%,rgba(59,130,246,.18),rgba(59,130,246,0) 72%)}
+    .scroll-content{flex:1;width:100%;min-width:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 18px calc(122px + env(safe-area-inset-bottom));position:relative;z-index:1}
     .scroll-content::-webkit-scrollbar{display:none}
-    .bottom-nav{background:#fff;border-top:1px solid rgba(0,0,0,.05);padding:10px 0 calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;flex-shrink:0;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:420px;z-index:50;box-shadow:0 -4px 12px rgba(0,0,0,.04)}
-    .bottom-nav a{text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700}
-    .bottom-nav a i{font-size:20px}
-    .avatar-circle{width:36px;height:36px;border-radius:50%;background:#4b7bec;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
-    .header-btn{background:transparent;border:none;color:#fff;cursor:pointer;padding:4px;font-size:18px}
-    .stat-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:12px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
-    .stat-label{font-size:10px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
-    .stat-value{font-size:22px;font-weight:800;color:#0f172a;line-height:1.1;margin-top:4px}
-    .room-card{border:1px solid #e5e7eb;border-radius:18px;padding:14px;background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.04)}
-    .room-card.selected{border-color:#1e5eff;background:#f7faff;box-shadow:0 8px 24px rgba(30,94,255,.12)}
-    .badge-status{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:10px;font-weight:800}
-    .st-AVAILABLE,.st-Tersedia{background:#dcfce7;color:#166534}
-    .st-PARTIAL,.st-Terpakai{background:#fef3c7;color:#92400e}
-    .st-FULL,.st-Penuh{background:#fee2e2;color:#991b1b}
-    .st-PENDING{background:#fef3c7;color:#92400e}
-    .st-APPROVED{background:#dcfce7;color:#166534}
-    .st-REJECTED{background:#fee2e2;color:#991b1b}
-    .st-CANCELLED{background:#f3f4f6;color:#475569}
+    .booking-header{display:flex;align-items:flex-start;gap:14px;padding:max(22px,env(safe-area-inset-top)) 2px 20px}
+    .header-icon{width:58px;height:58px;border-radius:18px;background:linear-gradient(145deg,#3b82f6,#2563eb);color:#fff;display:flex;align-items:center;justify-content:center;font-size:23px;box-shadow:0 14px 26px rgba(37,99,235,.28);position:relative;flex-shrink:0}
+    .header-icon .mini-badge{position:absolute;right:-5px;bottom:-5px;width:23px;height:23px;border-radius:50%;background:#fff;color:#2563eb;font-size:9px;border:2px solid #eef5ff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(15,23,42,.12)}
+    .header-copy{min-width:0;padding-top:2px}
+    .header-copy h1{margin:0;font-size:21px;line-height:1.18;font-weight:800;color:#0f172a;letter-spacing:-.6px}
+    .header-copy p{margin:5px 0 0;font-size:12px;line-height:1.5;color:#7b8aa4;max-width:250px}
+    .header-actions{margin-left:auto;display:flex;align-items:center;gap:8px;padding-top:4px}
+    .icon-orb{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.9);box-shadow:0 8px 18px rgba(30,64,175,.12);color:#2563eb;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;position:relative;flex-shrink:0}
+    .avatar-orb{background:linear-gradient(145deg,#dbeafe,#eff6ff);color:#1d4ed8;font-size:13px;font-weight:800}
+    .online-dot{position:absolute;top:1px;right:1px;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid #fff}
+    .stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}
+    .stat-card{display:flex;align-items:center;gap:11px;padding:13px 12px;border-radius:18px;border:1px solid rgba(226,232,240,.8);background:rgba(255,255,255,.94);box-shadow:0 12px 26px rgba(30,64,175,.08)}
+    .stat-icon{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+    .stat-icon.blue{background:#e3efff;color:#2563eb}
+    .stat-icon.violet{background:#ede9fe;color:#7c3aed}
+    .stat-icon.green{background:#dcfce7;color:#10b981}
+    .stat-icon.orange{background:#ffedd5;color:#f59e0b}
+    .stat-label{font-size:10.5px;line-height:1.2;color:#7b8aa4;font-weight:700;white-space:nowrap}
+    .stat-value{font-size:23px;font-weight:800;color:#0f172a;line-height:1.05;margin-top:3px}
+    .section-card{background:rgba(255,255,255,.96);border:1px solid rgba(226,232,240,.82);border-radius:22px;padding:15px;box-shadow:0 18px 42px rgba(30,64,175,.08);margin-bottom:20px}
+    .section-top{display:flex;align-items:center;gap:10px;margin-bottom:13px}
+    .section-icon{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#3b82f6,#2563eb);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 9px 18px rgba(37,99,235,.24);flex-shrink:0}
+    .section-copy{min-width:0}
+    .section-copy h2{margin:0;font-size:14px;line-height:1.2;font-weight:800;color:#0f172a;letter-spacing:-.2px}
+    .section-copy p{margin:3px 0 0;font-size:10.5px;line-height:1.3;color:#9aa8bd}
+    .filter-btn{margin-left:auto;border:0;background:#eef5ff;color:#2563eb;border-radius:999px;padding:8px 11px;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}
+    .filter-btn i.chevron{font-size:8px;transition:transform .2s ease}
+    .filter-btn.open i.chevron{transform:rotate(180deg)}
+    .tabs-scroll{display:flex;gap:7px;overflow-x:auto;padding:1px 0 5px;margin-bottom:12px;scrollbar-width:none}
+    .tabs-scroll::-webkit-scrollbar{display:none}
+    .chip{padding:8px 13px;border-radius:999px;border:1px solid #eef2f8;background:#f7faff;color:#7b8aa4;font-size:10.5px;font-weight:800;white-space:nowrap;cursor:pointer;transition:all .18s ease}
+    .chip.active{background:linear-gradient(145deg,#3b82f6,#2563eb);border-color:transparent;color:#fff;box-shadow:0 8px 18px rgba(37,99,235,.24)}
+    .filter-panel{display:none;padding:12px;margin-bottom:13px;border-radius:16px;background:#f8fbff;border:1px solid #eaf1fc}
+    .filter-panel.show{display:block}
+    .section-title{font-size:12px;font-weight:800;color:#0f172a;margin-bottom:10px}
+    .mini-label{font-size:10.5px;font-weight:700;color:#64748b;margin-bottom:6px;display:block}
+    .muted{color:#7b8aa4;font-size:11px}
+    .field{width:100%;padding:11px 13px;border:1.5px solid #e2e8f0;border-radius:12px;font-size:12px;background:#fff;transition:all .2s ease}
+    .field:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 4px rgba(59,130,246,.12);background:#fbfdff}
+    .field::placeholder{color:#a5b1c4}
+    .field.invalid{border-color:#dc2626;background:#fef2f2}
+    .field.invalid:focus{box-shadow:0 0 0 4px rgba(220,38,38,.12);background:#fff}
+    .facility-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;background:#f7f9fd;border:1px solid #e8eef8;font-size:9.5px;font-weight:700;color:#5b6b82;margin:0 5px 5px 0;white-space:nowrap}
+    .facility-pill i{font-size:8px;color:#7c93b5}
+    .facility-pill input{accent-color:#2563eb}
+    .booking-item{border:1px solid #edf2fa;border-radius:18px;padding:11px;background:linear-gradient(180deg,#fff,#fbfdff);box-shadow:0 10px 24px rgba(15,23,42,.045);margin-bottom:12px}
+    .booking-item:last-child{margin-bottom:0}
+    .booking-photo{width:93px;height:112px;border-radius:14px;object-fit:cover;flex-shrink:0;background:#dbeafe}
+    .badge-status{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap}
+    .badge-status::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
+    .st-AVAILABLE,.st-Tersedia{background:#dcfce7;color:#15803d}
+    .st-PARTIAL,.st-Terpakai{background:#fef3c7;color:#b45309}
+    .st-FULL,.st-Penuh{background:#fee2e2;color:#b91c1c}
+    .st-PENDING{background:#fef3c7;color:#b45309}
+    .st-APPROVED{background:#dcfce7;color:#15803d}
+    .st-REJECTED{background:#fee2e2;color:#b91c1c}
+    .st-CANCELLED{background:#f1f5f9;color:#475569}
     .st-EXPIRED{background:#f3e8ff;color:#7e22ce}
     .st-COMPLETED{background:#dbeafe;color:#1d4ed8}
-    .field{width:100%;padding:13px 15px;border:1.5px solid #e2e8f0;border-radius:14px;font-size:14px;background:#fff;transition:all 0.2s ease}
-    .field:focus{outline:none;border-color:#1e5eff;box-shadow:0 0 0 4px rgba(30,94,255,.12);background:#fafcff}
-    .field::placeholder{color:#94a3b8}
-    .btn-primary{width:100%;background:#1e5eff;color:#fff;padding:14px;border-radius:14px;font-weight:800;font-size:14px;border:none;display:flex;align-items:center;justify-content:center;gap:8px}
-    .btn-primary:disabled{opacity:.6}
-    .btn-secondary{background:#eff6ff;color:#1e5eff;border:none;padding:10px 12px;border-radius:10px;font-size:12px;font-weight:700}
-    .chip{padding:7px 12px;border-radius:999px;background:#f3f4f6;color:#64748b;font-size:11px;font-weight:700;border:1px solid transparent;white-space:nowrap}
-    .chip.active{background:#1e5eff;color:#fff}
-    .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:9999;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fadeIn 0.25s ease forwards;padding:16px}
+    .booking-meta-row{display:flex;align-items:center;gap:10px;margin-top:9px;padding-top:9px;border-top:1px solid #f0f4fa}
+    .meta-item{display:flex;align-items:center;gap:5px;font-size:9.5px;line-height:1.25;color:#5b6b82;font-weight:600;min-width:0}
+    .meta-item i{color:#8aa4c8;font-size:10px;flex-shrink:0}
+    .meta-copy{display:flex;flex-direction:column;min-width:0}
+    .meta-copy strong{font-size:10px;color:#334155;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .meta-copy span{color:#9aa8bd;font-size:8.5px;white-space:nowrap}
+    .detail-pill{margin-left:auto;border:1px solid #dbeafe;background:#fff;color:#2563eb;border-radius:999px;padding:7px 10px;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;flex-shrink:0}
+    .detail-pill i{font-size:8px}
+    .rooms-head{display:flex;align-items:center;gap:10px;margin:0 2px 12px}
+    .rooms-head .section-icon{width:35px;height:35px;border-radius:11px;font-size:14px}
+    .rooms-head h2{margin:0;font-size:14px;font-weight:800;color:#0f172a;letter-spacing:-.2px}
+    .book-pill{margin-left:auto;border:0;background:linear-gradient(145deg,#3b82f6,#2563eb);color:#fff;border-radius:999px;padding:9px 13px;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;box-shadow:0 8px 18px rgba(37,99,235,.25);cursor:pointer}
+    .room-card{display:flex;gap:12px;border:1px solid #edf2fa;border-radius:18px;padding:10px;background:#fff;box-shadow:0 10px 26px rgba(15,23,42,.05);position:relative;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
+    .room-card:active{transform:scale(.99)}
+    .room-card.selected{border-color:#bfdbfe;box-shadow:0 14px 30px rgba(37,99,235,.12)}
+    .room-photo{width:122px;height:132px;border-radius:15px;object-fit:cover;flex-shrink:0;background:#dbeafe}
+    .room-body{min-width:0;flex:1;padding:3px 0;display:flex;flex-direction:column}
+    .room-name{font-size:13px;font-weight:800;color:#0f172a;line-height:1.25;padding-right:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .room-capacity{display:inline-flex;align-items:center;gap:5px;margin-top:5px;font-size:9.5px;font-weight:700;color:#64748b}
+    .room-capacity i{font-size:9px;color:#8aa4c8}
+    .room-facilities{margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;gap:0}
+    .room-arrow{position:absolute;right:12px;bottom:12px;width:26px;height:26px;border-radius:50%;background:#eef5ff;color:#2563eb;display:flex;align-items:center;justify-content:center;font-size:9px;border:0;cursor:pointer}
+    .empty{padding:24px 14px;text-align:center;color:#9aa8bd;font-size:11.5px}
+    .bottom-cta-wrap{position:absolute;left:0;right:0;bottom:0;z-index:40;padding:28px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(237,244,255,0) 0%,#eaf2ff 38%,#e7f0ff 100%);pointer-events:none}
+    .cta-wave{position:absolute;left:0;right:0;bottom:0;width:100%;height:118px;pointer-events:none}
+    .cta-btn{position:relative;width:100%;height:58px;border:0;border-radius:18px;background:linear-gradient(135deg,#3b82f6 0%,#2563eb 52%,#1d4ed8 100%);color:#fff;display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px;box-shadow:0 16px 34px rgba(37,99,235,.36);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;pointer-events:auto}
+    .cta-icon{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+    .cta-label{text-align:left;line-height:1.2}
+    .cta-label small{display:block;font-size:9px;font-weight:600;color:#dbeafe;margin-top:2px}
+    .cta-arrow{margin-left:auto;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:11px}
+    .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:9999;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fadeIn .25s ease forwards;padding:16px}
     .modal-overlay.show{display:flex}
     @keyframes fadeIn{from{opacity:0}to{opacity:1}}
-    .bottom-sheet{width:100%;max-width:680px;max-height:90dvh;min-height:0;background:#fff;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;animation:scaleIn 0.35s cubic-bezier(0.4,0,0.2,1) forwards;transform:scale(0.95);box-shadow:0 25px 50px -12px rgba(0,0,0,.25)}
-    @keyframes scaleIn{from{transform:scale(0.95);opacity:0}to{transform:scale(1);opacity:1}}
+    .bottom-sheet{width:100%;max-width:680px;max-height:90dvh;min-height:0;background:#fff;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;animation:scaleIn .35s cubic-bezier(.4,0,.2,1) forwards;transform:scale(.95);box-shadow:0 25px 50px -12px rgba(0,0,0,.25)}
+    @keyframes scaleIn{from{transform:scale(.95);opacity:0}to{transform:scale(1);opacity:1}}
     .sheet-handle{width:40px;height:5px;background:#e2e8f0;border-radius:99px;margin:0 auto 14px;flex-shrink:0}
     .sheet-header{padding:20px 24px 16px;border-bottom:1px solid #eef2f7;flex-shrink:0;background:#fff}
     .sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 24px 20px;overscroll-behavior:contain}
     .sheet-body::-webkit-scrollbar{display:none}
-    .sheet-footer{flex-shrink:0;width:100%;box-sizing:border-box;padding:16px 24px;border-top:1px solid #eef2f7;background:#fff;display:flex;justify-content:flex-end;gap:12px;align-items:center} .sheet-footer button{box-sizing:border-box;min-width:auto;max-width:none;flex:0 0 auto !important}
+    .sheet-footer{flex-shrink:0;width:100%;box-sizing:border-box;padding:16px 24px;border-top:1px solid #eef2f7;background:#fff;display:flex;justify-content:flex-end;gap:12px;align-items:center}
+    .sheet-footer button{box-sizing:border-box;min-width:auto;max-width:none;flex:0 0 auto !important}
     @media(max-width:768px){
       .modal-overlay{align-items:flex-end;padding:0}
-      .bottom-sheet{max-width:100%;max-height:92dvh;border-radius:20px 20px 0 0;animation:slideUp 0.35s cubic-bezier(0.4,0,0.2,1) forwards;transform:translateY(100%)}
+      .bottom-sheet{max-width:100%;max-height:92dvh;border-radius:22px 22px 0 0;animation:slideUp .35s cubic-bezier(.4,0,.2,1) forwards;transform:translateY(100%)}
       @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
       .sheet-header{padding:16px 20px 12px}
       .sheet-body{padding:0 20px 16px}
-      .sheet-footer{padding:14px 20px calc(18px + env(safe-area-inset-bottom));justify-content:stretch;gap:12px} .sheet-footer button{flex:1 !important}
+      .sheet-footer{padding:14px 20px calc(18px + env(safe-area-inset-bottom));justify-content:stretch;gap:12px}
+      .sheet-footer button{flex:1 !important}
     }
-    .section-title{font-size:13px;font-weight:800;color:#0f172a;margin-bottom:10px}
-    .muted{color:#64748b;font-size:12px}
-    .facility-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;background:#f8fafc;border:1px solid #e5e7eb;font-size:11px;color:#334155;margin:0 6px 6px 0}
-    .facility-pill input{accent-color:#1e5eff}
     .form-section{margin-bottom:20px}
     .section-head{display:flex;align-items:center;gap:9px;margin-bottom:12px}
     .section-ico{width:28px;height:28px;border-radius:9px;background:#eff6ff;color:#1e5eff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
     .section-head h4{margin:0;font-size:13px;font-weight:800;color:#0f172a;letter-spacing:-.1px}
     .req{color:#dc2626;font-weight:800}
-    .field.invalid{border-color:#dc2626;background:#fef2f2}
-    .field.invalid:focus{box-shadow:0 0 0 4px rgba(220,38,38,.12);background:#fff}
     .emp-strip{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#eff6ff,#f8fbff);border:1px solid #dbeafe;margin:18px 0 20px}
     .emp-avatar{width:42px;height:42px;border-radius:50%;background:#1e5eff;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;flex-shrink:0}
     .emp-name{font-size:14px;font-weight:800;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -108,9 +171,7 @@
     .btn-submit:disabled{opacity:.65;cursor:not-allowed;transform:none}
     .btn-cancel{background:#fff;color:#475569;border:1.5px solid #e2e8f0;padding:14px 22px;border-radius:14px;font-weight:800;font-size:14px;min-height:48px;cursor:pointer;transition:all .18s ease}
     .btn-cancel:hover{background:#f8fafc;border-color:#cbd5e1}
-    .booking-item{border:1px solid #e5e7eb;border-radius:14px;padding:12px;background:#fff;margin-bottom:10px}
-    .empty{padding:28px 16px;text-align:center;color:#94a3b8;font-size:13px}
-    .mini-label{font-size:12px;font-weight:700;color:#334155;margin-bottom:8px;display:block}
+    .btn-secondary{background:#eff6ff;color:#1e5eff;border:none;padding:10px 12px;border-radius:10px;font-size:12px;font-weight:700}
     .detail-section{margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #f1f5f9}
     .detail-section:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
     .detail-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0}
@@ -118,75 +179,115 @@
     .detail-value{font-size:13px;font-weight:600;color:#0f172a;text-align:right;word-break:break-word}
     .loading-skeleton{background:linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%);background-size:200% 100%;animation:pulse 1.5s ease-in-out infinite;border-radius:8px}
     @keyframes pulse{0%{background-position:200% 0}100%{background-position:-200% 0}}
+    @media(max-width:380px){
+      .booking-header{gap:10px}
+      .header-icon{width:50px;height:50px;border-radius:16px;font-size:20px}
+      .header-copy h1{font-size:18px}
+      .header-copy p{font-size:10.5px}
+      .stat-card{gap:8px;padding:11px 9px}
+      .stat-icon{width:38px;height:38px;font-size:15px}
+      .stat-label{font-size:9px}
+      .stat-value{font-size:20px}
+      .booking-photo{width:78px;height:104px}
+      .room-photo{width:102px;height:126px}
+      .room-name{font-size:12px}
+    }
   </style>
 </head>
 <body>
 <div class="app-card">
-  <div class="flex-shrink-0" style="background:#1e5eff;">
-    <div style="height:6px;"></div>
-    <div class="px-5 pb-4 pt-2 flex items-center justify-between text-white">
-      <div class="flex items-center gap-3">
-        <div class="avatar-circle" id="userAvatar">U</div>
-        <div>
-          <h2 class="font-bold text-lg m-0" id="userName">Halo, User ??</h2>
-          <p class="text-xs text-blue-200 m-0" id="userDept">Departemen</p>
+  <div class="app-orb orb-one"></div>
+  <div class="app-orb orb-two"></div>
+  <div class="app-orb orb-three"></div>
+
+  <div class="scroll-content">
+    <header class="booking-header">
+      <div class="header-icon">
+        <i class="fa-regular fa-calendar-days"></i>
+        <span class="mini-badge"><i class="fa-regular fa-clock"></i></span>
+      </div>
+      <div class="header-copy">
+        <h1>Booking Ruang Meeting</h1>
+        <p>Temukan dan reservasi ruang meeting dengan mudah.</p>
+      </div>
+      <div class="header-actions">
+        <button class="icon-orb" id="refreshBtn" title="Refresh" aria-label="Refresh"><i class="fa-solid fa-rotate-right"></i></button>
+        <button class="icon-orb avatar-orb" id="logoutBtn" title="Keluar" aria-label="Keluar"><span id="userAvatar">U</span><span class="online-dot"></span></button>
+      </div>
+    </header>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="fa-solid fa-users"></i></div>
+        <div><div class="stat-label">Total Ruangan</div><div class="stat-value" id="statRooms">0</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon violet"><i class="fa-solid fa-circle-check"></i></div>
+        <div><div class="stat-label">Tersedia</div><div class="stat-value" id="statAvailable">0</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="fa-regular fa-calendar-check"></i></div>
+        <div><div class="stat-label">Booking Saya</div><div class="stat-value" id="statMine">0</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange"><i class="fa-solid fa-circle-minus"></i></div>
+        <div><div class="stat-label">Menunggu</div><div class="stat-value" id="statPending">0</div></div>
+      </div>
+    </div>
+
+    <section class="section-card history-card">
+      <div class="section-top">
+        <div class="section-icon"><i class="fa-regular fa-clock"></i></div>
+        <div class="section-copy">
+          <h2>Histori Booking</h2>
+          <p>Pantau status reservasi Anda</p>
         </div>
+        <button class="filter-btn" id="toggleFilterBtn" type="button">
+          <i class="fa-solid fa-sliders"></i>Filter<i class="fa-solid fa-chevron-down chevron"></i>
+        </button>
       </div>
-      <div class="flex items-center gap-2">
-        <button class="header-btn" id="refreshBtn" title="Refresh"><i class="fa-solid fa-rotate-right"></i></button>
-        <button class="header-btn" id="logoutBtn" title="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
-      </div>
-    </div>
-  </div>
 
-  <div class="scroll-content bg-white rounded-t-2xl px-5 pt-5 pb-4">
-    <div class="mb-4">
-      <h1 class="text-xl font-extrabold text-slate-900 m-0">Booking Ruang Meeting</h1>
-      <p class="text-sm text-slate-500 mt-1 mb-0">Temukan dan reservasi ruang meeting dengan mudah.</p>
-    </div>
-
-    <div class="grid grid-cols-2 gap-3 mb-4">
-      <div class="stat-card"><div class="stat-label">Total Ruangan</div><div class="stat-value" id="statRooms">0</div></div>
-      <div class="stat-card"><div class="stat-label">Tersedia</div><div class="stat-value" id="statAvailable">0</div></div>
-      <div class="stat-card"><div class="stat-label">Booking Saya</div><div class="stat-value" id="statMine">0</div></div>
-      <div class="stat-card"><div class="stat-label">Menunggu</div><div class="stat-value" id="statPending">0</div></div>
-    </div>
-
-    <div class="mb-4 p-4 border border-slate-200 rounded-2xl bg-slate-50">
-      <div class="section-title">Cari & Filter</div>
-      <div class="grid grid-cols-2 gap-2">
-        <div class="col-span-2"><label class="mini-label">Cari Ruang</label><input id="filterSearch" class="field" placeholder="Nama / lokasi ruang..." /></div>
-        <div><label class="mini-label">Tanggal</label><input id="filterDate" type="date" class="field" /></div>
-        <div><label class="mini-label">Kapasitas Min.</label><input id="filterCapacity" type="number" min="1" class="field" placeholder="Contoh: 10" /></div>
-        <div><label class="mini-label">Mulai</label><input id="filterStart" type="time" class="field" value="09:00" /></div>
-        <div><label class="mini-label">Selesai</label><input id="filterEnd" type="time" class="field" value="10:00" /></div>
-      </div>
-    </div>
-
-    <div class="flex items-center justify-between mb-3">
-      <div class="section-title mb-0">Ruang Meeting</div>
-      <button class="btn-secondary" id="openBookingBtn"><i class="fa-solid fa-plus mr-1"></i>Booking</button>
-    </div>
-    <div id="roomList" class="space-y-3 mb-5"><div class="empty">Memuat ruang meeting...</div></div>
-
-    <div class="mb-3">
-      <div class="section-title">Booking Saya</div>
-      <div class="flex gap-2 overflow-x-auto pb-1" style="scrollbar-width:none">
+      <div class="tabs-scroll">
         <button class="chip active" data-status="">Semua</button>
         <button class="chip" data-status="PENDING">Menunggu</button>
         <button class="chip" data-status="APPROVED">Disetujui</button>
         <button class="chip" data-status="REJECTED">Ditolak</button>
         <button class="chip" data-status="CANCELLED">Dibatalkan</button>
       </div>
-    </div>
-    <div id="myBookingList"><div class="empty">Memuat booking...</div></div>
-    <div style="height:10px"></div>
+
+      <div class="filter-panel" id="filterPanel">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="col-span-2"><label class="mini-label">Cari Ruang</label><input id="filterSearch" class="field" placeholder="Nama / lokasi ruang..." /></div>
+          <div><label class="mini-label">Tanggal</label><input id="filterDate" type="date" class="field" /></div>
+          <div><label class="mini-label">Kapasitas Min.</label><input id="filterCapacity" type="number" min="1" class="field" placeholder="Contoh: 10" /></div>
+          <div><label class="mini-label">Mulai</label><input id="filterStart" type="time" class="field" value="09:00" /></div>
+          <div><label class="mini-label">Selesai</label><input id="filterEnd" type="time" class="field" value="10:00" /></div>
+        </div>
+      </div>
+
+      <div id="myBookingList"><div class="empty">Memuat booking...</div></div>
+    </section>
+
+    <section class="rooms-section">
+      <div class="rooms-head">
+        <div class="section-icon"><i class="fa-regular fa-calendar-days"></i></div>
+        <h2>Ruang Meeting</h2>
+        <button class="book-pill" id="openBookingBtn" type="button"><i class="fa-solid fa-plus"></i>Booking</button>
+      </div>
+      <div id="roomList" class="space-y-3 mb-5"><div class="empty">Memuat ruang meeting...</div></div>
+    </section>
   </div>
 
-  <div class="bottom-nav">
-    <a href="#" class="text-gray-400" id="navReport"><i class="fa-solid fa-file-invoice"></i><span>Report</span></a>
-    <a href="#" class="text-[#1e5eff]" id="navBooking"><i class="fa-solid fa-calendar-check"></i><span>Booking</span></a>
-    <a href="#" class="text-gray-400" id="navHistory"><i class="fa-solid fa-clock-rotate-left"></i><span>History</span></a>
+  <div class="bottom-cta-wrap">
+    <svg class="cta-wave" viewBox="0 0 480 120" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,56 C82,18 164,94 247,58 C330,22 408,82 480,42 L480,120 L0,120 Z" fill="#d6e7ff"></path>
+      <path d="M0,76 C84,44 170,108 252,72 C334,36 414,96 480,62 L480,120 L0,120 Z" fill="#e3efff"></path>
+    </svg>
+    <button class="cta-btn" id="bottomBookingBtn" type="button">
+      <span class="cta-icon"><i class="fa-regular fa-calendar-check"></i></span>
+      <span class="cta-label">Booking Sekarang<small>Pilih ruang dan waktu terbaik</small></span>
+      <span class="cta-arrow"><i class="fa-solid fa-arrow-right"></i></span>
+    </button>
   </div>
 
   <div class="modal-overlay" id="bookingModal" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">

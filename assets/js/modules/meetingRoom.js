@@ -239,7 +239,8 @@
           {icon:'user',label:'Pemohon',value:b.employee_name||'-'}
         ],
         note:'Notifikasi persetujuan telah dikirim ke pemohon.',
-        timer:3200
+        closeButton:true,
+        closeButtonText:'Tutup'
       });
       await loadAll();
     }

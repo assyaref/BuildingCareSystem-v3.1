@@ -491,6 +491,18 @@ console.log("✅ [BCS] app.js loaded without duplicate Session");
     width: 440px;
     padding: 32px 28px 30px !important;
 }
+.swal2-popup.bcs-mr-joy-popup .swal2-actions {
+    width: 100%;
+    margin: 18px auto 0 !important;
+}
+.swal2-popup.bcs-mr-joy-popup .swal2-styled.swal2-confirm {
+    background: linear-gradient(135deg, #0b2a5b, #1f5bbf) !important;
+    border-radius: 999px !important;
+    padding: 11px 30px !important;
+    font-weight: 800 !important;
+    font-size: .92rem !important;
+    box-shadow: 0 12px 24px rgba(11, 42, 91, .25) !important;
+}
 .bcs-mr-joy-body {
     display: flex;
     flex-direction: column;
@@ -684,14 +696,20 @@ console.log("✅ [BCS] app.js loaded without duplicate Session");
                 customClass.popup = (customClass.popup ? customClass.popup + " " : "") + extraClass;
                 opts.customClass = customClass;
 
-                const numericTimer = Number(opts.timer);
-                if (!Number.isFinite(numericTimer) || numericTimer <= 0) {
-                    opts.timer = opts.toast ? 2200 : (opts.html ? 3200 : 2100);
-                } else {
-                    opts.timer = Math.max(numericTimer, 1500);
+                const keepConfirm = opts.showConfirmButton === true;
+                if (!keepConfirm) {
+                    const numericTimer = Number(opts.timer);
+                    if (!Number.isFinite(numericTimer) || numericTimer <= 0) {
+                        opts.timer = opts.toast ? 2200 : (opts.html ? 3200 : 2100);
+                    } else {
+                        opts.timer = Math.max(numericTimer, 1500);
+                    }
+                    opts.showConfirmButton = false;
+                    opts.timerProgressBar = true;
+                } else if (!(Number(opts.timer) > 0)) {
+                    delete opts.timer;
+                    opts.timerProgressBar = false;
                 }
-                opts.showConfirmButton = false;
-                opts.timerProgressBar = true;
 
                 const userDidOpen = opts.didOpen;
                 opts.didOpen = function (popup) {
@@ -752,16 +770,25 @@ console.log("✅ [BCS] app.js loaded without duplicate Session");
         if (opts.note) html += '<div class="bcs-joy-note">' + escapeHtml(opts.note) + "</div>";
         html += "</div>";
 
-        const timer = Number(opts.timer) > 0 ? Number(opts.timer) : (opts.code ? 3400 : 2400);
-        return joyFire({
+        const wantsClose = opts.closeButton === true || opts.showConfirmButton === true;
+        const payload = {
             icon: "success",
             title: opts.title || "Berhasil",
             html,
-            timer,
-            timerProgressBar: true,
-            showConfirmButton: false,
             customClass: { popup: "bcs-mr-joy-popup" }
-        });
+        };
+        if (wantsClose) {
+            payload.showConfirmButton = true;
+            payload.confirmButtonText = opts.closeButtonText || opts.confirmButtonText || "Tutup";
+            payload.confirmButtonColor = opts.confirmButtonColor || "#0b2a5b";
+            payload.showCloseButton = true;
+            payload.timerProgressBar = false;
+        } else {
+            payload.timer = Number(opts.timer) > 0 ? Number(opts.timer) : (opts.code ? 3400 : 2400);
+            payload.timerProgressBar = true;
+            payload.showConfirmButton = false;
+        }
+        return joyFire(payload);
     }
 
     BCS.Joy = Object.freeze({

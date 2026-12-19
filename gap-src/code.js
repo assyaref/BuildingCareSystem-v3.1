@@ -885,7 +885,7 @@ function version() {
     success: true,
     data: {
       build:
-        "07-07-2026-ELECTRICITY-CRUD",
+        "19-12-2026-ADMIN-SESSION-FIX",
 
       app:
         CONFIG.APP.NAME,

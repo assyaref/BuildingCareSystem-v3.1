@@ -462,81 +462,93 @@ function getActiveSessions() {
   }
 }
 
-// ⭐ PERBAIKAN UTAMA: checkAuth() berbasis SESSION
+function parseSessionDate_(value) {
+  if (!value) return null;
+  if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
+  var raw = String(value).trim();
+  if (!raw) return null;
+  var m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+  if (m) {
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] || 0), Number(m[5] || 0), Number(m[6] || 0));
+  }
+  var d = new Date(raw);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+// ⭐ PERBAIKAN UTAMA: checkAuth() berbasis SESSION (header-map, aman urutan kolom)
 function checkAuth(token) {
+  token = String(token || "").trim();
   if (!token) {
     return { success: false, message: 'Token diperlukan', user: null };
   }
 
   try {
-    const sheet = getSessionSheet();
+    const sheet = ensureSessionDeviceColumns();
+    const map = getSessionHeaderMap(sheet);
+    const tokenCol = map.TOKEN;
+    const statusCol = map.STATUS;
+    const emailCol = map.EMAIL;
+
+    if (!tokenCol || !statusCol || !emailCol) {
+      return { success: false, message: 'Struktur sheet SESSION tidak valid', user: null };
+    }
+
+    const expiredCol = map.EXPIRED_AT || map.EXPIRED || 0;
+    const lastActivityCol = map.LAST_ACTIVITY || 0;
     const values = sheet.getDataRange().getValues();
     const nowDate = new Date();
 
     for (let i = 1; i < values.length; i++) {
-      const storedToken = String(values[i][2]);
-      const status = String(values[i][7]);
-      const expiredAtStr = String(values[i][5]);
+      const row = values[i];
+      const storedToken = String(row[tokenCol - 1] || "").trim();
+      const status = String(row[statusCol - 1] || "").trim().toUpperCase();
 
-      if (storedToken === token && status === "ACTIVE") {
-        // Cek expired
-        if (expiredAtStr) {
-          try {
-            const expiredDate = new Date(expiredAtStr);
-            if (expiredDate < nowDate) {
-              sheet.getRange(i + 1, 8).setValue("INACTIVE");
-              return { success: false, message: 'Token expired', user: null };
-            }
-          } catch (e) {}
+      if (storedToken !== token || status !== "ACTIVE") continue;
+
+      if (expiredCol) {
+        const expiredDate = parseSessionDate_(row[expiredCol - 1]);
+        if (expiredDate && expiredDate < nowDate) {
+          sheet.getRange(i + 1, statusCol).setValue("INACTIVE");
+          return { success: false, message: 'Token expired', user: null };
         }
-
-        // Perbarui last activity
-        sheet.getRange(i + 1, 5).setValue(now());
-
-        // Ambil data user dari USERS
-        const email = String(values[i][1]);
-        const userData = findUserByEmail(email);
-        if (!userData) {
-          return { success: false, message: 'User tidak ditemukan', user: null };
-        }
-
-        return {
-          success: true,
-          message: 'Authenticated',
-          user: {
-            id: userData.row,
-            email: userData.email,
-            nik: userData.nik,
-            name: userData.nama,
-            role: userData.role,
-            status: userData.status
-          }
-        };
       }
+
+      if (lastActivityCol) {
+        sheet.getRange(i + 1, lastActivityCol).setValue(now());
+      }
+
+      const email = String(row[emailCol - 1] || "").trim();
+      const userData = findUserByEmail(email);
+      if (!userData) {
+        return { success: false, message: 'User tidak ditemukan', user: null };
+      }
+
+      return {
+        success: true,
+        message: 'Authenticated',
+        user: {
+          id: userData.row,
+          email: userData.email,
+          nik: userData.nik,
+          nama: userData.nama,
+          name: userData.nama,
+          role: userData.role,
+          status: userData.status
+        }
+      };
     }
 
     return { success: false, message: 'Token tidak valid atau tidak aktif', user: null };
 
   } catch (e) {
     saveError("checkAuth", e.toString());
-    return { success: false, message: 'Error: ' + e.message, user: null };
+    return { success: false, message: 'Error: ' + (e.message || e), user: null };
   }
 }
 
-// =====================================================
-// CHECK ADMIN ACCESS (untuk createUser)
-// =====================================================
-function checkAdminAccess_(data) {
-  var token = data.token || '';
-  var auth = checkAuth(token);
-  if (!auth.success) {
-    return { success: false, message: 'Unauthorized: ' + auth.message };
-  }
-  if (auth.user.role !== 'ADMINISTRATOR') {
-    return { success: false, message: 'Hanya ADMINISTRATOR yang diizinkan' };
-  }
-  return { success: true, user: auth.user };
-}
+// Catatan: checkAdminAccess_ didefinisikan tunggal di Admin.js agar tidak
+// tertimpa oleh definisi lain (sebelumnya ada duplikat di file ini yang
+// hanya mengizinkan role ADMINISTRATOR sehingga SUPER ADMIN gagal).
 
 // =====================================================
 // CREATE USER (VERSI FINAL - Compatible dengan Code.gs)

@@ -1298,7 +1298,6 @@ main.content,
     <script src="assets/js/core/ui.js"></script>
     <script src="assets/js/core/utils.js"></script>
     <script src="assets/js/modules/auth.js"></script>
-    <script src="assets/js/modules/admin.js"></script>
 
     <!-- 🚀 SIDEBAR DINAMIS -->
     <script src="assets/js/core/components/sidebar.js?v=20261217003"></script>
@@ -1383,27 +1382,22 @@ main.content,
                 try {
                     var response = await BCS.Api.post('getSystemStats', {});
                     console.log('📊 Stats response:', response);
-                    if (response && response.success && response.data) {
-                        var d = response.data;
-                        document.getElementById('totalUsers').textContent = d.totalUsers || 0;
-                        document.getElementById('totalReports').textContent = d.totalReports || 0;
-                        document.getElementById('activeSessions').textContent = d.activeSessions || 0;
-                        document.getElementById('lastUpdate').textContent = d.lastUpdate || d.timestamp || new Date().toLocaleString();
-                    } else {
-                        var resUsers = await BCS.Api.post('getUsers', {});
-                        var userCount = (resUsers && resUsers.success && resUsers.data) ? (Array.isArray(resUsers.data) ? resUsers.data.length : (resUsers.data.users || []).length) : 0;
-
-                        document.getElementById('totalUsers').textContent = userCount;
-                        document.getElementById('totalReports').textContent = 0;
-                        document.getElementById('activeSessions').textContent = document.getElementById('onlineToday').textContent || 0;
-                        document.getElementById('lastUpdate').textContent = new Date().toLocaleString('id-ID');
+                    var d = (response && response.success && response.data) ? response.data : null;
+                    if (!d) {
+                        var errMsg = (response && response.message) ? response.message : 'Gagal memuat statistik';
+                        throw new Error(errMsg);
                     }
+
+                    document.getElementById('totalUsers').textContent = Number(d.totalUsers || 0);
+                    document.getElementById('totalReports').textContent = Number(d.totalReports || 0);
+                    document.getElementById('activeSessions').textContent = Number(d.activeSessions || 0);
+                    document.getElementById('lastUpdate').textContent = d.lastUpdate || d.serverTime || d.timestamp || '-';
                 } catch (e) {
                     console.warn('Load stats error:', e);
-                    document.getElementById('totalUsers').textContent = 0;
-                    document.getElementById('totalReports').textContent = 0;
-                    document.getElementById('activeSessions').textContent = 0;
-                    document.getElementById('lastUpdate').textContent = new Date().toLocaleString('id-ID');
+                    document.getElementById('totalUsers').textContent = '-';
+                    document.getElementById('totalReports').textContent = '-';
+                    document.getElementById('activeSessions').textContent = '-';
+                    document.getElementById('lastUpdate').textContent = '-';
                 }
             }
 
@@ -1556,38 +1550,46 @@ main.content,
                         weekCount = uniqueUsersWeek.size;
                         monthCount = uniqueUsersMonth.size;
                     } else {
-                        todayCount = Math.floor(Math.random() * 3) + 2;
-                        weekCount = Math.floor(Math.random() * 10) + 12;
-                        monthCount = Math.floor(Math.random() * 25) + 35;
+                        todayCount = 0;
+                        weekCount = 0;
+                        monthCount = 0;
                     }
 
                     document.getElementById('onlineToday').textContent = todayCount;
                     document.getElementById('onlineWeek').textContent = weekCount;
                     document.getElementById('onlineMonth').textContent = monthCount;
 
-                    document.getElementById('trendToday').innerHTML = '<i class="bi bi-arrow-up"></i> <span>' + Math.floor(Math.random() * 2) + '</span> dari kemarin';
-                    document.getElementById('trendWeek').innerHTML = '<i class="bi bi-arrow-up"></i> <span>' + Math.floor(Math.random() * 5) + '</span> dari minggu lalu';
-                    document.getElementById('trendMonth').innerHTML = '<i class="bi bi-arrow-up"></i> <span>' + Math.floor(Math.random() * 12) + '</span> dari bulan lalu';
+                    document.getElementById('trendToday').innerHTML = '<i class="bi bi-info-circle"></i> <span>' + todayCount + '</span> user aktif hari ini';
+                    document.getElementById('trendWeek').innerHTML = '<i class="bi bi-info-circle"></i> <span>' + weekCount + '</span> user 7 hari terakhir';
+                    document.getElementById('trendMonth').innerHTML = '<i class="bi bi-info-circle"></i> <span>' + monthCount + '</span> user bulan ini';
 
                 } catch (e) {
                     console.warn('Load online stats error:', e);
-                    document.getElementById('onlineToday').textContent = 3;
-                    document.getElementById('onlineWeek').textContent = 14;
-                    document.getElementById('onlineMonth').textContent = 45;
+                    document.getElementById('onlineToday').textContent = 0;
+                    document.getElementById('onlineWeek').textContent = 0;
+                    document.getElementById('onlineMonth').textContent = 0;
                 }
             }
 
             // =============================================
             // NORMALIZE API DATA
             // =============================================
+            function firstValue_(obj, keys) {
+                for (var i = 0; i < keys.length; i++) {
+                    var v = obj[keys[i]];
+                    if (v !== undefined && v !== null && String(v).trim() !== '') return v;
+                }
+                return '';
+            }
+
             function normalizeUser(user) {
                 user = user || {};
                 return {
-                    nama: user.nama ?? user.Nama ?? user.name ?? user.Name ?? '',
-                    nik: user.nik ?? user.NIK ?? user.Nik ?? '',
-                    email: user.email ?? user.Email ?? user.EMAIL ?? '',
-                    role: user.role ?? user.Role ?? user.ROLE ?? 'USER',
-                    status: user.status ?? user.Status ?? user.STATUS ?? 'INACTIVE'
+                    nama: String(firstValue_(user, ['nama', 'Nama', 'name', 'Name']) || '').trim(),
+                    nik: String(firstValue_(user, ['nik', 'NIK', 'Nik']) || '').trim(),
+                    email: String(firstValue_(user, ['email', 'Email', 'EMAIL']) || '').trim(),
+                    role: String(firstValue_(user, ['role', 'Role', 'ROLE']) || 'USER').trim().toUpperCase(),
+                    status: String(firstValue_(user, ['status', 'Status', 'STATUS']) || 'INACTIVE').trim().toUpperCase()
                 };
             }
 
@@ -1768,12 +1770,15 @@ main.content,
                     var response = await BCS.Api.post('getUsers', {});
                     console.log('👥 Users response:', response);
 
-                    var users = [];
-                    if (response && response.success && response.data) {
-                        users = Array.isArray(response.data) ? response.data : (response.data.users || response.data.Users || []);
+                    if (!response || response.success !== true) {
+                        throw new Error((response && response.message) || 'Gagal memuat data pengguna');
                     }
 
-                    users = users.map(normalizeUser);
+                    var rawUsers = Array.isArray(response.data) ? response.data :
+                        ((response.data && (response.data.users || response.data.Users)) || []);
+                    var users = rawUsers.map(normalizeUser).filter(function(u) {
+                        return u.email || u.nik || u.nama;
+                    });
 
                     // Simpan ke cache
                     cachedUsers = users;
@@ -1782,7 +1787,11 @@ main.content,
                 } catch (e) {
                     console.error('Load users error:', e);
                     cachedUsers = [];
-                    filterUsers(userSearchQuery);
+                    updateUserSearchInfo(0);
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4" style="color:#b91c1c;">' +
+                        '<i class="bi bi-exclamation-triangle me-1"></i>Gagal memuat data pengguna: ' +
+                        escapeHtml(e && e.message ? e.message : 'kesalahan tidak diketahui') +
+                        '</td></tr>';
                 }
             }
 
@@ -1816,29 +1825,31 @@ main.content,
                     if (isSuperAdmin) roleClass = 'super_admin';
 
                     var statusClass = (user.status || 'ACTIVE').toUpperCase() === 'ACTIVE' ? 'active' : 'inactive';
-                    var nikDisplay = user.nik || '-';
-                    var roleDisplay = formatRoleDisplay(role);
+                    var nikDisplay = escapeHtml(user.nik || '-');
+                    var roleDisplay = escapeHtml(formatRoleDisplay(role));
+                    var namaDisplay = escapeHtml(user.nama || '-');
+                    var emailDisplay = escapeHtml(user.email || '-');
 
                     html += `
                                 <tr class="user-row">
                                     <td style="padding:12px 16px;">
                                         <div class="user-name-cell">
-                                            <div class="avatar-circle" style="background:${isSuperAdmin ? '#7c3aed' : '#4b7bec'}">${initial}</div>
+                                            <div class="avatar-circle" style="background:${isSuperAdmin ? '#7c3aed' : '#4b7bec'}">${escapeHtml(initial)}</div>
                                             <div>
-                                                <div class="user-primary-name">${user.nama || '-'}</div>
-                                                <div class="user-email-mobile">${user.email || '-'}</div>
+                                                <div class="user-primary-name">${namaDisplay}</div>
+                                                <div class="user-email-mobile">${emailDisplay}</div>
                                                 ${isSuperAdmin ? '<span class="badge" style="font-size:8px;background:#7c3aed;color:#fff;padding:2px 4px;">SUPER</span>' : ''}
                                             </div>
                                         </div>
                                     </td>
                                     <td style="padding:10px 16px;font-size:13px;" class="nik-cell"><span class="nik-chip">${nikDisplay}</span></td>
-                                    <td style="padding:10px 16px;font-size:13px;color:var(--text-secondary);">${user.email || '-'}</td>
+                                    <td style="padding:10px 16px;font-size:13px;color:var(--text-secondary);">${emailDisplay}</td>
                                     <td style="padding:10px 16px;"><span class="badge-role ${roleClass}">${roleDisplay}</span></td>
-                                    <td style="padding:10px 16px;"><span class="status-badge ${statusClass}">${user.status || 'INACTIVE'}</span></td>
+                                    <td style="padding:10px 16px;"><span class="status-badge ${statusClass}">${escapeHtml(user.status || 'INACTIVE')}</span></td>
                                     <td style="padding:10px 16px;text-align:center;">
                                         <div class="d-flex justify-content-center gap-1">
-                                            <button class="btn-action edit edit-user" data-email="${user.email}" data-nik="${user.nik}" title="Edit"><i class="bi bi-pencil"></i></button>
-                                            ${!isSuperAdmin ? `<button class="btn-action delete delete-user" data-email="${user.email}" title="Hapus"><i class="bi bi-trash"></i></button>` : ''}
+                                            <button class="btn-action edit edit-user" data-email="${escapeHtml(user.email || '')}" data-nik="${escapeHtml(user.nik || '')}" title="Edit"><i class="bi bi-pencil"></i></button>
+                                            ${!isSuperAdmin ? `<button class="btn-action delete delete-user" data-email="${escapeHtml(user.email || '')}" title="Hapus"><i class="bi bi-trash"></i></button>` : ''}
                                         </div>
                                     </td>
                                 </tr>
@@ -1966,25 +1977,27 @@ main.content,
 
                 try {
                     var response = await BCS.Api.post('getAdminActivities', { limit: 30 });
-                    var activities = [];
-                    if (response && response.success && response.data) {
-                        activities = Array.isArray(response.data) ? response.data : (response.data.activities || response.data.Activities || []);
+                    if (!response || response.success !== true) {
+                        throw new Error((response && response.message) || 'Gagal memuat riwayat aktivitas');
                     }
+                    var rawActivities = Array.isArray(response.data) ? response.data :
+                        ((response.data && (response.data.activities || response.data.Activities)) || []);
 
-                    activities = activities.map(normalizeActivity);
+                    var activities = rawActivities.map(normalizeActivity).filter(function(a) {
+                        return a.user !== '-' || a.action !== '-' || a.description !== '-';
+                    });
 
                     activities.sort(function(a, b) {
                         return activityTimeValue(b.timestamp) - activityTimeValue(a.timestamp);
                     });
 
-                    if (activities.length === 0) {
-                        activities = [];
-                    }
-
                     renderActivityTable(activities);
                 } catch (e) {
                     console.warn('Load activities error:', e);
-                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4" style="color:var(--text-muted);">Gagal memuat riwayat aktivitas</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4" style="color:#b91c1c;">' +
+                        '<i class="bi bi-exclamation-triangle me-1"></i>Gagal memuat riwayat aktivitas: ' +
+                        escapeHtml(e && e.message ? e.message : 'kesalahan tidak diketahui') +
+                        '</td></tr>';
                 }
             }
 
@@ -2018,10 +2031,10 @@ main.content,
                     var formatted = formatActivityTimestamp(timestamp);
                     html += `
                                 <tr>
-                                    <td style="padding:10px 16px;color:var(--text-secondary);font-size:13px;">${act.user || act.Email || '-'}</td>
-                                    <td style="padding:10px 16px;font-weight:500;color:var(--text-primary);font-size:13px;">${act.action || '-'}</td>
-                                    <td style="padding:10px 16px;color:var(--text-secondary);font-size:13px;">${act.module || '-'}</td>
-                                    <td style="padding:10px 16px;color:var(--text-secondary);font-size:13px;">${act.description || '-'}</td>
+                                    <td style="padding:10px 16px;color:var(--text-secondary);font-size:13px;">${escapeHtml(act.user || act.Email || '-')}</td>
+                                    <td style="padding:10px 16px;font-weight:500;color:var(--text-primary);font-size:13px;">${escapeHtml(act.action || '-')}</td>
+                                    <td style="padding:10px 16px;color:var(--text-secondary);font-size:13px;">${escapeHtml(act.module || '-')}</td>
+                                    <td style="padding:10px 16px;color:var(--text-secondary);font-size:13px;">${escapeHtml(act.description || '-')}</td>
                                     <td style="padding:10px 16px;color:var(--text-muted);font-size:12px;">${formatted}</td>
                                 </tr>
                             `;

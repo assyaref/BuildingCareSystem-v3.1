@@ -1,37 +1,7 @@
 // BCS v4.3 ACTUAL PATCH
 // Tempelkan di file Patch_v43.gs pada Google Apps Script.
 
-function checkAuth(token) {
-  try {
-    token = String(token || "").trim();
-    if (!token) return {success:false,message:"Token diperlukan",user:null};
-
-    var sh = getSessionSheet();
-    var rows = sh.getDataRange().getValues();
-    var email = "";
-
-    for (var i=1; i<rows.length; i++) {
-      if (String(rows[i][2]) === token && String(rows[i][7]).toUpperCase() === "ACTIVE") {
-        email = String(rows[i][1] || "").trim();
-        sh.getRange(i+1, 5).setValue(now());
-        break;
-      }
-    }
-
-    if (!email) return {success:false,message:"Token tidak valid atau session expired",user:null};
-
-    var u = findUserByEmail(email);
-    if (!u) return {success:false,message:"User session tidak ditemukan",user:null};
-
-    return {success:true,message:"Authenticated",user:{
-      id:u.email,email:u.email,nik:u.nik,name:u.nama,nama:u.nama,role:u.role
-    }};
-  } catch(err) {
-    saveError("checkAuth_v43", err.toString());
-    return {success:false,message:err.toString(),user:null};
-  }
-}
-
+// Catatan: checkAuth() didefinisikan tunggal di Auth.js (header-map).
 function updateWorkOrder(data) {
   try {
     data = data || {};

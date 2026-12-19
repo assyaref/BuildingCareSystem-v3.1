@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Meeting Room Booking Module
  * BCS - Building Care System
  * Dynamic rooms, approval workflow, audit log, email notifications
@@ -316,7 +316,18 @@ function deactivateMeetingRoom(data){
 }
 function _mrNormalizeBookingInput(data, authUser){
   var roomId=_mrStr(data.room_id||data.roomId||data.room);
-  var bookingDate=_mrStr(data.booking_date||data.date);
+  var rawBookingDate=data.booking_date||data.date;
+  var bookingDate="";
+  if(rawBookingDate instanceof Date){
+    bookingDate=Utilities.formatDate(rawBookingDate, CONFIG.TIMEZONE, "yyyy-MM-dd");
+  }else if(typeof rawBookingDate==="string" && _mrValidDate(rawBookingDate)){
+    bookingDate=_mrStr(rawBookingDate);
+  }else if(rawBookingDate){
+    try{
+      var d=new Date(rawBookingDate);
+      if(!isNaN(d.getTime())) bookingDate=Utilities.formatDate(d, CONFIG.TIMEZONE, "yyyy-MM-dd");
+    }catch(e){ bookingDate=_mrStr(rawBookingDate); }
+  }
   var start=_mrStr(data.start_time||data.startTime||data.time);
   var end=_mrStr(data.end_time||data.endTime);
   // support single time + duration? If only start given, default 1 hour
@@ -842,6 +853,16 @@ function _mrNotifyBookingCreated(booking, room){
   var plain='Pengajuan booking ruang meeting baru\nKode: '+booking.booking_code+'\nPemohon: '+booking.employee_name+'\nRuang: '+booking.room_name+'\nTanggal: '+booking.booking_date+'\nWaktu: '+booking.start_time+'-'+booking.end_time+' WIB\nStatus: MENUNGGU PERSETUJUAN\nBuka: '+_mrDashboardUrl();
   _mrNotifCreate("", booking.id, "NEW_BOOKING", "Booking Baru Menunggu Persetujuan", booking.employee_name+" mengajukan "+booking.room_name+" ("+booking.booking_date+" "+booking.start_time+"-"+booking.end_time+")", "ADMIN");
   var sent=_mrSendEmailSafe({to:recipients.to, cc:recipients.cc.join(","), subject:subject, body:plain, htmlBody:html, booking_code:booking.booking_code, replyTo:CONFIG.EMAIL.NOTIFICATION_TO||recipients.to});
+  // Also send notification to requester/user
+  var userEmail = _mrStr(booking.email || booking.user_id);
+  if(userEmail && userEmail.indexOf("@") > -1){
+    var userSubject = '[BCS] Booking Ruang Meeting Berhasil Diajukan - ' + _mrStr(booking.booking_code);
+    var userIntro = 'Booking ruang meeting Anda telah berhasil diajukan dan sedang menunggu persetujuan Admin Building Management.';
+    var userHtml = _mrBookingEmailHtml('Booking Ruang Meeting Berhasil Diajukan', userIntro, booking, '', _mrUserBookingUrl(), 'Lihat Booking Saya');
+    var userPlain = 'Booking ruang meeting berhasil diajukan' + '\nKode: ' + booking.booking_code + '\nRuang: ' + booking.room_name + '\nTanggal: ' + booking.booking_date + '\nWaktu: ' + booking.start_time + '-' + booking.end_time + ' WIB\nStatus: MENUNGGU PERSETUJUAN\nBuka: ' + _mrUserBookingUrl();
+    var sentUser = _mrSendEmailSafe({to:userEmail, subject:userSubject, body:userPlain, htmlBody:userHtml, booking_code:booking.booking_code, replyTo:CONFIG.EMAIL.NOTIFICATION_TO||recipients.to});
+    _mrLog(booking.id, "SYSTEM", sentUser?"EMAIL_NEW_BOOKING_USER_SENT":"EMAIL_NEW_BOOKING_USER_FAILED", "", "", sentUser?"Email notifikasi booking baru dikirim ke user":"Email notifikasi booking baru ke user gagal", {to:userEmail});
+  }
   _mrLog(booking.id, "SYSTEM", sent?"EMAIL_NEW_BOOKING_SENT":"EMAIL_NEW_BOOKING_FAILED", "", "", sent?"Email notifikasi booking baru dikirim ke management":"Email notifikasi booking baru gagal dikirim", {to:recipients.to, cc:recipients.cc});
 }
 

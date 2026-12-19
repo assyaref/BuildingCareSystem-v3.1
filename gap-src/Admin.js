@@ -10,26 +10,35 @@
 // =====================================================
 // ADMIN AUTH HELPER
 // =====================================================
-function checkAdminAccess_(data) {
-  var auth = checkAuth(data.token);
+var ADMIN_ROLES_ = ["ADMINISTRATOR", "SUPER ADMIN", "SUPER_ADMIN", "LEAD BRANCH SUPPORT"];
 
-  if (!auth.success) {
-    return auth;
+function checkAdminAccess_(data) {
+  data = data || {};
+
+  var token = String(data.token || "").trim();
+  if (!token) {
+    return { success: false, message: "Unauthorized: Token diperlukan" };
+  }
+
+  var auth = checkAuth(token);
+
+  if (!auth || !auth.success || !auth.user) {
+    return {
+      success: false,
+      message: "Unauthorized: " + ((auth && auth.message) || "Sesi tidak valid")
+    };
   }
 
   var role = String(auth.user.role || "")
     .trim()
-    .toUpperCase();
+    .toUpperCase()
+    .replace(/\s+/g, " ");
 
-  if (
-    role !== "ADMINISTRATOR" &&
-    role !== "SUPER ADMIN" &&
-    role !== "SUPER_ADMIN" &&
-    role !== "LEAD BRANCH SUPPORT"   // <--- TAMBAHKAN INI
-  ) {
-    return failed("Unauthorized");
+  if (ADMIN_ROLES_.indexOf(role) === -1) {
+    return { success: false, message: "Unauthorized: role tidak diizinkan" };
   }
 
+  auth.user.role = role;
   return auth;
 }
 
@@ -100,7 +109,15 @@ function getUsers(data) {
 
   var users = getSheetData(
     SHEET.USERS
-  );
+  ).map(function(user) {
+    var clean = {};
+    Object.keys(user || {}).forEach(function(key) {
+      if (String(key).toLowerCase() !== "password") {
+        clean[key] = user[key];
+      }
+    });
+    return clean;
+  });
 
   return success(users);
 }
@@ -574,6 +591,14 @@ function getSystemStats(data) {
   var activities =
     getSheetData(SHEET.ACTIVITY);
 
+  var activeSessions = 0;
+  try {
+    var sessionRes = getActiveSessions();
+    if (sessionRes && sessionRes.success && Array.isArray(sessionRes.data)) {
+      activeSessions = sessionRes.data.length;
+    }
+  } catch (e) {}
+
   return success({
     totalUsers:
       users.length,
@@ -590,6 +615,9 @@ function getSystemStats(data) {
 
     totalActivities:
       activities.length,
+
+    activeSessions:
+      activeSessions,
 
     lastUpdate:
       now(),
@@ -620,12 +648,16 @@ function getAdminActivities(data) {
     function(a, b) {
 
       var dateA = new Date(
+        a.Datetime ||
+        a.datetime ||
         a.created_at ||
         a.timestamp ||
         0
       );
 
       var dateB = new Date(
+        b.Datetime ||
+        b.datetime ||
         b.created_at ||
         b.timestamp ||
         0
@@ -634,6 +666,11 @@ function getAdminActivities(data) {
       return dateB - dateA;
     }
   );
+
+  var limit = Number((data || {}).limit || 0);
+  if (limit > 0) {
+    activities = activities.slice(0, limit);
+  }
 
   return success(activities);
 }

@@ -768,12 +768,7 @@ function doPost(e) {
       case "markAllMeetingBookingNotificationsRead":
         result = markAllMeetingBookingNotificationsRead(data);
         break;
-      case "runMeetingBookingAutoExpire":
-        result = runMeetingBookingAutoExpire(data);
-        break;
-      case "setupMeetingBookingAutoExpireTrigger":
-        result = setupMeetingBookingAutoExpireTrigger(data);
-        break;
+
 
       // =================================================
       // EMAIL CONFIGURATION (ADMIN ONLY / INTERNAL)

@@ -10,13 +10,13 @@ const MEETING_ROOM_HEADERS = [
   "id","room_code","room_name","building","floor","location","capacity","description","image_url","facilities","is_active","created_at","updated_at","created_by","updated_by"
 ];
 const MEETING_BOOKING_HEADERS = [
-  "id","booking_code","room_id","room_name","user_id","employee_name","employee_id","department","company","email","contact_number","meeting_title","agenda","booking_date","start_time","end_time","participant_count","requested_facilities","notes","status","rejection_reason","cancellation_reason","approved_by","approved_at","expires_at","created_at","updated_at","created_by"
+  "id","booking_code","room_id","room_name","user_id","employee_name","employee_id","department","company","email","contact_number","meeting_title","agenda","booking_date","start_time","end_time","participant_count","requested_facilities","notes","status","rejection_reason","cancellation_reason","approved_by","approved_at","created_at","updated_at","created_by"
 ];
 const MEETING_BOOKING_LOG_HEADERS = ["id","booking_id","actor_id","action","old_status","new_status","description","metadata","created_at"];
-const MEETING_ROOM_SETTINGS_HEADERS = ["id","operational_start_time","operational_end_time","pending_expiration_minutes","minimum_booking_duration_minutes","maximum_booking_duration_minutes","advance_booking_days","cancellation_policy","email_sender","email_cc","updated_at","updated_by"];
+const MEETING_ROOM_SETTINGS_HEADERS = ["id","operational_start_time","operational_end_time","minimum_booking_duration_minutes","maximum_booking_duration_minutes","advance_booking_days","cancellation_policy","email_sender","email_cc","updated_at","updated_by"];
 const MEETING_NOTIFICATION_HEADERS = ["id","user_id","booking_id","notification_type","title","message","is_read","created_at","role_target"];
 
-const BOOKING_STATUS = { PENDING:"PENDING", APPROVED:"APPROVED", REJECTED:"REJECTED", CANCELLED:"CANCELLED", COMPLETED:"COMPLETED", EXPIRED:"EXPIRED" };
+const BOOKING_STATUS = { PENDING:"PENDING", APPROVED:"APPROVED", REJECTED:"REJECTED", CANCELLED:"CANCELLED", COMPLETED:"COMPLETED" };
 
 function _mrNow(){ return now(); }
 function _mrSs(){ return getSpreadsheet(); }
@@ -168,7 +168,7 @@ function _mrSettings(){
     id: s.id || "default",
     operational_start_time: _mrTimeStr(s.operational_start_time) || "08:00",
     operational_end_time: _mrTimeStr(s.operational_end_time) || "18:00",
-    pending_expiration_minutes: _mrNum(s.pending_expiration_minutes, 30),
+
     maximum_booking_duration_minutes: _mrNum(s.maximum_booking_duration_minutes, 480),
     advance_booking_days: _mrNum(s.advance_booking_days, 30),
     cancellation_policy: s.cancellation_policy || "Pembatalan dapat dilakukan sebelum waktu meeting dimulai.",
@@ -192,7 +192,7 @@ function _mrSaveSettings(data, actor){
     id: "default",
     operational_start_time: _mrTimeStr(data.operational_start_time || data.operationalStartTime || "08:00") || "08:00",
     operational_end_time: _mrTimeStr(data.operational_end_time || data.operationalEndTime || "18:00") || "18:00",
-    pending_expiration_minutes: _mrNum(data.pending_expiration_minutes || data.pendingExpirationMinutes, 30),
+
     maximum_booking_duration_minutes: _mrNum(data.maximum_booking_duration_minutes || data.maximumBookingDuration, 480),
     advance_booking_days: _mrNum(data.advance_booking_days || data.advanceBookingDays, 30),
     cancellation_policy: _mrStr(data.cancellation_policy || data.cancellationPolicy || ""),
@@ -438,7 +438,6 @@ function _mrBookingPublic(b, opts){
     cancellation_reason:_mrStr(b.cancellation_reason),
     approved_by:_mrStr(b.approved_by),
     approved_at:_mrStr(b.approved_at),
-    expires_at:_mrStr(b.expires_at),
     created_at:_mrStr(b.created_at),
     updated_at:_mrStr(b.updated_at),
     organizer:_mrStr(b.email || b.user_id)
@@ -455,43 +454,7 @@ function _mrCanViewBooking(authCtx, booking){
   var uid=_mrStr(authCtx.auth.user.email||authCtx.auth.user.nik||"");
   return uid && (uid===_mrStr(booking.user_id) || uid===_mrStr(booking.email));
 }
-function _mrParseExpiresAt(expStr){
-  if(!expStr) return 0;
-  var s=String(expStr).trim();
-  if(!s) return 0;
-  // ISO 8601 with timezone offset (new format): "2026-12-19T18:52:45+07:00"
-  if(s.indexOf('T')!==-1 && (s.indexOf('+')!==-1 || s.indexOf('-')>10 || s.indexOf('Z')!==-1)){
-    var ms=new Date(s).getTime();
-    if(!isNaN(ms)) return ms;
-  }
-  // Legacy format: "yyyy-MM-dd HH:mm:ss" in Jakarta time (no timezone)
-  var m=s.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})$/);
-  if(m){
-    var ms=Date.UTC(parseInt(m[1],10),parseInt(m[2],10)-1,parseInt(m[3],10),parseInt(m[4],10),parseInt(m[5],10),parseInt(m[6],10))-(7*60*60*1000);
-    if(!isNaN(ms)) return ms;
-  }
-  var ms2=new Date(s).getTime();
-  if(!isNaN(ms2)) return ms2;
-  return 0;
-}
-function _mrExpirePendingBookings(){
-  var sheetName=SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS";
-  var rows=_mrRows(sheetName, MEETING_BOOKING_HEADERS);
-  var nowMs=_mrNowDate().getTime();
-  var graceMs=60*1000;
-  var changed=[];
-  rows.forEach(function(b){
-    if(String(b.status).toUpperCase()!==BOOKING_STATUS.PENDING) return;
-    var exp=_mrParseExpiresAt(b.expires_at);
-    if(exp && exp < nowMs - graceMs){
-      _mrUpdateById(sheetName, MEETING_BOOKING_HEADERS, b.id, {status:BOOKING_STATUS.EXPIRED, updated_at:_mrNow()});
-      _mrLog(b.id, "SYSTEM", "EXPIRE_BOOKING", BOOKING_STATUS.PENDING, BOOKING_STATUS.EXPIRED, "Booking pending kedaluwarsa", {expires_at:b.expires_at});
-      changed.push(b.id);
-      try{ _mrNotifyBookingStatus(Object.assign({}, b, {status:BOOKING_STATUS.EXPIRED}), "EXPIRED"); }catch(e){ Logger.log("[MR] expire notify fail "+e); }
-    }
-  });
-  return changed;
-}
+
 
 function _mrFindConflicts(roomId, date, startMin, endMin, excludeId){
   var rows=_mrRows(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS);
@@ -556,8 +519,6 @@ function createMeetingBooking(data){
     if(err) return failed(err);
 
     var nowStr=_mrNow();
-    var expMs=new Date().getTime() + (_mrNum(settings.pending_expiration_minutes,30)*60*1000);
-    var expStr=Utilities.formatDate(new Date(expMs), CONFIG.TIMEZONE, "yyyy-MM-dd'T'HH:mm:ss") + "+07:00";
     var user=a.auth.user;
     var booking={
       id: Utilities.getUuid(),
@@ -584,7 +545,6 @@ function createMeetingBooking(data){
       cancellation_reason: "",
       approved_by: "",
       approved_at: "",
-      expires_at: expStr,
       created_at: nowStr,
       updated_at: nowStr,
       created_by: _mrStr(user.email || user.nik || "")
@@ -743,7 +703,7 @@ function cancelMeetingBooking(data){
       if(!booking) return failed("Booking tidak ditemukan.");
       if(!_mrCanViewBooking(a, booking)) return failed("Akses ditolak.");
       var st=String(booking.status||"").toUpperCase();
-      if([BOOKING_STATUS.CANCELLED, BOOKING_STATUS.REJECTED, BOOKING_STATUS.COMPLETED, BOOKING_STATUS.EXPIRED].indexOf(st)!==-1) return failed("Booking tidak dapat dibatalkan.");
+      if([BOOKING_STATUS.CANCELLED, BOOKING_STATUS.REJECTED, BOOKING_STATUS.COMPLETED].indexOf(st)!==-1) return failed("Booking tidak dapat dibatalkan.");
       // employee can cancel own only when PENDING/APPROVED; admin can cancel any with reason
       if(!a.isAdmin){
         var uid=_mrStr(a.auth.user.email||a.auth.user.nik||"");
@@ -812,7 +772,7 @@ function getMeetingRoomSchedule(data){
   }catch(err){ saveError("getMeetingRoomSchedule()", err.toString()); return failed(err.toString()); }
 }
 
-function stLabel(s){ s=String(s||"").toUpperCase(); return ({PENDING:"Menunggu",APPROVED:"Disetujui",REJECTED:"Ditolak",CANCELLED:"Dibatalkan",COMPLETED:"Selesai",EXPIRED:"Kedaluwarsa"})[s]||s; }
+function stLabel(s){ s=String(s||"").toUpperCase(); return ({PENDING:"Menunggu",APPROVED:"Disetujui",REJECTED:"Ditolak",CANCELLED:"Dibatalkan",COMPLETED:"Selesai"})[s]||s; }
 function getMeetingBookingSettings(data){
   try{ var a=_mrAuth(data||{},{adminOnly:false}); if(!a.ok) return a.err; return success({settings:_mrSettings()}); }catch(err){ return failed(err.toString()); }
 }
@@ -911,8 +871,8 @@ function _mrSendEmailSafe(payload){
 }
 
 function _mrFormatFacilities(fac){ var arr=_mrJson(fac,[]); if(!Array.isArray(arr)) return ""; return arr.map(function(x){return typeof x==='string'?x:(x.name||x.label||"");}).filter(Boolean).join(", "); }
-function _mrStatusLabel(s){ s=String(s||"").toUpperCase(); return ({PENDING:"MENUNGGU PERSETUJUAN",APPROVED:"DISETUJUI",REJECTED:"DITOLAK",CANCELLED:"DIBATALKAN",COMPLETED:"SELESAI",EXPIRED:"KEDALUWARSA"})[s]||s; }
-function _mrStatusColor(s){ s=String(s||"").toUpperCase(); return ({PENDING:"#d97706",APPROVED:"#16a34a",REJECTED:"#dc2626",CANCELLED:"#6b7280",COMPLETED:"#2563eb",EXPIRED:"#9333ea"})[s]||"#334155"; }
+function _mrStatusLabel(s){ s=String(s||"").toUpperCase(); return ({PENDING:"MENUNGGU PERSETUJUAN",APPROVED:"DISETUJUI",REJECTED:"DITOLAK",CANCELLED:"DIBATALKAN",COMPLETED:"SELESAI"})[s]||s; }
+function _mrStatusColor(s){ s=String(s||"").toUpperCase(); return ({PENDING:"#d97706",APPROVED:"#16a34a",REJECTED:"#dc2626",CANCELLED:"#6b7280",COMPLETED:"#2563eb"})[s]||"#334155"; }
 
 function _mrEmailAssetBase_(){
   return "https://bcs-radiant.vercel.app/assets/img/email/";
@@ -1042,8 +1002,7 @@ function _mrBookingEmailHtml(title, intro, booking, extraHtml, ctaUrl, ctaLabel)
     APPROVED:{bg:"#ecfdf5",border:"#a7f3d0",color:"#166534",dot:"#16a34a"},
     REJECTED:{bg:"#fef2f2",border:"#fecaca",color:"#991b1b",dot:"#dc2626"},
     CANCELLED:{bg:"#f8fafc",border:"#cbd5e1",color:"#475569",dot:"#64748b"},
-    COMPLETED:{bg:"#eff6ff",border:"#bfdbfe",color:"#1d4ed8",dot:"#2563eb"},
-    EXPIRED:{bg:"#faf5ff",border:"#e9d5ff",color:"#7e22ce",dot:"#9333ea"}
+    COMPLETED:{bg:"#eff6ff",border:"#bfdbfe",color:"#1d4ed8",dot:"#2563eb"}
   }[status]||{bg:"#fef6dc",border:"#ebd082",color:"#8a6109",dot:"#d97706"};
 
   var safeTitle=_mrEsc(title||'Notifikasi Booking Ruang Meeting');
@@ -1214,15 +1173,13 @@ function _mrNotifyBookingStatus(booking, type){
   var subjectMap={
     APPROVED:'[BCS] Booking Ruang Meeting Disetujui - '+booking.booking_code,
     REJECTED:'[BCS] Booking Ruang Meeting Ditolak - '+booking.booking_code,
-    CANCELLED:'[BCS] Booking Ruang Meeting Dibatalkan - '+booking.booking_code,
-    EXPIRED:'[BCS] Booking Ruang Meeting Kedaluwarsa - '+booking.booking_code
+    CANCELLED:'[BCS] Booking Ruang Meeting Dibatalkan - '+booking.booking_code
   };
-  var titleMap={APPROVED:'Booking Ruang Meeting Disetujui',REJECTED:'Booking Ruang Meeting Ditolak',CANCELLED:'Booking Ruang Meeting Dibatalkan',EXPIRED:'Booking Ruang Meeting Kedaluwarsa'};
+  var titleMap={APPROVED:'Booking Ruang Meeting Disetujui',REJECTED:'Booking Ruang Meeting Ditolak',CANCELLED:'Booking Ruang Meeting Dibatalkan'};
   var introMap={
     APPROVED:'Pengajuan booking ruang meeting Anda telah disetujui oleh Admin Building Management.',
     REJECTED:'Pengajuan booking ruang meeting Anda ditolak oleh Admin Building Management.',
-    CANCELLED:'Booking ruang meeting berikut telah dibatalkan.',
-    EXPIRED:'Pengajuan booking ruang meeting Anda kedaluwarsa karena belum diproses dalam batas waktu yang ditentukan.'
+    CANCELLED:'Booking ruang meeting berikut telah dibatalkan.'
   };
   var extra='';
   if(status===BOOKING_STATUS.REJECTED && _mrStr(booking.rejection_reason)) extra=_mrEmailNotice_("Alasan penolakan", _mrStr(booking.rejection_reason), "red");
@@ -1234,15 +1191,14 @@ function _mrNotifyBookingStatus(booking, type){
   _mrNotifCreate(booking.user_id || booking.email, booking.id, type, titleMap[type]||type, 'Booking '+booking.booking_code+' - '+_mrStatusLabel(status), "USER");
 
   if(userEmail && userEmail.indexOf('@')>-1){
-    var moduleKey = (type==='APPROVED'?'meeting_approved':type==='REJECTED'?'meeting_rejected':type==='CANCELLED'?'meeting_cancelled':type==='EXPIRED'?'meeting_expired':'meeting_status');
+    var moduleKey = (type==='APPROVED'?'meeting_approved':type==='REJECTED'?'meeting_rejected':type==='CANCELLED'?'meeting_cancelled':'meeting_status');
     var sentUser=_mrSendEmailSafe({module:moduleKey, to:userEmail, subject:subjectMap[type]||('[BCS] Update Booking - '+booking.booking_code), body:plain, htmlBody:html, booking_code:booking.booking_code, context:{requesterEmail:userEmail, requesterName:_mrStr(booking.employee_name), bookingCode:_mrStr(booking.booking_code), status:type}});
     _mrLog(booking.id, "SYSTEM", sentUser?"EMAIL_STATUS_USER_SENT":"EMAIL_STATUS_USER_FAILED", "", status, "Email status booking ke user "+(sentUser?"terkirim":"gagal"), {to:userEmail, type:type});
   }
-  // also notify management for cancelled/expired optionally
-  if(type==="CANCELLED" || type==="EXPIRED"){
+  if(type==="CANCELLED"){
     var adminSubject='[BCS] Informasi Booking '+_mrStatusLabel(status)+' - '+booking.booking_code;
     var adminHtml=_mrBookingEmailHtml('Informasi Booking '+_mrStatusLabel(status), 'Berikut informasi pembaruan status booking ruang meeting.', booking, extra, _mrDashboardUrl(), 'Buka Dashboard Admin');
-    _mrSendEmailSafe({module:(type==='CANCELLED'?'meeting_cancelled':'meeting_expired'), to:recipients.to, cc:recipients.cc.join(","), subject:adminSubject, body:plain, htmlBody:adminHtml, booking_code:booking.booking_code, context:{requesterEmail:userEmail, bookingCode:_mrStr(booking.booking_code), status:type, adminCopy:true}});
+    _mrSendEmailSafe({module:'meeting_cancelled', to:recipients.to, cc:recipients.cc.join(","), subject:adminSubject, body:plain, htmlBody:adminHtml, booking_code:booking.booking_code, context:{requesterEmail:userEmail, bookingCode:_mrStr(booking.booking_code), status:type, adminCopy:true}});
   }
 }
 // =====================================================
@@ -1369,14 +1325,4 @@ function markAllMeetingBookingNotificationsRead(data){
     });
     return success({updated:true});
   }catch(err){ return failed(err.toString()); }
-}
-function runMeetingBookingAutoExpire(){
-  try{ var changed=_mrExpirePendingBookings(); return success({expired:changed.length, ids:changed}); }catch(err){ return failed(err.toString()); }
-}
-function setupMeetingBookingAutoExpireTrigger(){
-  // Run every 5 minutes
-  var triggers=ScriptApp.getProjectTriggers();
-  triggers.forEach(function(t){ if(t.getHandlerFunction()==='runMeetingBookingAutoExpire') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('runMeetingBookingAutoExpire').timeBased().everyMinutes(5).create();
-  return success({installed:true}, 'Trigger auto-expire booking dipasang.');
 }

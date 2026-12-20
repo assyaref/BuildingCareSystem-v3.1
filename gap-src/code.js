@@ -332,7 +332,7 @@ function doGet(e) {
           room_id: String(e.parameter.room_id || e.parameter.room || getData.room_id || ""),
           room: String(e.parameter.room || getData.room || ""),
           status: String(e.parameter.status || getData.status || ""),
-          mine: e.parameter.mine !== undefined ? String(e.parameter.mine) === "true" : getData.mine,
+          mine: action === "getMyMeetingBookings" ? true : (e.parameter.mine !== undefined ? String(e.parameter.mine) === "true" : getData.mine),
           date: String(e.parameter.date || getData.date || ""),
           date_from: String(e.parameter.date_from || getData.date_from || ""),
           date_to: String(e.parameter.date_to || getData.date_to || "")
@@ -785,8 +785,11 @@ function doPost(e) {
         result = deactivateMeetingRoom(data);
         break;
       case "getMeetingBookings":
-      case "getMyMeetingBookings":
         result = getMeetingBookings(data);
+        break;
+      case "getMyMeetingBookings":
+        // getMyMeetingBookings() memaksa data.mine = true (riwayat "Booking Saya")
+        result = getMyMeetingBookings(data);
         break;
       case "getMeetingBookingDetail":
         result = getMeetingBookingDetail(data);

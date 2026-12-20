@@ -472,10 +472,35 @@ function _mrBookingPublic(b, opts){
   return out;
 }
 
+// Normalisasi kunci identitas (email / NIK) agar pencocokan tidak sensitif
+// huruf besar-kecil maupun spasi dari input sheet.
+function _mrNormKey_(v){ return _mrStr(v).toLowerCase(); }
+function _mrUserOwnerKeys_(user){
+  user=user||{};
+  var keys=[];
+  [user.email, user.nik, user.employee_id].forEach(function(v){
+    var k=_mrNormKey_(v); if(k && keys.indexOf(k)===-1) keys.push(k);
+  });
+  return keys;
+}
+function _mrBookingOwnerKeys_(booking){
+  booking=booking||{};
+  var keys=[];
+  [booking.user_id, booking.email, booking.created_by, booking.employee_id].forEach(function(v){
+    var k=_mrNormKey_(v); if(k && keys.indexOf(k)===-1) keys.push(k);
+  });
+  return keys;
+}
 function _mrCanViewBooking(authCtx, booking){
-  if(authCtx.isAdmin) return true;
-  var uid=_mrStr(authCtx.auth.user.email||authCtx.auth.user.nik||"");
-  return uid && (uid===_mrStr(booking.user_id) || uid===_mrStr(booking.email));
+  if(authCtx && authCtx.isAdmin) return true;
+  var user=(authCtx && authCtx.auth && authCtx.auth.user) || {};
+  var mine=_mrUserOwnerKeys_(user);
+  if(!mine.length) return false;
+  var owners=_mrBookingOwnerKeys_(booking);
+  for(var i=0;i<mine.length;i++){
+    if(owners.indexOf(mine[i])!==-1) return true;
+  }
+  return false;
 }
 
 
@@ -742,8 +767,8 @@ function cancelMeetingBooking(data){
       if([BOOKING_STATUS.CANCELLED, BOOKING_STATUS.REJECTED, BOOKING_STATUS.COMPLETED].indexOf(st)!==-1) return failed("Booking tidak dapat dibatalkan.");
       // employee can cancel own only when PENDING/APPROVED; admin can cancel any with reason
       if(!a.isAdmin){
-        var uid=_mrStr(a.auth.user.email||a.auth.user.nik||"");
-        if(uid !== _mrStr(booking.user_id) && uid !== _mrStr(booking.email)) return failed("Anda tidak dapat membatalkan booking ini.");
+        // kepemilikan sudah diverifikasi oleh _mrCanViewBooking di atas (email / NIK, case-insensitive)
+        if(!_mrCanViewBooking({isAdmin:false, auth:a.auth}, booking)) return failed("Anda tidak dapat membatalkan booking ini.");
         // optional rule: cannot cancel past start
         if(_mrDateStr(booking.booking_date) < _mrToday()) return failed("Booking yang sudah lewat tidak dapat dibatalkan.");
       } else {
@@ -887,6 +912,29 @@ function _mrUserBookingUrl(){
   return "https://bcs-radiant.vercel.app/user-booking.html";
 }
 
+// Context standar untuk routing email di Vercel (requesterEmail dipakai saat
+// rule memakai useRequesterAsTo, mis. meeting_approved/rejected/cancelled).
+function _mrEmailContext_(booking, extra){
+  booking=booking||{};
+  var ctx={
+    bookingId:_mrStr(booking.id),
+    bookingCode:_mrStr(booking.booking_code),
+    requesterEmail:_mrStr(booking.email || booking.user_id),
+    requesterName:_mrStr(booking.employee_name),
+    requesterNik:_mrStr(booking.employee_id),
+    department:_mrStr(booking.department),
+    roomName:_mrStr(booking.room_name),
+    bookingDate:_mrDateStr(booking.booking_date),
+    startTime:_mrTimeStr(booking.start_time),
+    endTime:_mrTimeStr(booking.end_time),
+    status:_mrStr(booking.status).toUpperCase()
+  };
+  if(extra && typeof extra==="object"){
+    Object.keys(extra).forEach(function(k){ ctx[k]=extra[k]; });
+  }
+  return ctx;
+}
+
 function _mrSendEmailSafe(payload){
   try{
     if(typeof bcsSendEmail_ !== "function") { Logger.log("[MR] bcsSendEmail_ not available"); return false; }
@@ -1011,30 +1059,28 @@ function _mrEmailAgendaBlock_(agenda){
 // ====================================================
 // HELPER PENGIRIM EMAIL (KOMPATIBEL OUTLOOK & ZIMBRA)
 // ====================================================
-function _mrGetLogoBlob_() {
-  try {
-    var fileId = '1dPxI4jlrC9cUHe80wGvm35pMK2Qlk-ns';
-    var file = DriveApp.getFileById(fileId);
-    return file.getBlob().setName('bcs-logo.png');
-  } catch (e) {
-    return null;
-  }
-}
 
-function _mrSendEmail_(to, subject, plainBody, htmlBody) {
-  if (!to || String(to).trim() === '') return;
-  var options = {
-    to: String(to).trim(),
-    subject: subject,
-    body: plainBody || 'Notifikasi dari Building Care System (BCS).',
-    htmlBody: htmlBody,
-    name: 'Building Care System - Radiant Group'
+// Kirim email meeting room melalui SMTP bridge BCS (bcsSendEmail_ -> Vercel + Zimbra).
+// MailApp/GmailApp sengaja tidak dipakai agar konsisten dengan modul Email.gs
+// (logo cid:bcsLogo di-inline otomatis oleh bcsSendEmail_ saat useBcsLogo = true).
+function _mrSendEmail_(to, subject, plainBody, htmlBody, opts) {
+  opts = opts || {};
+  var toStr = _mrStr(to);
+  if (!toStr) { Logger.log("[MR] email dilewati: alamat tujuan kosong"); return false; }
+  var ccStr = Array.isArray(opts.cc) ? _mrParseEmailList_(opts.cc).join(", ") : _mrStr(opts.cc);
+  var payload = {
+    module: _mrStr(opts.module) || "meeting_new",
+    to: toStr,
+    cc: ccStr,
+    subject: _mrStr(subject) || "[BCS] Notifikasi Booking Ruang Meeting",
+    body: plainBody || "Notifikasi dari Building Care System (BCS).",
+    htmlBody: htmlBody || "",
+    useBcsLogo: true,
+    context: opts.context || {}
   };
-  var logoBlob = _mrGetLogoBlob_();
-  if (logoBlob) {
-    options.inlineImages = { bcsLogo: logoBlob };
-  }
-  MailApp.sendEmail(options);
+  var ok = _mrSendEmailSafe(payload);
+  if (!ok) Logger.log("[MR] email gagal dikirim | module=" + payload.module + " | to=" + toStr + " | subject=" + payload.subject);
+  return ok;
 }
 
 // ====================================================
@@ -1204,7 +1250,11 @@ function _mrNotifyBookingCreated(booking, room){
   var plain='Pengajuan booking ruang meeting baru\nKode: '+booking.booking_code+'\nPemohon: '+booking.employee_name+'\nDepartemen: '+( _mrStr(booking.department)||'-')+'\nRuang: '+booking.room_name+'\nTanggal: '+_mrDateStr(booking.booking_date)+'\nWaktu: '+_mrTimeStr(booking.start_time)+'-'+_mrTimeStr(booking.end_time)+' WIB\nStatus: MENUNGGU PERSETUJUAN\nBuka: '+_mrDashboardUrl();
   _mrNotifCreate("", booking.id, "NEW_BOOKING", "Booking Baru Menunggu Persetujuan", booking.employee_name+" mengajukan "+booking.room_name+" ("+_mrDateStr(booking.booking_date)+" "+_mrTimeStr(booking.start_time)+"-"+_mrTimeStr(booking.end_time)+")", "ADMIN");
   if (recipients && recipients.to) {
-    _mrSendEmail_(recipients.to, subject, plain, html);
+    _mrSendEmail_(recipients.to, subject, plain, html, {
+      module: "meeting_new",
+      cc: recipients.cc,
+      context: _mrEmailContext_(booking, {notificationType:"NEW_BOOKING"})
+    });
   }
   // Also send notification to requester/user
   var userEmail = _mrStr(booking.email || booking.user_id);
@@ -1213,7 +1263,10 @@ function _mrNotifyBookingCreated(booking, room){
     var userIntro = 'Booking ruang meeting Anda telah berhasil diajukan dan sedang menunggu persetujuan Admin Building Management.';
     var userHtml = _mrBookingEmailHtml('Booking Ruang Meeting Berhasil Diajukan', userIntro, booking, '', _mrUserBookingUrl(), 'Lihat Booking Saya');
     var userPlain = 'Booking ruang meeting berhasil diajukan' + '\nKode: ' + booking.booking_code + '\nDepartemen: '+( _mrStr(booking.department)||'-') + '\nRuang: ' + booking.room_name + '\nTanggal: ' + _mrDateStr(booking.booking_date) + '\nWaktu: ' + _mrTimeStr(booking.start_time) + '-' + _mrTimeStr(booking.end_time) + ' WIB\nStatus: MENUNGGU PERSETUJUAN\nBuka: ' + _mrUserBookingUrl();
-    _mrSendEmail_(userEmail, userSubject, userPlain, userHtml);
+    _mrSendEmail_(userEmail, userSubject, userPlain, userHtml, {
+      module: "meeting_new_user",
+      context: _mrEmailContext_(booking, {notificationType:"NEW_BOOKING"})
+    });
     _mrLog(booking.id, "SYSTEM", "EMAIL_NEW_BOOKING_USER_SENT", "", "", "Email notifikasi booking baru dikirim ke user", {to:userEmail});
   }
   _mrLog(booking.id, "SYSTEM", "EMAIL_NEW_BOOKING_SENT", "", "", "Email notifikasi booking baru dikirim ke management", {to:recipients && recipients.to ? recipients.to : ""});
@@ -1221,6 +1274,7 @@ function _mrNotifyBookingCreated(booking, room){
 
 function _mrNotifyBookingStatus(booking, type){
   var status=_mrStr(booking.status).toUpperCase();
+  var noticeType=_mrStr(type).toUpperCase() || status;
   var userEmail=_mrStr(booking.email || booking.user_id);
   var recipients=_mrGetAdminRecipients();
   var subjectMap={
@@ -1234,24 +1288,38 @@ function _mrNotifyBookingStatus(booking, type){
     REJECTED:'Pengajuan booking ruang meeting Anda ditolak oleh Admin Building Management.',
     CANCELLED:'Booking ruang meeting berikut telah dibatalkan.'
   };
+  var moduleMap={APPROVED:'meeting_approved',REJECTED:'meeting_rejected',CANCELLED:'meeting_cancelled'};
+  var title=titleMap[noticeType]||'Update Booking Ruang Meeting';
+  var intro=introMap[noticeType]||'Status booking Anda diperbarui.';
+  var subject=subjectMap[noticeType]||('[BCS] Update Booking Ruang Meeting - '+_mrStr(booking.booking_code));
   var extra='';
   if(status===BOOKING_STATUS.REJECTED && _mrStr(booking.rejection_reason)) extra=_mrEmailNotice_("Alasan penolakan", _mrStr(booking.rejection_reason), "red");
   if(status===BOOKING_STATUS.CANCELLED && _mrStr(booking.cancellation_reason)) extra=_mrEmailNotice_("Alasan pembatalan", _mrStr(booking.cancellation_reason), "slate");
-  var html=_mrBookingEmailHtml(titleMap[type]||'Update Booking Ruang Meeting', introMap[type]||'Status booking Anda diperbarui.', booking, extra, _mrUserBookingUrl(), 'Lihat Booking Saya');
-  var plain=(titleMap[type]||'Update Booking')+'\nKode: '+booking.booking_code+'\nDepartemen: '+( _mrStr(booking.department)||'-')+'\nRuang: '+booking.room_name+'\nTanggal: '+_mrDateStr(booking.booking_date)+'\nWaktu: '+_mrTimeStr(booking.start_time)+'-'+_mrTimeStr(booking.end_time)+' WIB\nStatus: '+_mrStatusLabel(status)+(extra?'':'')+'\nBuka: '+_mrUserBookingUrl();
+  var html=_mrBookingEmailHtml(title, intro, booking, extra, _mrUserBookingUrl(), 'Lihat Booking Saya');
+  var plain=title+'\nKode: '+booking.booking_code+'\nDepartemen: '+( _mrStr(booking.department)||'-')+'\nRuang: '+booking.room_name+'\nTanggal: '+_mrDateStr(booking.booking_date)+'\nWaktu: '+_mrTimeStr(booking.start_time)+'-'+_mrTimeStr(booking.end_time)+' WIB\nStatus: '+_mrStatusLabel(status)+'\nBuka: '+_mrUserBookingUrl();
 
   // in-app to requester
-  _mrNotifCreate(booking.user_id || booking.email, booking.id, type, titleMap[type]||type, 'Booking '+booking.booking_code+' - '+_mrStatusLabel(status), "USER");
+  _mrNotifCreate(booking.user_id || booking.email, booking.id, noticeType, title, 'Booking '+booking.booking_code+' - '+_mrStatusLabel(status), "USER");
 
   if(userEmail && userEmail.indexOf('@')>-1){
-    var moduleKey = (type==='APPROVED'?'meeting_approved':type==='REJECTED'?'meeting_rejected':type==='CANCELLED'?'meeting_cancelled':'meeting_status');
-    _mrSendEmail_(userEmail, subject, plain, html);
-    _mrLog(booking.id, "SYSTEM", "EMAIL_STATUS_USER_SENT", "", status, "Email status booking ke user terkirim", {to:userEmail, type:type});
+    var moduleKey = moduleMap[noticeType] || 'meeting_cancelled';
+    var okUser = _mrSendEmail_(userEmail, subject, plain, html, {
+      module: moduleKey,
+      context: _mrEmailContext_(booking, {notificationType:noticeType})
+    });
+    if(okUser) _mrLog(booking.id, "SYSTEM", "EMAIL_STATUS_USER_SENT", "", status, "Email status booking ke user terkirim", {to:userEmail, type:noticeType});
   }
-  if(type==="CANCELLED"){
+  if(noticeType==="CANCELLED"){
     var adminSubject='[BCS] Informasi Booking '+_mrStatusLabel(status)+' - '+booking.booking_code;
     var adminHtml=_mrBookingEmailHtml('Informasi Booking '+_mrStatusLabel(status), 'Berikut informasi pembaruan status booking ruang meeting.', booking, extra, _mrDashboardUrl(), 'Buka Dashboard Admin');
-    _mrSendEmail_(recipients.to, adminSubject, plain, adminHtml);
+    if(recipients && recipients.to){
+      var okAdmin = _mrSendEmail_(recipients.to, adminSubject, plain, adminHtml, {
+        module: "meeting_cancelled_admin",
+        cc: recipients.cc,
+        context: _mrEmailContext_(booking, {notificationType:noticeType})
+      });
+      if(okAdmin) _mrLog(booking.id, "SYSTEM", "EMAIL_CANCELLED_ADMIN_SENT", "", status, "Email informasi pembatalan ke management terkirim", {to:recipients.to});
+    }
   }
 }
 // =====================================================
@@ -1333,12 +1401,14 @@ function getMeetingBookingNotifications(data){
   try{
     var a=_mrAuth(data||{},{adminOnly:false}); if(!a.ok) return a.err;
     var rows=_mrRows(SHEET.MEETING_BOOKING_NOTIFICATIONS || "MEETING_BOOKING_NOTIFICATIONS", MEETING_NOTIFICATION_HEADERS);
-    var email=_mrStr(a.auth.user.email||"");
+    var email=_mrNormKey_(a.auth.user.email||"");
+    var nik=_mrNormKey_(a.auth.user.nik||"");
     var role=String(a.auth.user.role||"").toUpperCase();
     var isAdmin=["ADMIN","ADMINISTRATOR","SUPER ADMIN","SUPER_ADMIN","LEAD BRANCH SUPPORT"].indexOf(role)!==-1;
     var list=rows.filter(function(n){
       if(isAdmin && String(n.role_target||"").toUpperCase()==="ADMIN") return true;
-      return String(n.user_id)===email;
+      var owner=_mrNormKey_(n.user_id);
+      return !!owner && (owner===email || (!!nik && owner===nik));
     }).sort(function(x,y){return String(y.created_at).localeCompare(String(x.created_at));}).slice(0,50)
     .map(function(n){return {id:n.id, booking_id:n.booking_id, notification_type:n.notification_type, title:n.title, message:n.message, is_read:_mrBool(n.is_read,false), created_at:n.created_at};});
     return success({notifications:list, unread:list.filter(function(n){return !n.is_read;}).length});
@@ -1370,10 +1440,11 @@ function markAllMeetingBookingNotificationsRead(data){
   try{
     var a=_mrAuth(data||{},{adminOnly:false}); if(!a.ok) return a.err;
     var rows=_mrRows(SHEET.MEETING_BOOKING_NOTIFICATIONS || "MEETING_BOOKING_NOTIFICATIONS", MEETING_NOTIFICATION_HEADERS);
-    var email=_mrStr(a.auth.user.email||""); var role=String(a.auth.user.role||"").toUpperCase();
+    var email=_mrNormKey_(a.auth.user.email||""); var nik=_mrNormKey_(a.auth.user.nik||""); var role=String(a.auth.user.role||"").toUpperCase();
     var isAdmin=["ADMIN","ADMINISTRATOR","SUPER ADMIN","SUPER_ADMIN","LEAD BRANCH SUPPORT"].indexOf(role)!==-1;
     rows.forEach(function(n){
-      var mine = (isAdmin && String(n.role_target||"").toUpperCase()==="ADMIN") || String(n.user_id)===email;
+      var owner=_mrNormKey_(n.user_id);
+      var mine = (isAdmin && String(n.role_target||"").toUpperCase()==="ADMIN") || (!!owner && (owner===email || (!!nik && owner===nik)));
       if(mine && !_mrBool(n.is_read,false)) _mrUpdateById(SHEET.MEETING_BOOKING_NOTIFICATIONS || "MEETING_BOOKING_NOTIFICATIONS", MEETING_NOTIFICATION_HEADERS, n.id, {is_read:true});
     });
     return success({updated:true});
@@ -1382,25 +1453,25 @@ function markAllMeetingBookingNotificationsRead(data){
 
 
 function _mrTestSendEmail_(){
-  var testToZimbra = 'user@zimbra-domain.com';
-  var testToOutlook = 'user@outlook.com';
-  var subject = '[BCS][TEST] _mrSendEmail_ uji coba - ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone()||'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss');
-  var plainBody = 'Ini adalah email uji coba dari _mrSendEmail_ menggunakan MailApp dengan inline logo BCS.\nJika Anda menerima email ini dengan logo, berarti konfigurasi sudah benar.';
+  var testTo = '';
+  try { testTo = Session.getEffectiveUser().getEmail() || ''; } catch (e) { testTo = ''; }
+  if (!testTo) return {success: false, error: 'Email akun eksekusi script tidak tersedia.'};
+  var subject = '[BCS][TEST] _mrSendEmail_ via SMTP bridge - ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone()||'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss');
+  var plainBody = 'Ini adalah email uji coba dari _mrSendEmail_ melalui SMTP bridge BCS (bcsSendEmail_ / Vercel + Zimbra) dengan inline logo BCS.\nJika Anda menerima email ini dengan logo, berarti konfigurasi sudah benar.';
   var htmlBody = '<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;">' +
     '<h2 style="color:#0f4c9c;">BCS Email Test via _mrSendEmail_</h2>' +
-    '<p>Ini adalah email uji coba untuk memverifikasi fungsi <code>_mrSendEmail_</code> dengan inline logo BCS.</p>' +
+    '<p>Ini adalah email uji coba untuk memverifikasi fungsi <code>_mrSendEmail_</code> (SMTP bridge) dengan inline logo BCS.</p>' +
     '<img src="cid:bcsLogo" width="100" height="100" alt="BCS Logo" style="display:block;">' +
-    '<p>Jika logo di atas tampil, konfigurasi inlineImages sudah berfungsi dengan baik.</p>' +
+    '<p>Jika logo di atas tampil, konfigurasi inline logo sudah berfungsi dengan baik.</p>' +
     '</body></html>';
-  
+
   try {
-    _mrSendEmail_(testToZimbra, subject, plainBody, htmlBody);
-    Logger.log('[TEST] Email Zimbra terkirim ke: ' + testToZimbra);
-    
-    _mrSendEmail_(testToOutlook, subject, plainBody, htmlBody);
-    Logger.log('[TEST] Email Outlook terkirim ke: ' + testToOutlook);
-    
-    return {success: true, message: 'Email uji coba terkirim ke Zimbra dan Outlook'};
+    // module meeting_new_user: routing to/cc kosong sehingga penerima dari parameter `to` dipakai.
+    var ok = _mrSendEmail_(testTo, subject, plainBody, htmlBody, {module: 'meeting_new_user', context: _mrEmailContext_({booking_code:'TEST-EMAIL'})});
+    Logger.log('[TEST] sent=' + ok + ' to=' + testTo);
+    return ok
+      ? {success: true, message: 'Email uji coba terkirim ke ' + testTo}
+      : {success: false, error: 'Pengiriman gagal. Cek log [MR]/[MAIL] dan pastikan Script Property EMAIL_INTERNAL_TOKEN terisi.'};
   } catch (e) {
     Logger.log('[TEST] Gagal: ' + e.toString());
     return {success: false, error: e.toString()};

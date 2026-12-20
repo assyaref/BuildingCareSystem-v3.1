@@ -63,7 +63,7 @@ function registerPushToken(data) {
 
   } catch (err) {
     saveError("registerPushToken()", err.stack || err.toString());
-    return failed("Gagal menyimpan token notifikasi: " + err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -86,7 +86,7 @@ function unregisterPushToken(data) {
 
     return success({ unregistered: false }, "Token tidak ditemukan.");
   } catch (err) {
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -327,7 +327,7 @@ function sendPushNotification_(filter, payload) {
 
   } catch (err) {
     Logger.log("[PUSH] sendPushNotification_ error: " + err.toString());
-    return { success: false, sent: 0, failed: 0, message: err.toString() };
+    return { success: false, sent: 0, failed: 0, message: SERVER_ERROR_MESSAGE_ };
   }
 }
 

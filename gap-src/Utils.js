@@ -6,6 +6,10 @@
 
 "use strict";
 
+// SECURITY HARDENING: pesan error generik untuk exception tak terduga.
+// Detail teknis tetap dicatat ke sheet ERROR_LOG, tidak dikirim ke klien.
+var SERVER_ERROR_MESSAGE_ = "Terjadi kesalahan pada server. Silakan coba lagi.";
+
 function getSpreadsheet() {
   if (!CONFIG.DATABASE || !CONFIG.DATABASE.SS_ID) {
     throw new Error("Spreadsheet ID belum dikonfigurasi.");

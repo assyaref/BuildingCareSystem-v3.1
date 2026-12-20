@@ -303,7 +303,7 @@ function getMeetingRooms(data) {
     if(auth.ok && auth.isAdmin && (data.includeInactive===true || data.includeInactive==="true")) includeInactive=true;
     var rooms=_mrGetRooms(includeInactive);
     return success({ rooms: rooms, total: rooms.length });
-  } catch (err) { saveError("getMeetingRooms()", err.toString()); return failed(err.toString()); }
+  } catch (err) { saveError("getMeetingRooms()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 
 function getMeetingRoomDetail(data){
@@ -314,7 +314,7 @@ function getMeetingRoomDetail(data){
     var room=_mrFindById(SHEET.MEETING_ROOMS || "MEETING_ROOMS", MEETING_ROOM_HEADERS, id);
     if(!room) return failed("Ruang meeting tidak ditemukan.");
     return success({room:_mrRoomPublic(room)});
-  }catch(err){ saveError("getMeetingRoomDetail()", err.toString()); return failed(err.toString()); }
+  }catch(err){ saveError("getMeetingRoomDetail()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 
 function createMeetingRoom(data){
@@ -346,7 +346,7 @@ function createMeetingRoom(data){
     _mrLog("", room.created_by, "CREATE_ROOM", "", "", "Ruang dibuat: "+room.room_name, {room_id:room.id, capacity:room.capacity});
     saveActivity(room.created_by, "CREATE_MEETING_ROOM", "Meeting Room", "Membuat ruang "+room.room_name);
     return success({room:_mrRoomPublic(room)}, "Ruang meeting berhasil dibuat.");
-  }catch(err){ saveError("createMeetingRoom()", err.toString()); return failed(err.toString()); }
+  }catch(err){ saveError("createMeetingRoom()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 
 function updateMeetingRoom(data){
@@ -384,7 +384,7 @@ function updateMeetingRoom(data){
     saveActivity(patch.updated_by, "UPDATE_MEETING_ROOM", "Meeting Room", "Memperbarui ruang "+newName);
     var updated=_mrFindById(SHEET.MEETING_ROOMS || "MEETING_ROOMS", MEETING_ROOM_HEADERS, id);
     return success({room:_mrRoomPublic(updated||Object.assign({},existing,patch))}, "Ruang meeting berhasil diperbarui.");
-  }catch(err){ saveError("updateMeetingRoom()", err.toString()); return failed(err.toString()); }
+  }catch(err){ saveError("updateMeetingRoom()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 
 function deactivateMeetingRoom(data){
@@ -399,7 +399,7 @@ function deactivateMeetingRoom(data){
     _mrUpdateById(SHEET.MEETING_ROOMS || "MEETING_ROOMS", MEETING_ROOM_HEADERS, id, {is_active:active, updated_at:_mrNow(), updated_by:a.auth.user.email||""});
     _mrLog("", a.auth.user.email||"", active?"ACTIVATE_ROOM":"DEACTIVATE_ROOM", String(existing.is_active), String(active), (active?"Aktivasi":"Nonaktifkan")+" ruang "+existing.room_name, {room_id:id});
     return success({id:id, is_active:active}, active?"Ruang diaktifkan.":"Ruang dinonaktifkan.");
-  }catch(err){ saveError("deactivateMeetingRoom()", err.toString()); return failed(err.toString()); }
+  }catch(err){ saveError("deactivateMeetingRoom()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 function _mrNormalizeBookingInput(data, authUser){
   var roomId=_mrStr(data.room_id||data.roomId||data.room);
@@ -605,7 +605,7 @@ function createMeetingBooking(data){
     try{ _mrNotifyBookingCreated(booking, room); }catch(e){ Logger.log("[MR] notify create fail: "+e); }
 
     return success({booking:_mrBookingPublic(booking,{includeContact:true, room_image_url:_mrStr(room.image_url)})}, "Pengajuan booking berhasil dikirim dan menunggu persetujuan admin.");
-  }catch(err){ saveError("createMeetingBooking()", err.toString()); return failed(err.toString()); }
+  }catch(err){ saveError("createMeetingBooking()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 
 function getMeetingBookings(data){
@@ -649,7 +649,7 @@ function getMeetingBookings(data){
     // sort desc
     list.sort(function(x,y){ return String(y.created_at).localeCompare(String(x.created_at)); });
     return success({bookings:list, total:list.length});
-  }catch(err){ saveError("getMeetingBookings()", err.toString()); return failed(err.toString()); }
+  }catch(err){ saveError("getMeetingBookings()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 
 function getMeetingBookingDetail(data){
@@ -666,7 +666,7 @@ function getMeetingBookingDetail(data){
       .map(function(l){ return {id:l.id, action:l.action, old_status:l.old_status, new_status:l.new_status, description:l.description, actor_id:l.actor_id, created_at:l.created_at}; });
     var room=_mrFindById(SHEET.MEETING_ROOMS || "MEETING_ROOMS", MEETING_ROOM_HEADERS, b.room_id);
     return success({booking:_mrBookingPublic(b,{includeContact:a.isAdmin || _mrCanViewBooking({isAdmin:false,auth:a.auth},b), room_image_url:room?_mrStr(room.image_url):""}), logs:logs});
-  }catch(err){ saveError("getMeetingBookingDetail()", err.toString()); return failed(err.toString()); }
+  }catch(err){ saveError("getMeetingBookingDetail()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 function approveMeetingBooking(data){
   try{
@@ -697,7 +697,7 @@ function approveMeetingBooking(data){
     } finally { _mrLockRelease(lock); }
     try{ _mrNotifyBookingStatus(updated, "APPROVED"); }catch(e){ Logger.log("[MR] approve notify fail: "+e); }
     return success({booking:_mrBookingPublic(updated,{includeContact:true, room_image_url:_mrStr(room&&room.image_url)})}, "Booking berhasil disetujui.");
-  }catch(err){ saveError("approveMeetingBooking()", err.toString()); return failed(err.toString()); }
+  }catch(err){ saveError("approveMeetingBooking()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 
 function rejectMeetingBooking(data){
@@ -723,7 +723,7 @@ function rejectMeetingBooking(data){
     var room=_mrFindById(SHEET.MEETING_ROOMS || "MEETING_ROOMS", MEETING_ROOM_HEADERS, updated.room_id);
     try{ _mrNotifyBookingStatus(updated, "REJECTED"); }catch(e){ Logger.log("[MR] reject notify fail: "+e); }
     return success({booking:_mrBookingPublic(updated,{includeContact:true, room_image_url:room?_mrStr(room.image_url):""})}, "Booking berhasil ditolak.");
-  }catch(err){ saveError("rejectMeetingBooking()", err.toString()); return failed(err.toString()); }
+  }catch(err){ saveError("rejectMeetingBooking()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 
 function cancelMeetingBooking(data){
@@ -757,7 +757,7 @@ function cancelMeetingBooking(data){
     var room=_mrFindById(SHEET.MEETING_ROOMS || "MEETING_ROOMS", MEETING_ROOM_HEADERS, updated.room_id);
     try{ _mrNotifyBookingStatus(updated, "CANCELLED"); }catch(e){ Logger.log("[MR] cancel notify fail: "+e); }
     return success({booking:_mrBookingPublic(updated,{includeContact:true, room_image_url:room?_mrStr(room.image_url):""})}, "Booking berhasil dibatalkan.");
-  }catch(err){ saveError("cancelMeetingBooking()", err.toString()); return failed(err.toString()); }
+  }catch(err){ saveError("cancelMeetingBooking()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 
 function getMeetingRoomSchedule(data){
@@ -805,15 +805,15 @@ function getMeetingRoomSchedule(data){
     });
 
     return success({date:date, month:monthStr, month_start:monthStart, month_end:monthEnd, period:period, bookings:bookings, total:bookings.length});
-  }catch(err){ saveError("getMeetingRoomSchedule()", err.toString()); return failed(err.toString()); }
+  }catch(err){ saveError("getMeetingRoomSchedule()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 
 function stLabel(s){ s=String(s||"").toUpperCase(); return ({PENDING:"Menunggu",APPROVED:"Disetujui",REJECTED:"Ditolak",CANCELLED:"Dibatalkan",COMPLETED:"Selesai"})[s]||s; }
 function getMeetingBookingSettings(data){
-  try{ var a=_mrAuth(data||{},{adminOnly:false}); if(!a.ok) return a.err; return success({settings:_mrSettings()}); }catch(err){ return failed(err.toString()); }
+  try{ var a=_mrAuth(data||{},{adminOnly:false}); if(!a.ok) return a.err; return success({settings:_mrSettings()}); }catch(err){ return failed(SERVER_ERROR_MESSAGE_); }
 }
 function updateMeetingBookingSettings(data){
-  try{ var a=_mrAuth(data||{},{adminOnly:true}); if(!a.ok) return a.err; var s=_mrSaveSettings(data||{}, a.auth.user.email||""); return success({settings:s}, "Pengaturan booking berhasil disimpan."); }catch(err){ saveError("updateMeetingBookingSettings()", err.toString()); return failed(err.message||err.toString()); }
+  try{ var a=_mrAuth(data||{},{adminOnly:true}); if(!a.ok) return a.err; var s=_mrSaveSettings(data||{}, a.auth.user.email||""); return success({settings:s}, "Pengaturan booking berhasil disimpan."); }catch(err){ saveError("updateMeetingBookingSettings()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 
 function getMeetingBookingSummary(data){
@@ -848,7 +848,7 @@ function getMeetingBookingSummary(data){
       todayBookings: todayBookings.length,
       roomStats: roomStats
     });
-  }catch(err){ saveError("getMeetingBookingSummary()", err.toString()); return failed(err.toString()); }
+  }catch(err){ saveError("getMeetingBookingSummary()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 
 function getMeetingBookingLogs(data){
@@ -859,7 +859,7 @@ function getMeetingBookingLogs(data){
     if(bookingId) rows=rows.filter(function(l){return String(l.booking_id)===String(bookingId);});
     rows.sort(function(x,y){ return String(y.created_at).localeCompare(String(x.created_at)); });
     return success({logs: rows.slice(0,500).map(function(l){ return {id:l.id, booking_id:l.booking_id, actor_id:l.actor_id, action:l.action, old_status:l.old_status, new_status:l.new_status, description:l.description, metadata:l.metadata, created_at:l.created_at}; })});
-  }catch(err){ saveError("getMeetingBookingLogs()", err.toString()); return failed(err.toString()); }
+  }catch(err){ saveError("getMeetingBookingLogs()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 function _mrNotifCreate(userId, bookingId, type, title, message, roleTarget){
   try{
@@ -1327,7 +1327,7 @@ function getMeetingRoomAvailability(data){
     });
 
     return success({date:date, today:todayStr, month:monthStr, month_start:monthStart, month_end:monthEnd, period:period, availability:availability});
-  }catch(err){ saveError("getMeetingRoomAvailability()", err.toString()); return failed(err.toString()); }
+  }catch(err){ saveError("getMeetingRoomAvailability()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 function getMeetingBookingNotifications(data){
   try{
@@ -1342,7 +1342,7 @@ function getMeetingBookingNotifications(data){
     }).sort(function(x,y){return String(y.created_at).localeCompare(String(x.created_at));}).slice(0,50)
     .map(function(n){return {id:n.id, booking_id:n.booking_id, notification_type:n.notification_type, title:n.title, message:n.message, is_read:_mrBool(n.is_read,false), created_at:n.created_at};});
     return success({notifications:list, unread:list.filter(function(n){return !n.is_read;}).length});
-  }catch(err){ saveError("getMeetingBookingNotifications()", err.toString()); return failed(err.toString()); }
+  }catch(err){ saveError("getMeetingBookingNotifications()", err.toString()); return failed(SERVER_ERROR_MESSAGE_); }
 }
 function markMeetingBookingNotificationRead(data){
   try{
@@ -1352,7 +1352,7 @@ function markMeetingBookingNotificationRead(data){
     if(!n) return failed("Notifikasi tidak ditemukan.");
     _mrUpdateById(SHEET.MEETING_BOOKING_NOTIFICATIONS || "MEETING_BOOKING_NOTIFICATIONS", MEETING_NOTIFICATION_HEADERS, id, {is_read:true});
     return success({id:id, is_read:true});
-  }catch(err){ return failed(err.toString()); }
+  }catch(err){ return failed(SERVER_ERROR_MESSAGE_); }
 }
 function testSendMeetingLogoEmail_(){
   var to = Session.getEffectiveUser().getEmail();
@@ -1377,7 +1377,7 @@ function markAllMeetingBookingNotificationsRead(data){
       if(mine && !_mrBool(n.is_read,false)) _mrUpdateById(SHEET.MEETING_BOOKING_NOTIFICATIONS || "MEETING_BOOKING_NOTIFICATIONS", MEETING_NOTIFICATION_HEADERS, n.id, {is_read:true});
     });
     return success({updated:true});
-  }catch(err){ return failed(err.toString()); }
+  }catch(err){ return failed(SERVER_ERROR_MESSAGE_); }
 }
 
 

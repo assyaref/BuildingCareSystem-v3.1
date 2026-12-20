@@ -26,7 +26,7 @@ function createPM(data) {
 
   } catch (err) {
     saveError("createPM()", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -62,7 +62,7 @@ function getPMList() {
 
   } catch (err) {
     saveError("getPMList()", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -224,7 +224,7 @@ function deletePM(id) {
 
   } catch (err) {
     saveError("deletePM()", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -257,7 +257,7 @@ function getDuePM() {
 
   } catch (err) {
     saveError("getDuePM()", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -286,7 +286,7 @@ function getPMDashboard() {
 
   } catch (err) {
     saveError("getPMDashboard()", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 

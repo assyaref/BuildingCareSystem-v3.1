@@ -31,7 +31,7 @@ function getEmailConfigStore_() {
     var parsed = JSON.parse(raw);
     return { success: true, data: { config: parsed } };
   } catch (e) {
-    return { success: false, message: "Gagal membaca konfigurasi email: " + e.toString() };
+    return { success: false, message: "Gagal membaca konfigurasi email." };
   }
 }
 
@@ -47,7 +47,7 @@ function saveEmailConfigStore_(config) {
     _getScriptProp_().setProperty(EMAIL_CONFIG_PROP_KEY_, JSON.stringify(toStore));
     return { success: true, data: { saved: true } };
   } catch (e) {
-    return { success: false, message: "Gagal menyimpan konfigurasi email: " + e.toString() };
+    return { success: false, message: "Gagal menyimpan konfigurasi email." };
   }
 }
 
@@ -91,7 +91,7 @@ function logEmailEventStore_(entry) {
     sh.appendRow(row);
     return { success: true };
   } catch (err) {
-    return { success: false, message: err.toString() };
+    return { success: false, message: "Gagal mencatat log email." };
   }
 }
 
@@ -150,7 +150,7 @@ function getEmailLogsStore_(params) {
     var paged = rows.slice(start, start + limit);
     return { success: true, data: { logs: paged, total: total, page: page, limit: limit } };
   } catch (e) {
-    return { success: false, message: "Gagal mengambil log email: " + e.toString() };
+    return { success: false, message: "Gagal mengambil log email." };
   }
 }
 
@@ -231,6 +231,6 @@ function saveActivityLog(data) {
     saveActivity(auth.user.email, safeString(data.action || "EMAIL_CONFIG"), safeString(data.module || "Email Configuration"), safeString(data.description || ""));
     return success({}, "Logged");
   } catch (e) {
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }

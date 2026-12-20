@@ -1,0 +1,10 @@
+# Files that must NEVER be pushed to the Apps Script project (gap-src rootDir).
+# Email_backup.js is a local snapshot of Email.js: pushing it would duplicate every
+# top-level declaration in the shared GAS global scope and break the project.
+Email_backup.js
+gap-src/Email_backup.js
+# local python helpers (not Apps Script sources)
+cleanup_email.py
+cleanup_final.py
+gap-src/cleanup_email.py
+gap-src/cleanup_final.py

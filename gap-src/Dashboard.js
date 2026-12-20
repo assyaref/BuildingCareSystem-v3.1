@@ -153,7 +153,7 @@ function getDashboard(data) {
 
   } catch(err) {
     saveError("Dashboard.gs", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -209,7 +209,7 @@ function getActiveUsers() {
 
   } catch (err) {
     saveError("getActiveUsers()", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 

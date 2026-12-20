@@ -37,6 +37,6 @@ function syncReportStatusFromWO_(workOrder, woStatus, actorEmail) {
 
   } catch (err) {
     saveError("syncReportStatusFromWO_", err.stack || err.toString());
-    return { success: false, message: err.toString() };
+    return { success: false, message: SERVER_ERROR_MESSAGE_ };
   }
 }

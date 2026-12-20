@@ -276,7 +276,7 @@ function getElectricitySummaryEnhanced() {
 
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricitySummaryEnhanced - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 function getElectricitySummary() { return getElectricitySummaryEnhanced(); }
@@ -305,7 +305,7 @@ function getElectricityChartEnhanced() {
     return success(chart);
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricityChartEnhanced - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 function getElectricityChart() { return getElectricityChartEnhanced(); }
@@ -321,7 +321,7 @@ function getElectricityEntityChartEnhanced() {
     return success(result);
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricityEntityChartEnhanced - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 function getElectricityEntityChart() { return getElectricityEntityChartEnhanced(); }
@@ -343,7 +343,7 @@ function getTopConsumerEnhanced(limit) {
     return success(meterData.slice(0, limit));
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getTopConsumerEnhanced - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 function getTopConsumer(limit) { return getTopConsumerEnhanced(limit); }
@@ -363,7 +363,7 @@ function getElectricityAnalyticsEnhanced() {
     });
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricityAnalyticsEnhanced - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 function getElectricityAnalytics() { return getElectricityAnalyticsEnhanced(); }
@@ -381,7 +381,7 @@ function getElectricityAlertsEnhanced() {
     return success({ total: alerts.length, alerts: alerts });
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricityAlertsEnhanced - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 function getElectricityAlerts() { return getElectricityAlertsEnhanced(); }
@@ -409,7 +409,7 @@ function getElectricityStatisticsEnhanced() {
     });
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricityStatisticsEnhanced - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 function getElectricityStatistics() { return getElectricityStatisticsEnhanced(); }
@@ -475,7 +475,7 @@ function getElectricityTrendEnhanced() {
     return success(trend);
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricityTrendEnhanced - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 function getElectricityTrend() { return getElectricityTrendEnhanced(); }
@@ -506,7 +506,7 @@ function getElectricityBenchmarkEnhanced() {
     return success(result);
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricityBenchmarkEnhanced - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 function getElectricityBenchmark() { return getElectricityBenchmarkEnhanced(); }
@@ -544,7 +544,7 @@ function getElectricityEntityTopAnalytics() {
     });
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricityEntityTopAnalytics - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -587,7 +587,7 @@ function getElectricityDashboardEnhanced() {
 
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricityDashboardEnhanced - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 function getElectricityDashboard() { return getElectricityDashboardEnhanced(); }
@@ -622,7 +622,7 @@ function getElectricityHealthEnhanced() {
       costPerKwh: ELECTRICITY.COST_PER_KWH || 1480
     });
   } catch (e) {
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 function getElectricityHealth() { return getElectricityHealthEnhanced(); }
@@ -637,7 +637,7 @@ function getElectricityList() {
     return success(repo.rows);
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricityList - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -651,7 +651,7 @@ function getElectricityDetail(data) {
     return success({ id: id, totalRecord: history.length, history: history });
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricityDetail - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -663,7 +663,7 @@ function getElectricityByMonth(data) {
     return success(repo.month[month] || []);
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricityByMonth - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -675,7 +675,7 @@ function getElectricityByEntity(data) {
     return success(repo.entity[entitas] || []);
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricityByEntity - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -685,7 +685,7 @@ function getElectricityEntityList() {
     return success(Object.keys(repo.entity).sort());
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricityEntityList - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -703,7 +703,7 @@ function getElectricityMonthList() {
     return success(sorted);
   } catch (e) {
     saveError('UtilityElectricity.gs', 'getElectricityMonthList - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -791,7 +791,7 @@ function createElectricityRecord(data) {
 
   } catch (e) {
     saveError('UtilityElectricity.gs', 'createElectricityRecord - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -841,7 +841,7 @@ function updateElectricityRecord(data) {
 
   } catch (e) {
     saveError('UtilityElectricity.gs', 'updateElectricityRecord - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -902,7 +902,7 @@ function deleteElectricityRecord(data) {
 
   } catch (e) {
     saveError('UtilityElectricity.gs', 'deleteElectricityRecord - ' + e.stack);
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 

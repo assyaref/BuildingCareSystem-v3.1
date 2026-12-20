@@ -250,6 +250,6 @@ function getAssetHistory(assetId) {
 
   } catch (err) {
     saveError("getAssetHistory()", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }

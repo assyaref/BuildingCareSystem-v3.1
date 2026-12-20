@@ -45,7 +45,7 @@ function saveReport(data) {
         photoUrl = upload.url;
         Logger.log("[saveReport] Foto berhasil diupload: " + photoUrl);
       } catch (uploadErr) {
-        return failed("Upload foto gagal: " + uploadErr.toString());
+        saveError("saveReport.uploadPhoto", uploadErr.toString()); return failed("Upload foto gagal. Silakan coba lagi.");
       }
     }
 
@@ -163,7 +163,7 @@ function saveReport(data) {
   } catch (err) {
     Logger.log("[saveReport] ERROR: " + err.toString());
     saveError("saveReport()", err.toString());
-    return failed("Terjadi kesalahan: " + err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -495,7 +495,7 @@ function updateReport(data) {
 
   } catch (err) {
     saveError("updateReport()", err.stack || err.toString());
-    return failed("Gagal memperbarui laporan: " + err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -521,7 +521,7 @@ function getSLAAnalytics() {
     });
   } catch (err) {
     saveError("getSLAAnalytics()", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -547,7 +547,7 @@ function uploadAfterPhoto(data) {
     return failed("Report tidak ditemukan.");
   } catch (err) {
     saveError("uploadAfterPhoto()", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -567,7 +567,7 @@ function getNotifications() {
     });
   } catch (err) {
     saveError("getNotifications()", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 

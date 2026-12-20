@@ -9,6 +9,9 @@
 // ========== REPORT APPROVAL (LAMA) ==========
 function approveReport(data) {
   try {
+    var approvalAuth = checkAdminAccess_(data || {});
+    if (!approvalAuth || !approvalAuth.success) return approvalAuth || failed("Unauthorized");
+
     if (!data || !data.id) return failed("ID laporan kosong.");
     const sh = getSheet(SHEET.REPORT);
     const rows = sh.getDataRange().getValues();
@@ -28,12 +31,15 @@ function approveReport(data) {
     return failed("Report tidak ditemukan.");
   } catch (err) {
     saveError("approveReport()", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
 function rejectReport(data) {
   try {
+    var approvalAuth = checkAdminAccess_(data || {});
+    if (!approvalAuth || !approvalAuth.success) return approvalAuth || failed("Unauthorized");
+
     if (!data || !data.id) return failed("ID laporan kosong.");
     const sh = getSheet(SHEET.REPORT);
     const rows = sh.getDataRange().getValues();
@@ -53,12 +59,15 @@ function rejectReport(data) {
     return failed("Report tidak ditemukan.");
   } catch (err) {
     saveError("rejectReport()", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
-function getPendingApproval() {
+function getPendingApproval(data) {
   try {
+    var approvalAuth = checkAdminAccess_(data || {});
+    if (!approvalAuth || !approvalAuth.success) return approvalAuth || failed("Unauthorized");
+
     const response = getReports();
     if (!response.success) return response;
     const reports = response.data.reports;
@@ -66,7 +75,7 @@ function getPendingApproval() {
     return success({ reports: pending, total: pending.length });
   } catch (err) {
     saveError("getPendingApproval()", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 

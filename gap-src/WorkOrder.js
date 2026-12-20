@@ -193,7 +193,7 @@ function getWorkOrder(data) {
 
   } catch (err) {
     saveError("getWorkOrder", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -259,7 +259,7 @@ function createWorkOrder(data) {
 
   } catch (err) {
     saveError("createWorkOrder", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -336,7 +336,7 @@ function updateWorkOrder(data) {
 
   } catch (err) {
     saveError("updateWorkOrder", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -370,7 +370,7 @@ function deleteWorkOrder(data) {
 
   } catch (err) {
     saveError("deleteWorkOrder", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -421,7 +421,7 @@ function completeWorkOrder(data) {
 
   } catch (err) {
     saveError("completeWorkOrder", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -432,7 +432,7 @@ function getWOCategories(data) {
     return success(active);
   } catch (err) {
     saveError("getWOCategories", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -446,7 +446,7 @@ function getTechnicians(data) {
     return success(techs);
   } catch (err) {
     saveError("getTechnicians", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -481,7 +481,7 @@ function getWOStats(data) {
 
   } catch (err) {
     saveError("getWOStats", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -688,7 +688,7 @@ function getWorkOrderCosts(data) {
 
   } catch (err) {
     saveError("getWorkOrderCosts", err.stack || err.toString());
-    return failed("Gagal mengambil biaya Work Order: " + err.toString());
+    return failed("Gagal mengambil biaya Work Order.");
   }
 }
 
@@ -726,7 +726,7 @@ function getWorkOrderCostSummary(data) {
 
   } catch (err) {
     saveError("getWorkOrderCostSummary", err.stack || err.toString());
-    return failed("Gagal menghitung ringkasan biaya: " + err.toString());
+    return failed("Gagal menghitung ringkasan biaya.");
   }
 }
 
@@ -795,7 +795,7 @@ function saveWorkOrderCost(data) {
 
   } catch (err) {
     saveError("saveWorkOrderCost", err.stack || err.toString());
-    return failed("Gagal menyimpan biaya Work Order: " + err.toString());
+    return failed("Gagal menyimpan biaya Work Order.");
   }
 }
 
@@ -861,7 +861,7 @@ function updateWorkOrderCost(data) {
 
   } catch (err) {
     saveError("updateWorkOrderCost", err.stack || err.toString());
-    return failed("Gagal memperbarui biaya Work Order: " + err.toString());
+    return failed("Gagal memperbarui biaya Work Order.");
   }
 }
 
@@ -900,7 +900,7 @@ function deleteWorkOrderCost(data) {
 
   } catch (err) {
     saveError("deleteWorkOrderCost", err.stack || err.toString());
-    return failed("Gagal menghapus biaya Work Order: " + err.toString());
+    return failed("Gagal menghapus biaya Work Order.");
   }
 }
 

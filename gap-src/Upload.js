@@ -134,7 +134,7 @@ function uploadPhoto(base64, fileName) {
 
     return {
       success: false,
-      message: err.toString()
+      message: SERVER_ERROR_MESSAGE_
     };
   }
 }

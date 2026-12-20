@@ -182,8 +182,10 @@ function ensureSuperAdmin() {
       }
     }
     if (!exists) {
-      const defaultPassword = "admin123";
-      const hashedPassword = hashPassword(defaultPassword);
+      // SECURITY HARDENING: jangan pernah memakai password default yang mudah ditebak.
+      // Password acak hanya dicatat di log eksekusi (Logger), tidak di sheet/log aktivitas.
+      const bootstrapPassword = Utilities.getUuid().replace(/-/g, "").slice(0, 16);
+      const hashedPassword = hashPassword(bootstrapPassword);
       sheet.appendRow([
         superAdminEmail,
         superAdminNik,
@@ -192,8 +194,8 @@ function ensureSuperAdmin() {
         "ADMINISTRATOR",
         "ACTIVE"
       ]);
-      Logger.log(`✅ Super Admin created: ${superAdminEmail} (NIK: ${superAdminNik})`);
-      saveActivity("SYSTEM", "CREATE_SUPER_ADMIN", "Auth", `Super Admin ${superAdminEmail} created with default password`);
+      Logger.log(`✅ Super Admin created: ${superAdminEmail} (NIK: ${superAdminNik}). Bootstrap password (ganti segera): ${bootstrapPassword}`);
+      saveActivity("SYSTEM", "CREATE_SUPER_ADMIN", "Auth", `Super Admin ${superAdminEmail} created with random bootstrap password (see execution log)`);
     } else {
       Logger.log("ℹ️ Super Admin already exists");
     }
@@ -236,6 +238,83 @@ function createSession(email, token) {
   }
 }
 
+// =====================================================
+// SECURITY HARDENING
+// Validasi ringan token sesi (tanpa menulis LAST_ACTIVITY)
+// dipakai oleh gate router doGet/doPost di code.js.
+// =====================================================
+function isSessionValid_(token) {
+  token = String(token || "").trim();
+  if (!token) return false;
+  try {
+    const sheet = ensureSessionDeviceColumns();
+    const map = getSessionHeaderMap(sheet);
+    const tokenCol = map.TOKEN;
+    const statusCol = map.STATUS;
+    const emailCol = map.EMAIL;
+    if (!tokenCol || !statusCol || !emailCol) return false;
+
+    const expiredCol = map.EXPIRED_AT || map.EXPIRED || 0;
+    const values = sheet.getDataRange().getValues();
+    const nowDate = new Date();
+
+    for (let i = 1; i < values.length; i++) {
+      const row = values[i];
+      if (String(row[tokenCol - 1] || "").trim() !== token) continue;
+      if (String(row[statusCol - 1] || "").trim().toUpperCase() !== "ACTIVE") return false;
+      if (expiredCol) {
+        const expiredDate = parseSessionDate_(row[expiredCol - 1]);
+        if (expiredDate && expiredDate < nowDate) return false;
+      }
+      return true;
+    }
+    return false;
+  } catch (e) {
+    saveError("isSessionValid_", e.toString());
+    return false;
+  }
+}
+
+// =====================================================
+// SECURITY HARDENING
+// Rate limit login: maksimal 10 percobaan gagal / 15 menit per NIK.
+// Memakai CacheService sehingga tidak menambah kolom sheet.
+// =====================================================
+var LOGIN_MAX_FAILURES_ = 10;
+var LOGIN_WINDOW_SECONDS_ = 900;
+
+function loginFailureKey_(nik) {
+  const raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(nik || "").trim());
+  return "LOGIN_FAIL_" + raw.map(function(b) {
+    const v = b < 0 ? b + 256 : b;
+    return ("0" + v.toString(16)).slice(-2);
+  }).join("").slice(0, 32);
+}
+
+function isLoginBlocked_(nik) {
+  try {
+    const count = Number(CacheService.getScriptCache().get(loginFailureKey_(nik)) || 0);
+    return count >= LOGIN_MAX_FAILURES_;
+  } catch (e) {
+    return false;
+  }
+}
+
+function recordLoginFailure_(nik) {
+  try {
+    const cache = CacheService.getScriptCache();
+    const key = loginFailureKey_(nik);
+    const count = Number(cache.get(key) || 0) + 1;
+    cache.put(key, String(count), LOGIN_WINDOW_SECONDS_);
+  } catch (e) {}
+}
+
+function clearLoginFailures_(nik) {
+  try {
+    CacheService.getScriptCache().remove(loginFailureKey_(nik));
+  } catch (e) {}
+}
+
 function login(data) {
   try {
     data = data || {};
@@ -246,10 +325,16 @@ function login(data) {
       return failed("NIK dan Password wajib diisi.");
     }
 
+    if (isLoginBlocked_(nik)) {
+      saveActivity("", "LOGIN_BLOCKED", "Login", "Terlalu banyak percobaan login gagal - NIK: " + nik);
+      return failed("Terlalu banyak percobaan login. Silakan coba lagi beberapa menit lagi.");
+    }
+
     ensureSuperAdmin();
 
     const user = findUserByNik(nik);
     if (!user) {
+      recordLoginFailure_(nik);
       saveActivity("", "LOGIN_FAILED", "Login", "User tidak ditemukan - NIK: " + nik);
       return failed("NIK atau Password salah.");
     }
@@ -262,9 +347,12 @@ function login(data) {
     const passwordMatch = (user.password === password) || (user.password === hashPassword(password));
 
     if (!passwordMatch) {
+      recordLoginFailure_(nik);
       saveActivity(user.email, "LOGIN_FAILED", "Login", "Password salah");
       return failed("NIK atau Password salah.");
     }
+
+    clearLoginFailures_(nik);
 
     if (user.password === password) {
       const hashed = hashPassword(password);
@@ -290,7 +378,7 @@ function login(data) {
 
   } catch (err) {
     saveError("login", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -336,7 +424,7 @@ function logout(data) {
 
   } catch (err) {
     saveError("logout", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -348,22 +436,36 @@ function verifySession(data) {
 
     try {
       const sheet = getSessionSheet();
+      const map = getSessionHeaderMap(sheet);
+      const tokenCol = map.TOKEN || 3;
+      const statusCol = map.STATUS || 8;
+      const expiredCol = map.EXPIRED_AT || map.EXPIRED || 6;
+      const lastActivityCol = map.LAST_ACTIVITY || 5;
+      const emailCol = map.EMAIL || 2;
       const values = sheet.getDataRange().getValues();
       const nowStr = now();
+      const nowDate = new Date();
       for (let i = 1; i < values.length; i++) {
-        if (String(values[i][2]) === token && String(values[i][7]) === "ACTIVE") {
-          sheet.getRange(i + 1, 5).setValue(nowStr);
-          return success({ valid: true, email: values[i][1] });
+        if (String(values[i][tokenCol - 1]) === token && String(values[i][statusCol - 1]) === "ACTIVE") {
+          const expiredDate = parseSessionDate_(values[i][expiredCol - 1]);
+          if (expiredDate && expiredDate < nowDate) {
+            sheet.getRange(i + 1, statusCol).setValue("INACTIVE");
+            return failed("Session Expired");
+          }
+          sheet.getRange(i + 1, lastActivityCol).setValue(nowStr);
+          return success({ valid: true, email: values[i][emailCol - 1] });
         }
       }
     } catch (e) {
-      return success({ valid: true });
+      // SECURITY HARDENING: fail closed - jangan anggap sesi valid saat terjadi error.
+      saveError("verifySession", e.toString());
+      return failed("Session Expired");
     }
     return failed("Session Expired");
 
   } catch (err) {
     saveError("verifySession", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -409,7 +511,7 @@ function heartbeat(data) {
     return failed("Session not found or inactive");
   } catch (err) {
     saveError("heartbeat", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -458,7 +560,7 @@ function getActiveSessions() {
     return success(activeUsers, "Active sessions retrieved");
   } catch (e) {
     saveError("getActiveSessions", e.toString());
-    return failed(e.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -542,7 +644,7 @@ function checkAuth(token) {
 
   } catch (e) {
     saveError("checkAuth", e.toString());
-    return { success: false, message: 'Error: ' + (e.message || e), user: null };
+    return { success: false, message: 'Terjadi kesalahan sistem saat memeriksa sesi.', user: null };
   }
 }
 
@@ -669,7 +771,7 @@ function createUser(data) {
     );
 
     return failed(
-      error.message || error.toString()
+      SERVER_ERROR_MESSAGE_
     );
   }
 }

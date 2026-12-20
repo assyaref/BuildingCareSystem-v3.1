@@ -56,7 +56,7 @@ function updateWorkOrder(data) {
     return success(patch,"Work Order berhasil diperbarui");
   } catch(err) {
     saveError("updateWorkOrder_v43",err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 

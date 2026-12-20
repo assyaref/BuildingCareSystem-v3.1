@@ -5,6 +5,48 @@
 // Radiant Group Duri
 // =====================================================
 
+// =====================================================
+// SECURITY HARDENING - DEFAULT-DENY SESSION GATE
+// Semua action yang tidak ada di daftar publik/self-auth
+// wajib menyertakan token sesi yang valid.
+// =====================================================
+
+var PUBLIC_ACTIONS_ = {
+  login: true,
+  logout: true,
+  verifySession: true,
+  heartbeat: true,
+  version: true,
+  health: true
+};
+
+// Action yang memeriksa otorisasinya sendiri di dalam fungsinya
+// (admin session atau EMAIL_INTERNAL_TOKEN dari API Vercel).
+var SELF_AUTH_ACTIONS_ = {
+  verifyAdminSession: true,
+  getEmailConfig: true,
+  saveEmailConfig: true,
+  getEmailLogs: true,
+  logEmailEvent: true,
+  saveActivityLog: true
+};
+
+function isProtectedAction_(action) {
+  return !PUBLIC_ACTIONS_[action] && !SELF_AUTH_ACTIONS_[action];
+}
+
+function buildSessionGateFailure_(action, data) {
+  if (!isProtectedAction_(action)) return null;
+  var token = String((data && data.token) || "").trim();
+  if (isSessionValid_(token)) return null;
+  return failed("Session Expired");
+}
+
+function isAdminToken_(token) {
+  var auth = checkAdminAccess_({ token: String(token || "") });
+  return !!(auth && auth.success);
+}
+
 function doOptions(e) {
   return ContentService
     .createTextOutput("")
@@ -30,6 +72,13 @@ function doGet(e) {
     }
     if (!getData || typeof getData !== "object" || Array.isArray(getData)) getData = {};
     if (e.parameter.token && !getData.token) getData.token = String(e.parameter.token);
+
+    // SECURITY HARDENING: default-deny untuk action yang butuh sesi.
+    var gateFailure = buildSessionGateFailure_(action, getData);
+    if (gateFailure) {
+      return jsonpResponse(gateFailure, callback);
+    }
+
     var result;
 
     switch (action) {
@@ -78,7 +127,9 @@ function doGet(e) {
         break;
 
       case "getActiveSessions":
-        result = getActiveSessions();
+        result = isAdminToken_(getData.token)
+          ? getActiveSessions()
+          : failed("Unauthorized: hanya admin yang dapat melihat sesi aktif.");
         break;
 
       case "heartbeat":
@@ -337,7 +388,7 @@ function doGet(e) {
     } catch (e) {}
 
     return jsonpResponse(
-      failed(err.toString()),
+      failed(SERVER_ERROR_MESSAGE_),
       ""
     );
   }
@@ -400,6 +451,12 @@ function doPost(e) {
         request.clientRequestId;
     }
 
+    // SECURITY HARDENING: default-deny untuk action yang butuh sesi.
+    var gateFailure = buildSessionGateFailure_(action, data);
+    if (gateFailure) {
+      return jsonpResponse(gateFailure, callback);
+    }
+
     var result;
 
     switch (action) {
@@ -437,7 +494,9 @@ function doPost(e) {
         break;
 
       case "getActiveSessions":
-        result = getActiveSessions();
+        result = isAdminToken_(data.token)
+          ? getActiveSessions()
+          : failed("Unauthorized: hanya admin yang dapat melihat sesi aktif.");
         break;
 
       // =================================================
@@ -876,7 +935,7 @@ function doPost(e) {
     } catch (e) {}
 
     return jsonpResponse(
-      failed(err.toString()),
+      failed(SERVER_ERROR_MESSAGE_),
       ""
     );
   }

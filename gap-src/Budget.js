@@ -229,7 +229,7 @@ function createBudget(data) {
 
   } catch (err) {
     saveError("createBudget", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -272,7 +272,7 @@ function updateBudget(data) {
 
   } catch (err) {
     saveError("updateBudget", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -299,14 +299,14 @@ function deleteBudget(data) {
 
   } catch (err) {
     saveError("deleteBudget", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
 function approveBudget(data) {
   try {
-    var auth = checkAuth(data.token);
-    if (!auth.success) return failed(auth.message);
+    var auth = checkAdminAccess_(data || {});
+    if (!auth || !auth.success) return auth || failed("Unauthorized");
 
     if (!data.id) return failed('ID Budget diperlukan');
 
@@ -341,14 +341,14 @@ function approveBudget(data) {
 
   } catch (err) {
     saveError("approveBudget", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
 function rejectBudget(data) {
   try {
-    var auth = checkAuth(data.token);
-    if (!auth.success) return failed(auth.message);
+    var auth = checkAdminAccess_(data || {});
+    if (!auth || !auth.success) return auth || failed("Unauthorized");
 
     if (!data.id) return failed('ID Budget diperlukan');
 
@@ -383,7 +383,7 @@ function rejectBudget(data) {
 
   } catch (err) {
     saveError("rejectBudget", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -422,7 +422,7 @@ function getPendingBudgetApprovals(data) {
 
   } catch (err) {
     saveError("getPendingBudgetApprovals", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }
 
@@ -464,6 +464,6 @@ function getBudgetStats(data) {
 
   } catch (err) {
     saveError("getBudgetStats", err.toString());
-    return failed(err.toString());
+    return failed(SERVER_ERROR_MESSAGE_);
   }
 }

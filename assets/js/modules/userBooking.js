@@ -88,8 +88,9 @@ const UserBookingModule=(()=>{
   }
 
   async function api(action, data){
-    if(window.BCS?.Api?.post) return await BCS.Api.post(action, data||{});
-    if(window.Api?.post) return await Api.post(action, data||{});
+    const options = (action === 'createMeetingBooking' || action === 'uploadPhoto') ? { timeoutMs: 60000 } : undefined;
+    if(window.BCS?.Api?.post) return await BCS.Api.post(action, data||{}, options);
+    if(window.Api?.post) return await Api.post(action, data||{}, options);
     throw new Error('API client tidak tersedia');
   }
 
@@ -298,8 +299,8 @@ const UserBookingModule=(()=>{
       if(hint) hint.textContent = 'Jam operasional: ' + opStart + ' - ' + opEnd + ' WIB';
       const startLabel = $('formStartLabel');
       const endLabel = $('formEndLabel');
-      if(startLabel) startLabel.textContent = 'Mulai (' + opStart + ' buka) <span class="req">*</span>';
-      if(endLabel) endLabel.textContent = 'Selesai (' + opEnd + ' tutup) <span class="req">*</span>';
+      if(startLabel){ startLabel.textContent = 'Mulai (' + esc(opStart) + ' buka) '; const rs=document.createElement('span'); rs.className='req'; rs.textContent='*'; startLabel.appendChild(rs); }
+      if(endLabel){ endLabel.textContent = 'Selesai (' + esc(opEnd) + ' tutup) '; const re=document.createElement('span'); re.className='req'; re.textContent='*'; endLabel.appendChild(re); }
     }catch(e){ console.warn('load settings fail', e); state.settings = {}; }
   }
 
@@ -494,16 +495,19 @@ const UserBookingModule=(()=>{
   function checkRoomConflict(){
     const el=$('roomConflict');
     if(!el) return;
-    const roomId=$('formRoom').value;
-    const date=$('formDate').value;
-    const startN=normalizeTime24($('formStart').value);
-    const endN=normalizeTime24($('formEnd').value);
+    const formRoom=$('formRoom'), formDate=$('formDate'), formStart=$('formStart'), formEnd=$('formEnd');
+    if(!formRoom||!formDate||!formStart||!formEnd){ el.classList.add('hidden'); return; }
+    const roomId=formRoom.value;
+    const date=formDate.value;
+    const startN=normalizeTime24(formStart.value);
+    const endN=normalizeTime24(formEnd.value);
     const sMin=toMin(startN), eMin=toMin(endN);
     const show=(cls,msg)=>{ el.className='conflict-note '+cls; el.innerHTML=`<i class="fa-solid ${cls==='ok'?'fa-circle-check':'fa-triangle-exclamation'}"></i>${msg}`; el.classList.remove('hidden'); };
     if(!roomId || !date || !$('formStart').value || !$('formEnd').value){ el.classList.add('hidden'); return; }
     if(!startN || !endN){ show('','Format waktu harus HH:mm (24 jam), contoh 08:00 atau 13:30.'); return; }
     if(eMin<=sMin){ show('','Jam selesai harus lebih besar dari jam mulai.'); return; }
-    if(date !== ($('filterDate').value||todayStr())){ el.classList.add('hidden'); return; }
+    const filterDateEl = $('filterDate');
+    if (filterDateEl && date !== filterDateEl.value){ el.classList.add('hidden'); return; }
     const a=state.availability.find(x=>String(x.room_id)===String(roomId));
     if(!a || !Array.isArray(a.bookings)){ el.classList.add('hidden'); return; }
     const conflict=a.bookings.some(b=>{ const bs=toMin(b.start_time), be=toMin(b.end_time); return bs>=0&&be>=0 && sMin<be && eMin>bs; });
@@ -583,33 +587,83 @@ const UserBookingModule=(()=>{
     $('formStart').value=startN; $('formEnd').value=endN;
 
     const btn=$('submitBookingBtn'); state.submitting=true; btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...';
-    try{
-      const res=await api('createMeetingBooking', payload);
-      if(res && res.success){
-        closeBookingModal();
-        resetForm();
-        await refreshAll();
-        const b=res.data?.booking || {};
-        BCS.Joy.success({
-          kicker:'Pengajuan Terkirim',
-          title:'Booking Ruang Terkirim',
-          subtitle:'Pengajuan booking Anda berhasil dikirim dan menunggu persetujuan Admin.',
-          code:b.booking_code,
-          meta:[
-            {icon:'room',label:'Ruang',value:b.room_name||room?.room_name||payload.room_id},
-            {icon:'calendar',label:'Tanggal',value:b.booking_date||payload.booking_date},
-            {icon:'clock',label:'Waktu',value:fmtRange(b.start_time||payload.start_time,b.end_time||payload.end_time)},
-            {icon:'user',label:'Peserta',value:(b.participant_count||payload.participant_count)+' orang'}
-          ],
-          note:'Anda akan menerima notifikasi setelah Admin menyetujui atau menolak booking ini.',
-          closeButton:true,
-          closeButtonText:'Tutup'
-        });
-      } else {
-        BCS.Joy.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal mengirim booking.',confirmButtonColor:'#1e5eff'});
+    try {
+      let res=null;
+      try {
+        res=await api('createMeetingBooking', payload);
+      }catch(e){
+        console.error('createMeetingBooking error:', e);
+        res={success:false,message:e?.message||String(e),code:'REQUEST_ERROR'};
       }
-    }catch(e){ console.error(e); BCS.Joy.fire({icon:'error',title:'Error',text:e.message||String(e),confirmButtonColor:'#1e5eff'}); }
-    finally{ state.submitting=false; btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-paper-plane"></i> Ajukan Booking'; }
+
+    if(!res?.success){
+      const pending = res?.code==='REQUEST_TIMEOUT' || res?.code==='REQUEST_ERROR' ||
+        /waktu habis|timeout|failed to fetch|networkerror|load failed/i.test(res?.message||'');
+      if(pending){
+        let match=null;
+        try{
+          for(let attempt=0; attempt<3 && !match; attempt++){
+            await loadMyBookings();
+            match=state.bookings.find(b=>
+              String(b.room_id)===String(payload.room_id) &&
+              String(b.booking_date)===String(payload.booking_date) &&
+              String(b.start_time)===String(payload.start_time) &&
+              String(b.end_time)===String(payload.end_time) &&
+              String(b.meeting_title||'')===String(payload.meeting_title||'')
+            );
+            if(!match) await new Promise(r=>setTimeout(r,2000));
+          }
+          if(match){
+            closeBookingModal();
+            resetForm();
+            try{ await refreshAll(); }catch(e){ console.warn('Refresh setelah verifikasi gagal:', e); }
+            BCS.Joy.success({
+              kicker:'Pengajuan Terkirim',
+              title:'Booking Ruang Terkirim',
+              subtitle:'Pengajuan booking Anda sudah masuk dan menunggu persetujuan Admin.',
+              code:match.booking_code,
+              meta:[
+                {icon:'room',label:'Ruang',value:match.room_name||room?.room_name||payload.room_id},
+                {icon:'calendar',label:'Tanggal',value:match.booking_date||payload.booking_date},
+                {icon:'clock',label:'Waktu',value:fmtRange(match.start_time||payload.start_time,match.end_time||payload.end_time)},
+                {icon:'user',label:'Peserta',value:(match.participant_count||payload.participant_count)+' orang'}
+              ],
+              note:'Konfirmasi server terlambat, tetapi data booking sudah ditemukan di sistem.',
+              closeButton:true,
+              closeButtonText:'Tutup'
+            });
+            return;
+          }
+        }catch(e){ console.warn('Gagal verifikasi booking setelah request gagal:', e); }
+      }
+      BCS.Joy.fire({icon:'error',title:'Gagal',text:res?.message||'Gagal mengirim booking.',confirmButtonColor:'#1e5eff'});
+      return;
+    }
+
+    closeBookingModal();
+    resetForm();
+    try{ await refreshAll(); }catch(e){ console.warn('Refresh setelah booking gagal:', e); }
+    const b=res.data?.booking || {};
+    BCS.Joy.success({
+      kicker:'Pengajuan Terkirim',
+      title:'Booking Ruang Terkirim',
+      subtitle:'Pengajuan booking Anda berhasil dikirim dan menunggu persetujuan Admin.',
+      code:b.booking_code,
+      meta:[
+        {icon:'room',label:'Ruang',value:b.room_name||room?.room_name||payload.room_id},
+        {icon:'calendar',label:'Tanggal',value:b.booking_date||payload.booking_date},
+        {icon:'clock',label:'Waktu',value:fmtRange(b.start_time||payload.start_time,b.end_time||payload.end_time)},
+        {icon:'user',label:'Peserta',value:(b.participant_count||payload.participant_count)+' orang'}
+      ],
+      note:'Anda akan menerima notifikasi setelah Admin menyetujui atau menolak booking ini.',
+      closeButton:true,
+      closeButtonText:'Tutup'
+    });
+    } finally {
+      state.submitting=false;
+      btn.disabled=false;
+      btn.innerHTML='<i class="fa-solid fa-paper-plane"></i> Ajukan Booking';
+    }
   }
 
   function resetForm(){

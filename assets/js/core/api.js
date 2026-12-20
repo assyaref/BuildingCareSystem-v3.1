@@ -30,6 +30,13 @@ const API_UNREACHABLE_MESSAGE =
     "Jika masih gagal, hubungi admin (server Apps Script perlu dicek).";
 const API_REQUEST_TIMEOUT_MS = 20000;
 const API_JSONP_TIMEOUT_MS = 20000;
+const API_SLOW_TIMEOUT_MS = 90000;
+const SLOW_ACTION_TIMEOUTS = {
+    saveReport: API_SLOW_TIMEOUT_MS,
+    uploadPhoto: API_SLOW_TIMEOUT_MS,
+    createMeetingBooking: 60000,
+    heartbeat: 15000
+};
 
 const Api = (() => {
     let loadingCounter = 0;
@@ -50,30 +57,30 @@ const Api = (() => {
         return null;
     }
 
-    async function request(method, action, data = {}) {
+    function clientId(){ return (typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function')?crypto.randomUUID():('id_'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)); }
+
+    async function request(method, action, data = {}, options = {}) {
         showLoading();
+
+        const timeoutMs = options.timeoutMs || SLOW_ACTION_TIMEOUTS[action] || API_REQUEST_TIMEOUT_MS;
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort('REQUEST_TIMEOUT:' + action), timeoutMs) : null;
+
         try {
             const token = getToken();
-            const payload = { action, data };
+            const payload = { action, data, clientRequestId: options.clientRequestId || clientId() };
             if (token) payload.token = token;
 
-            console.log(`[API] ${method} ${action}`, payload);
+            console.log(`[API] ${method} ${action} [cid:${payload.clientRequestId}]`, payload);
 
-            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-            const timeoutId = controller ? setTimeout(() => controller.abort(), API_REQUEST_TIMEOUT_MS) : null;
-            let response;
-            try {
-                response = await fetch(API_URL, {
-                    method: 'POST',
-                    mode: 'cors',
-                    cache: 'no-cache',
-                    headers: {'Content-Type':'text/plain;charset=utf-8','Accept':'application/json'},
-                    body: JSON.stringify(payload),
-                    signal: controller ? controller.signal : undefined
-                });
-            } finally {
-                if (timeoutId) clearTimeout(timeoutId);
-            }
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                mode: 'cors',
+                cache: 'no-cache',
+                headers: {'Content-Type':'text/plain;charset=utf-8','Accept':'application/json'},
+                body: JSON.stringify(payload),
+                signal: controller ? controller.signal : undefined
+            });
 
             if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
             const text = await response.text();
@@ -103,8 +110,12 @@ const Api = (() => {
         } catch (error) {
             console.error("[API] Request failed:", error);
             const message = String(error?.message || "");
-            if (error?.name === 'AbortError' || /AbortError|operation was aborted/i.test(message)) {
-                return {success:false,message:"Waktu permintaan habis. Silakan coba lagi.",code:"REQUEST_TIMEOUT"};
+            const aborted = error?.name === 'AbortError' || /AbortError|operation was aborted|signal is aborted/i.test(message);
+            if (aborted) {
+                if (/REQUEST_TIMEOUT|timeout/i.test(message)) {
+                    return {success:false,message:"Waktu permintaan habis. Silakan coba lagi.",code:"REQUEST_TIMEOUT"};
+                }
+                return {success:false,message:"Permintaan dibatalkan oleh klien.",code:"REQUEST_ABORTED"};
             }
             if (/CORS|Failed to fetch|NetworkError|Load failed/i.test(message)) {
                 const jsonp = await requestJsonp(action, data);
@@ -116,12 +127,14 @@ const Api = (() => {
             }
             return {success:false,message:message||"Request failed"};
         } finally {
+            if (timeoutId) clearTimeout(timeoutId);
             hideLoading();
         }
     }
 
     function requestJsonp(action, data = {}) {
         return new Promise(resolve => {
+            const jsonpTimeoutMs = SLOW_ACTION_TIMEOUTS[action] || API_JSONP_TIMEOUT_MS;
             try {
                 const token=getToken();
                 const callbackName='callback_'+Date.now()+'_'+Math.random().toString(36).substr(2,5);
@@ -148,7 +161,7 @@ const Api = (() => {
                         resolve(response);
                     }
                 };
-                timeout=setTimeout(()=>finish({success:false,message:"JSONP request timeout"}),API_JSONP_TIMEOUT_MS);
+                timeout=setTimeout(()=>finish({success:false,message:"JSONP request timeout"}),jsonpTimeoutMs);
                 window[callbackName]=finish;
                 script.onerror=()=>finish({success:false,message:"JSONP request failed"});
                 document.body.appendChild(script);
@@ -774,8 +787,8 @@ const Api = (() => {
     }
 
     return {
-        post:(action,data)=>request("POST",action,data),
-        get:(action,data)=>request("GET",action,data),
+        post:(action,data,options)=>request("POST",action,data,options),
+        get:(action,data,options)=>request("GET",action,data,options),
         request,
         heartbeat,
         // READ

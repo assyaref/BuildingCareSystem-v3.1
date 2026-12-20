@@ -801,7 +801,7 @@
         <button id="cameraBtn" class="photo-btn primary"><i class="fa-solid fa-camera"></i> Ambil Foto</button>
         <button id="galleryBtn" class="photo-btn secondary"><i class="fa-solid fa-image"></i> Galeri</button>
       </div>
-      <input type="file" id="photo" accept="image/*" style="display:none;" />
+      <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" style="display:none;" />
       <div id="previewWrapper" class="drop-zone" style="cursor:pointer;">
         <div id="previewPlaceholder">
           <i class="fa-regular fa-image text-3xl text-gray-300"></i>
@@ -1182,6 +1182,11 @@
       if (file) {
         if (file.size > 5 * 1024 * 1024) {
           showCenterAlert('error', 'Ukuran foto maksimal 5 MB');
+          this.value = '';
+          return;
+        }
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+          showCenterAlert('error', 'Format foto harus JPEG, PNG, atau WEBP');
           this.value = '';
           return;
         }

@@ -1045,103 +1045,89 @@ function _mrBookingEmailHtml(title, intro, booking, extraHtml, ctaUrl, ctaLabel)
   var extraBlock=extraHtml?extraHtml:'';
 
   return '<!DOCTYPE html>'+
-'<html lang="id" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">'+
+'<html lang="id">'+
 '<head>'+
   '<meta charset="UTF-8">'+
   '<meta name="viewport" content="width=device-width, initial-scale=1.0">'+
-  '<meta http-equiv="X-UA-Compatible" content="IE=edge">'+
-  '<meta name="x-apple-disable-message-reformatting">'+
   '<title>'+safeTitle+'</title>'+
-  '<!--[if mso]>'+
-  '<noscript><xml><o:OfficeDocumentSettings><o:AllowPNG/><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>'+
-  '<style type="text/css">table, td, div, a { font-family: Arial, Helvetica, sans-serif !important; } .mono-code { font-family: Consolas, "Courier New", monospace !important; }</style>'+
-  '<![endif]-->'+
-  '<style type="text/css">'+
-    'body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }'+
-    'table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse; }'+
-    'img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }'+
-    '@media screen and (max-width: 620px) {'+
-      '.email-container { width: 100% !important; max-width: 100% !important; }'+
-      '.px-mobile { padding-left: 20px !important; padding-right: 20px !important; }'+
-      '.label-col { display:block !important; width: 100% !important; padding-bottom: 4px !important; border-bottom: 0 !important; }'+
-      '.value-col { display:block !important; width: 100% !important; padding-top: 0 !important; }'+
-    '}'+
-  '</style>'+
 '</head>'+
-'<body style="margin:0;padding:0;background-color:#e9eef5;font-family:\'Segoe UI\',Arial,Helvetica,sans-serif;color:#1e293b;">'+
-  '<div style="display:none;font-size:1px;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;mso-hide:all;">'+preheader+'</div>'+
+'<body style="margin:0;padding:0;background-color:#e9eef5;font-family:Arial,Helvetica,sans-serif;color:#1e293b;">'+
   '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#e9eef5" style="background-color:#e9eef5;border-collapse:collapse;">'+
-    '<tr><td align="center" style="padding:32px 12px;">'+
-      '<!--[if mso]><table role="presentation" align="center" border="0" cellpadding="0" cellspacing="0" width="600"><tr><td><![endif]-->'+
-      '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" bgcolor="#ffffff" class="email-container" style="width:600px;max-width:600px;background-color:#ffffff;border:1px solid #d8e1ec;border-radius:12px;overflow:hidden;border-collapse:collapse;">'+
-        '<tr><td height="4" bgcolor="#c8a64b" style="height:4px;line-height:4px;font-size:1px;background-color:#c8a64b;">&nbsp;</td></tr>'+
-        '<tr><td bgcolor="#091f3f" class="px-mobile" style="background-color:#091f3f;padding:28px 36px 26px 36px;">'+
-          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">'+
-            '<tr>'+
-              '<td width="74" valign="middle" style="width:74px;padding-right:16px;">'+
-                '<a href="'+_mrEsc(logoLink)+'" target="_blank" style="text-decoration:none;display:inline-block;">'+
-                  '<img src="cid:'+_mrEsc(logoCid)+'" width="64" height="64" alt="Logo Building Care System" border="0" style="display:block;width:64px;height:64px;border:1px solid rgba(217,184,95,0.45);border-radius:10px;background-color:#ffffff;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;">'+
-                '</a>'+
-              '</td>'+
-              '<td valign="middle">'+
-                '<div style="font-size:17px;line-height:22px;font-weight:700;letter-spacing:1.4px;color:#ffffff;">BUILDING CARE SYSTEM</div>'+
-                '<div style="padding-top:3px;font-size:11px;line-height:16px;font-weight:700;letter-spacing:2.2px;color:#d9b85f;">RADIANT GROUP &nbsp;|&nbsp; DURI</div>'+
-              '</td>'+
-            '</tr>'+
-          '</table>'+
-          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:22px;">'+
-            '<tr><td style="border-top:1px solid rgba(255,255,255,0.14);padding-top:20px;">'+
-              '<div style="font-size:23px;line-height:30px;font-weight:700;letter-spacing:-0.2px;color:#ffffff;">'+safeTitle+'</div>'+
-              '<div style="padding-top:6px;font-size:13px;line-height:20px;color:#cbd8ea;">Informasi dan pembaruan status reservasi ruangan Anda.</div>'+
-            '</td></tr>'+
-          '</table>'+
-        '</td></tr>'+
-        '<tr><td class="px-mobile" style="padding:32px 36px 24px 36px;background-color:#ffffff;">'+
-          '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'+
-            '<td bgcolor="'+statusTheme.bg+'" style="background-color:'+statusTheme.bg+';border:1px solid '+statusTheme.border+';border-radius:999px;padding:6px 14px;font-size:11px;line-height:14px;font-weight:700;letter-spacing:0.9px;color:'+statusTheme.color+';">&#9679;&nbsp; '+_mrEsc(statusLabel)+'</td>'+
-          '</tr></table>'+
-          '<div style="padding-top:18px;font-size:22px;line-height:29px;font-weight:700;color:#091f3f;letter-spacing:-0.2px;">'+safeTitle+'</div>'+
-          '<div style="padding-top:10px;font-size:14px;line-height:23px;color:#475569;">Halo <strong style="color:#0f172a;">'+requester+'</strong>,<br>'+safeIntro+'</div>'+
-          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:24px;">'+
-            '<tr><td bgcolor="#f4f7fb" style="background-color:#f4f7fb;border:1px solid #dbe5f2;border-left:4px solid #0f4c9c;border-radius:8px;padding:16px 20px;">'+
-              '<div style="font-size:10px;line-height:14px;font-weight:700;letter-spacing:1.4px;color:#64748b;">KODE BOOKING</div>'+
-              '<div class="mono-code" style="padding-top:5px;font-size:22px;line-height:28px;font-weight:700;letter-spacing:0.6px;color:#0f4c9c;font-family:Consolas,\'Courier New\',monospace;">'+bookingCode+'</div>'+
-            '</td></tr>'+
-          '</table>'+
-          '<div style="padding-top:28px;padding-bottom:12px;font-size:12px;line-height:18px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#091f3f;">Detail Booking</div>'+
-          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">'+detailsHtml+'</table>'+
-          agendaHtml+
-          '<div style="padding-top:22px;padding-bottom:8px;font-size:12px;line-height:18px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#091f3f;">Fasilitas yang Dibutuhkan</div>'+
-          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">'+
-            '<tr><td bgcolor="#ffffff" style="background-color:#ffffff;border:1px dashed #cbd5e1;border-radius:8px;padding:12px 16px;font-size:13px;line-height:21px;color:#334155;">'+facilities+'</td></tr>'+
-          '</table>'+
-          extraBlock+
-          '<div style="padding-top:22px;font-size:13px;line-height:21px;color:#64748b;">Mohon menunggu notifikasi selanjutnya terkait status booking. Jika terdapat perubahan atau pertanyaan, silakan hubungi Building Management.</div>'+
-          '<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:28px auto 14px auto;">'+
-            '<tr><td align="center">'+
-              '<!--[if mso]>'+
-              '<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="'+cta+'" style="height:46px;v-text-anchor:middle;width:270px;" arcsize="18%" stroke="f" fillcolor="#0f4c9c">'+
-                '<w:anchorlock/>'+
-                '<center style="color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:bold;letter-spacing:0.6px;">'+ctaText+'</center>'+
-              '</v:roundrect>'+
-              '<![endif]-->'+
-              '<!--[if !mso]><!-- -->'+
-              '<a href="'+cta+'" target="_blank" style="display:inline-block;background-color:#0f4c9c;color:#ffffff;font-family:\'Segoe UI\',Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;font-weight:700;letter-spacing:0.6px;text-decoration:none;padding:14px 28px;border-radius:8px;">'+ctaText+'</a>'+
-              '<!--<![endif]-->'+
-            '</td></tr>'+
-          '</table>'+
-          '<div style="padding-bottom:6px;text-align:center;font-size:11px;line-height:18px;color:#8793a3;">Tombol tidak berfungsi? Buka: <a href="'+_mrEsc(appUrl)+'" target="_blank" style="color:#0f4c9c;text-decoration:underline;">bcs-radiant.vercel.app</a></div>'+
-        '</td></tr>'+
-        '<tr><td bgcolor="#091f3f" class="px-mobile" style="background-color:#091f3f;padding:24px 36px;text-align:center;border-top:3px solid #c8a64b;">'+
-          '<div style="font-size:13px;line-height:19px;font-weight:700;letter-spacing:1px;color:#ffffff;">BUILDING CARE SYSTEM</div>'+
-          '<div style="padding-top:3px;font-size:10px;line-height:16px;letter-spacing:1.8px;color:#d9b85f;">RADIANT GROUP &nbsp;|&nbsp; DURI</div>'+
-          '<div style="padding-top:12px;font-size:11px;line-height:17px;color:#b9c9de;">Email ini dikirim secara otomatis oleh sistem BCS. Mohon tidak membalas email ini.</div>'+
-          '<div style="padding-top:8px;font-size:11px;line-height:17px;color:#b9c9de;">Powered by <a href="https://api.whatsapp.com/send?phone=6282167472765&amp;text=Haii%20..%F0%9F%91%8B" target="_blank" style="color:#ffffff;text-decoration:none;font-weight:700;">assyaref.dev</a></div>'+
-        '</td></tr>'+
-      '</table>'+
-      '<!--[if mso]></td></tr></table><![endif]-->'+
-      '<div style="padding-top:14px;font-size:11px;line-height:16px;color:#7b8a9e;text-align:center;">&copy; '+_mrEsc(year)+' Radiant Group. All rights reserved.</div>'+
-    '</td></tr>'+
+    '<tr>'+
+      '<td align="center" style="padding:24px 12px;">'+
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" bgcolor="#ffffff" style="width:600px;max-width:600px;background-color:#ffffff;border:1px solid #d8e1ec;border-collapse:collapse;">'+
+          '<tr>'+
+            '<td height="4" bgcolor="#c8a64b" style="height:4px;line-height:4px;font-size:1px;background-color:#c8a64b;">&nbsp;</td>'+
+          '</tr>'+
+          '<tr>'+
+            '<td bgcolor="#091f3f" style="background-color:#091f3f;padding:24px 32px;">'+
+              '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">'+
+                '<tr>'+
+                  '<td width="72" valign="middle" style="width:72px;padding-right:14px;">'+
+                    '<img src="cid:'+_mrEsc(logoCid)+'" width="60" height="60" alt="Logo Building Care System" style="display:block;width:60px;height:60px;border:0;background-color:#ffffff;">'+
+                  '</td>'+
+                  '<td valign="middle">'+
+                    '<div style="font-size:17px;line-height:22px;font-weight:bold;letter-spacing:1px;color:#ffffff;">BUILDING CARE SYSTEM</div>'+
+                    '<div style="padding-top:3px;font-size:11px;line-height:16px;font-weight:bold;letter-spacing:1.5px;color:#d9b85f;">RADIANT GROUP | DURI</div>'+
+                  '</td>'+
+                '</tr>'+
+                '<tr>'+
+                  '<td colspan="2" style="padding-top:18px;border-top:1px solid #223b61;">'+
+                    '<div style="font-size:21px;line-height:28px;font-weight:bold;color:#ffffff;">'+safeTitle+'</div>'+
+                    '<div style="padding-top:6px;font-size:13px;line-height:20px;color:#cbd8ea;">Informasi dan pembaruan status reservasi ruangan Anda.</div>'+
+                  '</td>'+
+                '</tr>'+
+              '</table>'+
+            '</td>'+
+          '</tr>'+
+          '<tr>'+
+            '<td style="padding:28px 32px;background-color:#ffffff;">'+
+              '<table role="presentation" cellpadding="0" cellspacing="0" border="0">'+
+                '<tr>'+
+                  '<td bgcolor="'+statusTheme.bg+'" style="background-color:'+statusTheme.bg+';border:1px solid '+statusTheme.border+';padding:5px 12px;font-size:11px;line-height:14px;font-weight:bold;color:'+statusTheme.color+';">'+_mrEsc(statusLabel)+'</td>'+
+                '</tr>'+
+              '</table>'+
+              '<div style="padding-top:16px;font-size:20px;line-height:28px;font-weight:bold;color:#091f3f;">'+safeTitle+'</div>'+
+              '<div style="padding-top:10px;font-size:14px;line-height:23px;color:#475569;">Halo <strong style="color:#0f172a;">'+requester+'</strong>,<br>'+safeIntro+'</div>'+
+              '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:24px;">'+
+                '<tr>'+
+                  '<td bgcolor="#f4f7fb" style="background-color:#f4f7fb;border:1px solid #dbe5f2;border-left:4px solid #0f4c9c;padding:14px 18px;">'+
+                    '<div style="font-size:10px;line-height:14px;font-weight:bold;letter-spacing:1px;color:#64748b;">KODE BOOKING</div>'+
+                    '<div style="padding-top:4px;font-size:20px;line-height:26px;font-weight:bold;color:#0f4c9c;font-family:Consolas,\'Courier New\',monospace;">'+bookingCode+'</div>'+
+                  '</td>'+
+                '</tr>'+
+              '</table>'+
+              '<div style="padding-top:24px;padding-bottom:10px;font-size:12px;line-height:18px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#091f3f;">Detail Booking</div>'+
+              '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border:1px solid #e2e8f0;border-collapse:collapse;">'+detailsHtml+'</table>'+
+              agendaHtml+
+              '<div style="padding-top:22px;padding-bottom:8px;font-size:12px;line-height:18px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#091f3f;">Fasilitas yang Dibutuhkan</div>'+
+              '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">'+
+                '<tr><td bgcolor="#ffffff" style="background-color:#ffffff;border:1px dashed #cbd5e1;border-radius:8px;padding:12px 16px;font-size:13px;line-height:21px;color:#334155;">'+facilities+'</td></tr>'+
+              '</table>'+
+              extraBlock+
+              '<div style="padding-top:22px;font-size:13px;line-height:21px;color:#64748b;">Mohon menunggu notifikasi selanjutnya terkait status booking. Jika terdapat perubahan atau pertanyaan, silakan hubungi Building Management.</div>'+
+              '<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:24px auto 12px auto;">'+
+                '<tr>'+
+                  '<td align="center" bgcolor="#0f4c9c" style="background-color:#0f4c9c;padding:12px 24px;">'+
+                    '<a href="'+cta+'" target="_blank" style="color:#ffffff;font-size:13px;line-height:18px;font-weight:bold;text-decoration:none;display:inline-block;">'+ctaText+'</a>'+
+                  '</td>'+
+                '</tr>'+
+              '</table>'+
+              '<div style="text-align:center;font-size:11px;line-height:18px;color:#8793a3;">Tautan alternatif: <a href="'+_mrEsc(appUrl)+'" target="_blank" style="color:#0f4c9c;text-decoration:underline;">'+_mrEsc(appUrl)+'</a></div>'+
+            '</td>'+
+          '</tr>'+
+          '<tr>'+
+            '<td bgcolor="#091f3f" style="background-color:#091f3f;padding:20px 32px;text-align:center;border-top:3px solid #c8a64b;">'+
+              '<div style="font-size:13px;line-height:19px;font-weight:bold;letter-spacing:1px;color:#ffffff;">BUILDING CARE SYSTEM</div>'+
+              '<div style="padding-top:2px;font-size:10px;line-height:16px;color:#d9b85f;">RADIANT GROUP | DURI</div>'+
+              '<div style="padding-top:10px;font-size:11px;line-height:17px;color:#b9c9de;">Email ini dikirim secara otomatis oleh sistem BCS. Mohon tidak membalas email ini.</div>'+
+              '<div style="padding-top:6px;font-size:11px;line-height:17px;color:#b9c9de;">Powered by <a href="https://api.whatsapp.com/send?phone=6282167472765&amp;text=Haii%20..%F0%9F%91%8B" target="_blank" style="color:#ffffff;text-decoration:none;font-weight:bold;">assyaref.dev</a></div>'+
+            '</td>'+
+          '</tr>'+
+        '</table>'+
+        '<div style="padding-top:12px;font-size:11px;line-height:16px;color:#7b8a9e;text-align:center;">&copy; '+_mrEsc(year)+' Radiant Group. All rights reserved.</div>'+
+      '</td>'+
+    '</tr>'+
   '</table>'+
 '</body></html>';
 }

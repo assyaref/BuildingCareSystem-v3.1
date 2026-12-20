@@ -16,7 +16,7 @@ const UserReportModule = (() => {
     // ==========================================
     const TAG = "UserReport";
     const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-    const ALLOWED_MIMES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+    const ALLOWED_MIMES = ["image/jpeg", "image/png", "image/webp"];
 
     // ==========================================
     // STATE
@@ -163,7 +163,7 @@ const UserReportModule = (() => {
 
         // Validasi format
         if (!ALLOWED_MIMES.includes(file.type)) {
-            alert('Format file harus JPEG, PNG, WEBP, atau HEIC/HEIF');
+            alert('Format file harus JPEG, PNG, atau WEBP');
             DOM.photo.value = '';
             return;
         }

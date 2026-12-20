@@ -919,7 +919,7 @@ main.content,
                                         <div class="col-lg-6">
                                             <label class="form-label">Dokumentasi Kerusakan</label>
                                             <div class="upload-card">
-                                                <input id="photo" type="file" accept="image/*" capture="environment" class="d-none" />
+                                                <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="d-none" />
                                                 <div class="row g-3">
                                                     <div class="col-6">
                                                         <button type="button" id="takePhotoBtn" class="btn-upload primary w-100">
@@ -1526,6 +1526,11 @@ main.content,
                 if (file) {
                     if (file.size > 5 * 1024 * 1024) {
                         alert('Ukuran foto maksimal 5 MB');
+                        this.value = '';
+                        return;
+                    }
+                    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                        alert('Format foto harus JPEG, PNG, atau WEBP');
                         this.value = '';
                         return;
                     }

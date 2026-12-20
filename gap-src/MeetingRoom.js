@@ -15,6 +15,7 @@ const MEETING_BOOKING_HEADERS = [
 const MEETING_BOOKING_LOG_HEADERS = ["id","booking_id","actor_id","action","old_status","new_status","description","metadata","created_at"];
 const MEETING_ROOM_SETTINGS_HEADERS = ["id","operational_start_time","operational_end_time","minimum_booking_duration_minutes","maximum_booking_duration_minutes","advance_booking_days","cancellation_policy","email_sender","email_cc","updated_at","updated_by"];
 const MEETING_NOTIFICATION_HEADERS = ["id","user_id","booking_id","notification_type","title","message","is_read","created_at","role_target"];
+const MEETING_BOOKING_IDEMPOTENCY_HEADERS = ["id","client_request_id","booking_id","booking_code","created_at"];
 
 const BOOKING_STATUS = { PENDING:"PENDING", APPROVED:"APPROVED", REJECTED:"REJECTED", CANCELLED:"CANCELLED", COMPLETED:"COMPLETED" };
 
@@ -155,6 +156,28 @@ function _mrLog(bookingId, actorId, action, oldStatus, newStatus, description, m
       id: Utilities.getUuid(), booking_id: bookingId||"", actor_id: actorId||"SYSTEM", action:action||"", old_status:oldStatus||"", new_status:newStatus||"", description:description||"", metadata: metadata?JSON.stringify(metadata):"", created_at:_mrNow()
     });
   }catch(e){ Logger.log("[MR] log fail: "+e); }
+}
+function _mrIdempotencyGet(clientRequestId){
+  try{
+    if(!clientRequestId) return null;
+    var rows=_mrRows(SHEET.MEETING_BOOKING_IDEMPOTENCY || "MEETING_BOOKING_IDEMPOTENCY", MEETING_BOOKING_IDEMPOTENCY_HEADERS);
+    for(var i=0;i<rows.length;i++){
+      if(String(rows[i].client_request_id)===String(clientRequestId)) return rows[i];
+    }
+  }catch(e){ Logger.log("[MR] idempotency get fail: "+e); }
+  return null;
+}
+function _mrIdempotencyRecord(clientRequestId, bookingId, bookingCode){
+  try{
+    if(!clientRequestId) return;
+    _mrAppend(SHEET.MEETING_BOOKING_IDEMPOTENCY || "MEETING_BOOKING_IDEMPOTENCY", MEETING_BOOKING_IDEMPOTENCY_HEADERS, {
+      id: Utilities.getUuid(),
+      client_request_id: clientRequestId,
+      booking_id: bookingId||"",
+      booking_code: bookingCode||"",
+      created_at: _mrNow()
+    });
+  }catch(e){ Logger.log("[MR] idempotency record fail: "+e); }
 }
 function _mrSettings(){
   var rows=_mrRows(SHEET.MEETING_ROOM_SETTINGS || "MEETING_ROOM_SETTINGS", MEETING_ROOM_SETTINGS_HEADERS);
@@ -506,6 +529,17 @@ function createMeetingBooking(data){
   try{
     data=data||{};
     var a=_mrAuth(data,{adminOnly:false}); if(!a.ok) return a.err;
+    // idempotency guard: jika clientRequestId sudah diproses, kembalikan hasil cache
+    var clientRequestId = data.clientRequestId || "";
+    if(clientRequestId){
+      var cached=_mrIdempotencyGet(clientRequestId);
+      if(cached && cached.booking_id){
+        var cachedBooking=_mrFindById(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS, cached.booking_id);
+        if(cachedBooking){
+          return success({booking:_mrBookingPublic(cachedBooking,{includeContact:true, room_image_url:_mrStr(cachedBooking.image_url)})}, "Pengajuan booking sudah diproses sebelumnya (idempotent).");
+        }
+      }
+    }
     _mrEnsureDefaultRooms();
     var settings=_mrSettings();
     var input=_mrNormalizeBookingInput(data, a.auth.user);
@@ -558,6 +592,8 @@ function createMeetingBooking(data){
       var err2=_mrValidateBooking(input, room, settings, null);
       if(err2) return failed(err2);
       _mrAppend(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS, booking);
+      // catat idempotency sehingga retry setelah timeout tidak membuat duplikat
+      if(clientRequestId){ _mrIdempotencyRecord(clientRequestId, booking.id, booking.booking_code); }
     } finally {
       _mrLockRelease(lock);
     }

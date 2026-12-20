@@ -391,6 +391,15 @@ function doPost(e) {
         request.token;
     }
 
+    // clientRequestId untuk idempotency guard (hindari double booking saat retry)
+    if (
+      request.clientRequestId &&
+      !data.clientRequestId
+    ) {
+      data.clientRequestId =
+        request.clientRequestId;
+    }
+
     var result;
 
     switch (action) {

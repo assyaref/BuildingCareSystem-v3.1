@@ -1,0 +1,66 @@
+/* ============================================================
+   Circular Time Picker (BCS)
+   Circular clock with hour/minute modes, digital display,
+   manual input and confirm. Scoped under .ctp for isolation.
+   ============================================================ */
+.ctp{ box-sizing: border-box; width:100%; max-width:390px; background:#fff; border:1px solid #e5eaf1; border-radius:20px; padding:24px; box-shadow:0 12px 40px rgba(20,38,60,.08); }
+.ctp *, .ctp *::before, .ctp *::after{ box-sizing: border-box; }
+
+.ctp-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:100000;padding:20px;animation:ctpFade .22s ease forwards;overflow:auto}
+.ctp-overlay.show{display:flex}
+.ctp-overlay .ctp{max-height:92dvh;overflow:auto}
+
+.ctp .header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}
+.ctp .header h2{font-size:18px;margin:0;font-weight:700}
+.ctp .header .ctp-head-meta{display:flex;align-items:center;gap:10px}
+.ctp .header .ctp-eyebrow{font-size:10px;letter-spacing:1.2px;color:#1685b6;font-weight:700;text-transform:uppercase;white-space:nowrap}
+.ctp .header .ctp-close{width:34px;height:34px;border-radius:50%;border:1px solid #e5eaf1;background:#fff;color:#64748b;font-size:17px;cursor:pointer;display:grid;place-items:center;flex-shrink:0;transition:all .18s ease}
+.ctp .header .ctp-close:hover{background:#f4f7fa;color:#17263b}
+
+.ctp .digital{background:#10233b;color:white;padding:20px;border-radius:14px;text-align:center;margin-bottom:22px}
+.ctp .time{display:flex;justify-content:center;align-items:center;gap:8px;font-size:43px;font-weight:700;font-variant-numeric:tabular-nums}
+.ctp .time button{border:0;background:transparent;color:#fff;font-size:inherit;font-weight:inherit;cursor:pointer;padding:0 5px;border-radius:7px;font-variant-numeric:tabular-nums}
+.ctp .time button.active{color:#45c5f5;background:rgba(69,197,245,.12)}
+.ctp .time small{color:#45c5f5}
+.ctp .timezone{color:#a8b8ca;font-size:11px;margin-top:7px;letter-spacing:1px}
+
+.ctp .mode{display:flex;justify-content:center;gap:8px;margin-bottom:16px}
+.ctp .mode button{border:1px solid #dce4ed;background:#fff;color:#64748b;padding:9px 22px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;transition:all .18s ease}
+.ctp .mode button:hover{background:#f7fafc}
+.ctp .mode button.active{background:#e8f6fc;border-color:#1685b6;color:#0879a9}
+
+.ctp .clock{position:relative;width:100%;max-width:310px;aspect-ratio:1;margin:auto;border-radius:50%;background:#f4f7fa;border:1px solid #e6edf4}
+.ctp .clock::before{content:"";position:absolute;width:2px;height:50%;background:#1685b6;left:50%;top:50%;transform-origin:top;z-index:0;transform:rotate(var(--angle,0deg));opacity:.65}
+.ctp .clock::after{content:"";position:absolute;width:10px;height:10px;background:#1685b6;border:3px solid white;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2}
+.ctp .clock-number{position:absolute;width:36px;height:36px;border:0;border-radius:50%;transform:translate(-50%,-50%);background:transparent;color:#34465c;font-size:13px;font-weight:600;cursor:pointer;z-index:3;transition:.15s}
+.ctp .clock-number:hover{background:#dceef7}
+.ctp .clock-number.selected{background:#087eae;color:white;box-shadow:0 3px 9px rgba(8,126,174,.25)}
+.ctp .clock-number.inner{width:32px;height:32px;font-size:11px}
+.ctp .clock-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#8291a3;font-size:10px;font-weight:700;letter-spacing:1px;pointer-events:none;z-index:1;text-align:center}
+
+.ctp .footer{margin-top:22px}
+.ctp .footer .ctp-label{display:block;color:#64748b;font-size:11px;margin-bottom:7px;font-weight:700;letter-spacing:.3px}
+.ctp .footer input[type="time"]{width:100%;border:1px solid #dce4ed;padding:11px;border-radius:9px;font-size:15px;color:#17263b;outline:none;font-variant-numeric:tabular-nums;font-family:inherit;background:#fff}
+.ctp .footer input[type="time"]:focus{border-color:#1685b6;box-shadow:0 0 0 3px rgba(22,133,182,.12)}
+.ctp .confirm{margin-top:15px;width:100%;padding:13px;background:#087eae;color:white;border:0;border-radius:9px;font-weight:600;font-size:13px;cursor:pointer;transition:all .18s ease}
+.ctp .confirm:hover{background:#066b96}
+.ctp .confirm:active{transform:scale(.995)}
+.ctp .confirm:disabled{opacity:.6;cursor:not-allowed}
+.ctp .hint{text-align:center;font-size:11px;color:#94a3b8;margin-top:12px}
+.ctp-trigger{width:34px;height:34px;border-radius:8px;border:1px solid #dce4ed;background:#fff;color:#1685b6;display:grid;place-items:center;cursor:pointer;transition:all .18s ease;vertical-align:middle;outline:none;flex-shrink:0}
+.ctp-trigger:hover{background:#f4f7fa;border-color:#1685b6}
+.ctp-trigger:focus-visible{outline:2px solid #1685b6;outline-offset:2px}
+
+@media(max-width:420px){
+  .ctp{padding:18px}
+  .ctp .clock{max-width:280px}
+  .ctp .time{font-size:38px}
+}
+@media(max-width:360px){
+  .ctp .clock{max-width:250px}
+  .ctp .time{font-size:34px}
+}
+@media(max-width:320px){
+  .ctp .clock{max-width:220px}
+  .ctp .time{font-size:30px}
+}

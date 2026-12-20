@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 (function(){
   if(typeof BCS==='undefined'){ console.error('BCS missing'); return; }
   const $=id=>document.getElementById(id);
@@ -128,8 +128,8 @@
       if($('setEmailSender')) $('setEmailSender').value=state.settings.email_sender||'';
       if($('setEmailCc')) $('setEmailCc').value=state.settings.email_cc||'';
       initTime24Inputs();
-      WheelTimePicker.attach($('setStart'));
-      WheelTimePicker.attach($('setEnd'));
+      CircularTimePicker.attach($('setStart'));
+      CircularTimePicker.attach($('setEnd'));
     }catch(e){ console.warn(e); }
   }
   async function saveSettings(){
@@ -170,7 +170,7 @@
       const fac=(Array.isArray(r.facilities)?r.facilities:[]).map(f=>esc(typeof f==='string'?f:(f.name||''))).filter(Boolean);
       return '<div class="col-md-6"><div class="room-admin-card">'+
         '<div class="d-flex justify-content-between gap-2">'+
-          '<div><div class="fw-semibold">'+esc(r.room_name)+'</div><div class="mini">'+esc(r.location||r.building||'-')+(r.floor?' · Lantai '+esc(r.floor):'')+'</div></div>'+
+          '<div><div class="fw-semibold">'+esc(r.room_name)+'</div><div class="mini">'+esc(r.location||r.building||'-')+(r.floor?'  Lantai '+esc(r.floor):'')+'</div></div>'+
           '<span class="status-badge '+(r.is_active?'s-APPROVED':'s-CANCELLED')+'">'+(r.is_active?'Aktif':'Nonaktif')+'</span>'+
         '</div>'+
         '<div class="mt-2 mini"><i class="bi bi-people"></i> Kapasitas: <b>'+esc(r.capacity)+'</b> orang</div>'+
@@ -299,10 +299,10 @@
     $('bookingDetailBody').innerHTML='<div class="row g-3">'+
       '<div class="col-md-6"><div class="mini">Kode Booking</div><div class="fw-semibold">'+esc(b.booking_code)+'</div></div>'+
       '<div class="col-md-6"><div class="mini">Status</div>'+statusBadge(b.status)+'</div>'+
-      '<div class="col-md-6"><div class="mini">Pemohon</div><div class="fw-semibold">'+esc(b.employee_name||'-')+' ('+esc(b.employee_id||'-')+')</div><div class="mini">'+esc(b.department||'-')+' · '+esc(b.company||'-')+'</div></div>'+
+      '<div class="col-md-6"><div class="mini">Pemohon</div><div class="fw-semibold">'+esc(b.employee_name||'-')+' ('+esc(b.employee_id||'-')+')</div><div class="mini">'+esc(b.department||'-')+'  '+esc(b.company||'-')+'</div></div>'+
       '<div class="col-md-6"><div class="mini">Kontak</div><div>'+esc(b.email||'-')+'</div><div class="mini">'+esc(b.contact_number||'-')+'</div></div>'+
       '<div class="col-md-6"><div class="mini">Ruang</div><div class="fw-semibold">'+esc(b.room_name||'-')+'</div></div>'+
-      '<div class="col-md-6"><div class="mini">Waktu</div><div class="fw-semibold">'+fmtDate(b.booking_date)+' · '+esc(fmtRange(b.start_time,b.end_time))+'</div></div>'+
+      '<div class="col-md-6"><div class="mini">Waktu</div><div class="fw-semibold">'+fmtDate(b.booking_date)+'  '+esc(fmtRange(b.start_time,b.end_time))+'</div></div>'+
       '<div class="col-md-6"><div class="mini">Judul Meeting</div><div>'+esc(b.meeting_title||'-')+'</div></div>'+
       '<div class="col-md-6"><div class="mini">Jumlah Peserta</div><div>'+esc(b.participant_count||0)+' orang</div></div>'+
       '<div class="col-12"><div class="mini">Agenda</div><div>'+esc(b.agenda||'-')+'</div></div>'+
@@ -310,7 +310,7 @@
       '<div class="col-12"><div class="mini">Catatan</div><div>'+esc(b.notes||'-')+'</div></div>'+
       (b.rejection_reason?'<div class="col-12"><div class="mini">Alasan Penolakan</div><div class="text-danger">'+esc(b.rejection_reason)+'</div></div>':'')+
       (b.cancellation_reason?'<div class="col-12"><div class="mini">Alasan Pembatalan</div><div>'+esc(b.cancellation_reason)+'</div></div>':'')+
-      '<div class="col-12"><hr><div class="mini mb-2">Audit Log</div>'+(logs.length?logs.map(l=>'<div class="border rounded p-2 mb-2"><div class="fw-semibold small">'+esc(l.action)+'</div><div class="mini">'+esc(l.description||'')+'</div><div class="mini">'+esc(l.actor_id||'')+' · '+fmtDT(l.created_at)+'</div></div>').join(''):'<div class="mini">Belum ada log.</div>')+'</div>'+
+      '<div class="col-12"><hr><div class="mini mb-2">Audit Log</div>'+(logs.length?logs.map(l=>'<div class="border rounded p-2 mb-2"><div class="fw-semibold small">'+esc(l.action)+'</div><div class="mini">'+esc(l.description||'')+'</div><div class="mini">'+esc(l.actor_id||'')+'  '+fmtDT(l.created_at)+'</div></div>').join(''):'<div class="mini">Belum ada log.</div>')+'</div>'+
     '</div>';
     const footer=$('bookingDetailFooter');
     footer.innerHTML = String(b.status).toUpperCase()==='PENDING' ? '<button class="btn btn-danger" id="detailRejectBtn">Reject</button><button class="btn btn-success" id="detailApproveBtn">Approve</button>' : '<button class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>';
@@ -410,7 +410,7 @@
     const iso=isoOf(state.selectedDate);
     $('selectedDateLabel').textContent = fmtDate(iso);
     const items=state.bookings.filter(b=>String(b.booking_date)===iso && ['PENDING','APPROVED'].includes(String(b.status).toUpperCase())).sort((a,b)=>String(a.start_time).localeCompare(String(b.start_time)));
-    $('daySchedule').innerHTML = items.length? items.map(b=>'<div class="p-2 border rounded"><div class="fw-semibold small">'+esc(b.room_name)+'</div><div class="mini">'+esc(fmtRange(b.start_time,b.end_time))+' · '+esc(b.meeting_title||'-')+'</div><div class="mt-1">'+statusBadge(b.status)+'</div></div>').join('') : '<div class="mini text-muted">Tidak ada booking.</div>';
+    $('daySchedule').innerHTML = items.length? items.map(b=>'<div class="p-2 border rounded"><div class="fw-semibold small">'+esc(b.room_name)+'</div><div class="mini">'+esc(fmtRange(b.start_time,b.end_time))+'  '+esc(b.meeting_title||'-')+'</div><div class="mt-1">'+statusBadge(b.status)+'</div></div>').join('') : '<div class="mini text-muted">Tidak ada booking.</div>';
   }
   async function init(){ if(!loadUser()) return; bind(); await loadAll(); }
   window.MeetingRoomAdmin={init, editRoom, toggleRoom, detail, approve, reject};

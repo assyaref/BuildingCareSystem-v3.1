@@ -720,7 +720,7 @@
       <div class="flex items-center gap-3">
         <div class="avatar-circle" id="userAvatar">U</div>
         <div>
-          <h2 class="font-bold text-lg flex items-center gap-1.5 m-0" id="userName">Halo, User 👋</h2>
+          <h2 class="font-bold text-lg flex items-center gap-1.5 m-0" id="userName">Halo, User </h2>
           <p class="text-xs text-blue-200 m-0" id="userDept">Departemen</p>
         </div>
       </div>
@@ -781,9 +781,9 @@
         NORMAL
       </div>
       <select id="prioritySelect" class="w-full px-4 py-3 border border-gray-300 rounded-xl text-sm bg-white">
-        <option value="NORMAL" style="color:#16a34a;">🟢 NORMAL</option>
-        <option value="HIGH" style="color:#d97706;">🟡 HIGH</option>
-        <option value="URGENT" style="color:#dc2626;">🔴 URGENT</option>
+        <option value="NORMAL" style="color:#16a34a;"> NORMAL</option>
+        <option value="HIGH" style="color:#d97706;"> HIGH</option>
+        <option value="URGENT" style="color:#dc2626;"> URGENT</option>
       </select>
     </div>
 
@@ -892,7 +892,7 @@
         }
         return;
       }
-      console.log('✅ Akses user-report diterima untuk role:', role);
+      console.log(' Akses user-report diterima untuk role:', role);
     } catch (e) {
       console.warn('Guard error:', e);
       window.location.href = '/login';
@@ -1059,7 +1059,7 @@
       } catch (error) {
         console.error('[Push Notification]', error);
         this.textContent = oldText; this.disabled = false; pushNotificationText.textContent = 'Gagal mengaktifkan. Coba lagi.';
-        if (typeof showCenterAlert === 'function') { showCenterAlert('error', '❌ ' + error.message); } else { alert(error.message); }
+        if (typeof showCenterAlert === 'function') { showCenterAlert('error', ' ' + error.message); } else { alert(error.message); }
       }
     });
     updatePushNotificationUI();
@@ -1074,7 +1074,7 @@
         const nama = user.nama || user.name || 'User';
         const dept = user.departemen || user.department || '';
         const nik = session?.nik || user.nik || '';
-        document.getElementById('userName').textContent = `Halo ${nama} 👋`;
+        document.getElementById('userName').textContent = `Halo ${nama} `;
         document.getElementById('userDept').textContent = dept || nik || 'Building Care';
         const avatar = document.getElementById('userAvatar');
         avatar.textContent = nama.charAt(0).toUpperCase() || 'U';
@@ -1229,13 +1229,13 @@
     const submitBtn = document.getElementById('submitReport');
     async function submitReport() {
       const lokasi = document.getElementById('lokasi').value.trim();
-      if (!lokasi) { showCenterAlert('warning', '⚠️ Lokasi kerusakan wajib diisi'); document.getElementById('lokasi').focus(); return; }
+      if (!lokasi) { showCenterAlert('warning', ' Lokasi kerusakan wajib diisi'); document.getElementById('lokasi').focus(); return; }
       const departemen = document.getElementById('departemen').value.trim();
-      if (!departemen) { showCenterAlert('warning', '⚠️ Departemen wajib diisi'); document.getElementById('departemen').focus(); return; }
+      if (!departemen) { showCenterAlert('warning', ' Departemen wajib diisi'); document.getElementById('departemen').focus(); return; }
       const kategori = document.getElementById('selectedCategory').value;
-      if (!kategori) { showCenterAlert('warning', '⚠️ Pilih kategori kerusakan'); return; }
+      if (!kategori) { showCenterAlert('warning', ' Pilih kategori kerusakan'); return; }
       const deskripsi = document.getElementById('deskripsi').value.trim();
-      if (!deskripsi || deskripsi.length < 5) { showCenterAlert('warning', '⚠️ Deskripsi minimal 5 karakter'); document.getElementById('deskripsi').focus(); return; }
+      if (!deskripsi || deskripsi.length < 5) { showCenterAlert('warning', ' Deskripsi minimal 5 karakter'); document.getElementById('deskripsi').focus(); return; }
       const prioritas = document.getElementById('prioritySelect').value;
       const session = BCS.Storage.getSession();
       const user = session?.user || {};
@@ -1253,7 +1253,7 @@
           photoBase64 = result;
           filename = currentFile.name;
         } catch (e) {
-          showCenterAlert('error', '❌ Gagal membaca foto', { confirmButtonText: 'OK' });
+          showCenterAlert('error', ' Gagal membaca foto', { confirmButtonText: 'OK' });
           return;
         }
       }
@@ -1273,11 +1273,11 @@
           prioritySelect.value = 'NORMAL';
           updatePriorityBadge('NORMAL');
         } else {
-          showCenterAlert('error', '❌ Gagal mengirim report', { confirmButtonText: 'Coba Lagi' });
+          showCenterAlert('error', ' Gagal mengirim report', { confirmButtonText: 'Coba Lagi' });
         }
       } catch (err) {
         console.error('Submit error:', err);
-        showCenterAlert('error', '❌ Terjadi kesalahan: ' + err.message);
+        showCenterAlert('error', ' Terjadi kesalahan: ' + err.message);
       } finally {
         submitBtn.disabled = false;
         submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane text-sm"></i> Kirim Report';
@@ -1338,7 +1338,7 @@
     }
 
     function makeNotification(r) {
-      const status = statusOf(r.status), id = String(reportId(r)), category = r.kategori || r.category || 'Laporan', location = r.lokasi || r.location || '', suffix = location ? ` • ${location}` : '', date = reportDate(r);
+      const status = statusOf(r.status), id = String(reportId(r)), category = r.kategori || r.category || 'Laporan', location = r.lokasi || r.location || '', suffix = location ? `  ${location}` : '', date = reportDate(r);
       if (status === 'DONE') return { id: `DONE-${id}`, reportId: id, type: 'done', icon: 'fa-circle-check', title: 'Perbaikan Selesai', message: `${category}${suffix} telah selesai diperbaiki.`, date, report: r };
       if (status === 'PROGRESS') return { id: `PROGRESS-${id}`, reportId: id, type: 'progress', icon: 'fa-screwdriver-wrench', title: 'Laporan Sedang Diproses', message: `${category}${suffix} sedang ditangani.`, date, report: r };
       return { id: `OPEN-${id}`, reportId: id, type: 'info', icon: 'fa-file-circle-check', title: 'Laporan Diterima', message: `${category}${suffix} sudah tercatat dan menunggu proses.`, date, report: r };
@@ -1515,7 +1515,7 @@
     }
 
     // =============================================
-    // 10. LOGOUT — CENTERED TOAST
+    // 10. LOGOUT  CENTERED TOAST
     // =============================================
     const logoutOverlay = document.getElementById('logoutOverlay');
     const logoutToast = document.getElementById('logoutToast');

@@ -233,11 +233,11 @@ function sendReportNotification(reportData) {
       }
     });
 
-    Logger.log("✅ Email laporan baru dikirim via SMTP service.");
+    Logger.log(" Email laporan baru dikirim via SMTP service.");
     return true;
 
   } catch (err) {
-    Logger.log("❌ Gagal kirim email laporan: " + err.toString());
+    Logger.log(" Gagal kirim email laporan: " + err.toString());
     try { logEmailEventStore_({ timestamp: new Date().toISOString(), module: "report_new", recipient: "building.management-duri@radiant-utama.com", cc: "muhammad.fakhriyadi@radiant-utama.com,ga-duri@radiant-utama.com", subject: (reportData && (reportData.reportId||reportData.id)) ? ("[BCS] Report " + (reportData.reportId||reportData.id)) : "[BCS] Report", status: "Email Delivery Error", error: String(err).slice(0,500), provider: "zimbra-smtp-bridge" }); } catch (_) {}
     saveError("sendReportNotification", err.toString());
     return false;
@@ -288,7 +288,7 @@ function generateEmailHTML(data) {
   var fotoUrl = data.fotoUrl || data.photoUrl || "";
   var nik = data.nik || "-";
 
-  // 🔥 Link Dashboard baru
+  //  Link Dashboard baru
   var dashboardUrl = "https://bcs-radiant.vercel.app/";
 
   var priorityColor = "#16a34a";
@@ -587,7 +587,7 @@ function generateEmailHTML(data) {
                 <tr><td style="border-top: 2px solid #e2e8f0;"></td></tr>
               </table>
 
-              <!-- 🔥 BUTTON dengan link dashboard baru -->
+              <!--  BUTTON dengan link dashboard baru -->
               <table cellpadding="0" cellspacing="0" border="0" width="100%">
                 <tr><td align="center">
                   <a href="${dashboardUrl}" target="_blank" style="
@@ -601,7 +601,7 @@ function generateEmailHTML(data) {
             </td>
           </tr>
 
-          <!-- 🔥 FOOTER dengan credit -->
+          <!--  FOOTER dengan credit -->
           <tr>
             <td style="background: #f8fafc; padding: 16px 32px; border-top: 2px solid #e2e8f0; border-radius: 0 0 12px 12px;">
               <table cellpadding="0" cellspacing="0" border="0" width="100%">
@@ -649,7 +649,7 @@ function generateEmailPlainText(data) {
   var nik = data.nik || "-";
   var fotoUrl = data.fotoUrl || data.photoUrl || "";
 
-  // 🔥 Link Dashboard baru untuk plain text
+  //  Link Dashboard baru untuk plain text
   var dashboardUrl = "https://bcs-radiant.vercel.app/";
 
   var priorityText = "NORMAL";
@@ -700,7 +700,7 @@ function generateEmailPlainText(data) {
   text += "  " + dashboardUrl + "\n";
   text += "\n";
   text += "================================================================================\n";
-  text += "Building Care System Enterprise • Radiant Group Duri\n";
+  text += "Building Care System Enterprise  Radiant Group Duri\n";
   text += "Email ini dikirim otomatis oleh sistem. Mohon tidak membalas email ini.\n";
   text += tanggal + "\n";
   text += "System developed by assyaref.dev\n";
@@ -733,9 +733,9 @@ function saveEmailLog(reportData, toEmail, subject, ccList) {
       description
     );
 
-    Logger.log("✅ Email log saved");
+    Logger.log(" Email log saved");
   } catch (e) {
-    Logger.log("⚠️ Gagal simpan email log (tidak mempengaruhi pengiriman): " + e.toString());
+    Logger.log(" Gagal simpan email log (tidak mempengaruhi pengiriman): " + e.toString());
   }
 }
 
@@ -754,7 +754,7 @@ function testSendEmail() {
     lokasi: "Ruang Jayantara",
     kategori: "AC",
     prioritas: "URGENT",
-    deskripsi: "AC Kurang Dingin di Bagian Depan\nSuhu ruangan sudah mencapai 30°C. Mohon segera diperbaiki karena ruangan digunakan untuk meeting penting hari ini.",
+    deskripsi: "AC Kurang Dingin di Bagian Depan\nSuhu ruangan sudah mencapai 30C. Mohon segera diperbaiki karena ruangan digunakan untuk meeting penting hari ini.",
     fotoUrl: "",
     email: "test@radiant-utama.com"
   };
@@ -882,7 +882,7 @@ function sendReportStatusEmail(reportData, oldStatus, newStatus) {
 
     var toEmail = getReporterEmail_(reportData);
     if (!toEmail) {
-      Logger.log("⚠️ Email pelapor tidak ditemukan untuk " + (reportData.id || reportData.reportId || "-"));
+      Logger.log(" Email pelapor tidak ditemukan untuk " + (reportData.id || reportData.reportId || "-"));
       try { logEmailEventStore_({ timestamp:new Date().toISOString(), module:"report_status", recipient:"", subject:"[BCS] Status "+newStatus, status:"Email Delivery Error", error:"Email pelapor tidak ditemukan", provider:"zimbra-smtp-bridge" }); } catch(_){}
       return false;
     }
@@ -1062,11 +1062,11 @@ function sendReportStatusEmail(reportData, oldStatus, newStatus) {
       context: { reportId: id, reporterEmail: toEmail, reporterName: nama, status: newStatus }
     });
 
-    Logger.log("✅ Email status " + newStatus + " terkirim ke " + toEmail);
+    Logger.log(" Email status " + newStatus + " terkirim ke " + toEmail);
     return true;
 
   } catch (err) {
-    Logger.log("❌ Gagal kirim email status: " + err.toString());
+    Logger.log(" Gagal kirim email status: " + err.toString());
     try { logEmailEventStore_({ timestamp:new Date().toISOString(), module:"report_status", recipient:String((reportData&& (reportData.email||reportData.Email))||""), subject:"[BCS] Status "+String(newStatus||""), status:"Email Delivery Error", error:String(err).slice(0,500), provider:"zimbra-smtp-bridge" }); } catch(_){ }
     saveError("sendReportStatusEmail", err.toString());
     return false;

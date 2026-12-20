@@ -8,7 +8,7 @@
     <meta name="description" content="Work Order Management - Building Care System Enterprise">
     <meta name="author" content="Radiant Group Duri">
 
-    <title>Work Order — Building Care System Enterprise</title>
+    <title>Work Order  Building Care System Enterprise</title>
 
     <link rel="icon" type="image/png" href="assets/img/logo.png">
 
@@ -995,7 +995,7 @@ main.content,
                     window.location.href = '/login';
                     return;
                 }
-                console.log('✅ Akses work order diterima untuk role:', role);
+                console.log(' Akses work order diterima untuk role:', role);
             } catch (e) {
                 console.warn('Guard error:', e);
                 window.location.href = '/login';
@@ -1117,7 +1117,7 @@ main.content,
             }
 
             // =============================================
-            // STATUS SYNC — Backend handled
+            // STATUS SYNC  Backend handled
             // =============================================
 
             async function getCostsForWO(woId) {
@@ -1262,12 +1262,12 @@ main.content,
                         attempt++;
 
                         if (isApiReady()) {
-                            console.log('✅ [WO] API ready on attempt', attempt);
+                            console.log(' [WO] API ready on attempt', attempt);
                             resolve(true);
                             return;
                         }
 
-                        console.warn('⏳ [WO] Waiting for API...', attempt + '/' + maxAttempts);
+                        console.warn(' [WO] Waiting for API...', attempt + '/' + maxAttempts);
 
                         if (attempt >= maxAttempts) {
                             reject(new Error('API belum tersedia setelah ' + maxAttempts + ' percobaan'));
@@ -1317,7 +1317,7 @@ main.content,
                     await waitForApi(8, 750);
 
                     var response = await BCS.Api.post('getWorkOrders', {});
-                    console.log('📊 WO response:', response);
+                    console.log(' WO response:', response);
 
                     if (!response || !response.success) {
                         tableBody.innerHTML =
@@ -1598,7 +1598,7 @@ main.content,
                         reports = res.reports;
                     }
 
-                    console.log('📋 [WO] Reports normalized:', reports);
+                    console.log(' [WO] Reports normalized:', reports);
 
                     openReports = reports.filter(function(r) {
                         var status = normalizeReportStatus(r.status);
@@ -1663,7 +1663,7 @@ main.content,
                 document.getElementById('woLocation').value = location;
                 document.getElementById('woStatus').value = 'open';
 
-                console.log('🔄 [WO] Sinkron dari History:', {
+                console.log(' [WO] Sinkron dari History:', {
                     reportId: reportId,
                     kategoriHistory: reportCategory,
                     kategoriWO: woCategoryValue,
@@ -2037,7 +2037,7 @@ main.content,
                                 </h4>
                                 <div>
                                     ${getStatusBadge(status)} ${getPriorityBadge(priority)}
-                                    ${detailData.is_emergency === true || String(detailData.is_emergency).toUpperCase() === 'TRUE' ? '<span class="badge bg-danger ms-1">⚠️ Darurat</span>' : ''}
+                                    ${detailData.is_emergency === true || String(detailData.is_emergency).toUpperCase() === 'TRUE' ? '<span class="badge bg-danger ms-1"> Darurat</span>' : ''}
                                 </div>
                             </div>
                             <h5 style="color:var(--text-primary);">${detailData.title}</h5>
@@ -2330,7 +2330,7 @@ main.content,
 
 
             // =============================================
-            // PRINT PDF — TABEL RAPI DENGAN LEBAR KOLOM OPTIMAL
+            // PRINT PDF  TABEL RAPI DENGAN LEBAR KOLOM OPTIMAL
             // =============================================
             function pdfSafeText(value, fallback) {
                 var text = String(value == null || value === '' ? (fallback || '-') : value);
@@ -2713,11 +2713,11 @@ main.content,
                     await waitForApi(8, 750);
                     await fetchWO();
                 } catch (err) {
-                    console.error('❌ [WO] Initialization failed:', err);
+                    console.error(' [WO] Initialization failed:', err);
                     showApiRetry(err.message);
                 }
 
-                console.log('✅ Work Order page initialized — ADMIN ONLY');
+                console.log(' Work Order page initialized  ADMIN ONLY');
             }
 
             document.addEventListener('DOMContentLoaded', init);

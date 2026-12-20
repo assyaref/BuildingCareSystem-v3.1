@@ -56,7 +56,7 @@
             border: 1px solid rgba(255, 255, 255, 0.2);
         }
 
-        /* ===== HEADER — PUTIH ===== */
+        /* ===== HEADER  PUTIH ===== */
         .login-header {
             background: #ffffff;
             padding: 36px 30px 30px;
@@ -102,7 +102,7 @@
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
         }
 
-        /* Judul — gelap */
+        /* Judul  gelap */
         .login-header h1 {
             color: #1a1a2e;
             font-weight: 800;
@@ -111,7 +111,7 @@
             margin-bottom: 4px;
         }
 
-        /* Subtitle — abu-abu */
+        /* Subtitle  abu-abu */
         .login-header .subtitle {
             color: #8a8fa6;
             font-size: 10px;
@@ -814,7 +814,7 @@
     <!-- LOGIN WRAPPER -->
     <div class="login-wrapper">
 
-        <!-- HEADER — PUTIH -->
+        <!-- HEADER  PUTIH -->
         <div class="login-header">
             <div class="logo-icon">
                 <img src="assets/img/logo.png"
@@ -830,7 +830,7 @@
 
             <!-- Welcome -->
             <div class="welcome-section">
-                <h2>Selamat Datang <span>👋</span></h2>
+                <h2>Selamat Datang <span></span></h2>
                 <p>Silakan masuk menggunakan NIK dan Password Anda.</p>
             </div>
 
@@ -854,7 +854,7 @@
                     </div>
                     <div class="input-wrapper">
                         <span class="input-icon"><i class="fa-solid fa-lock"></i></span>
-                        <input id="password" name="password" type="password" placeholder="••••••••" autocomplete="current-password" required>
+                        <input id="password" name="password" type="password" placeholder="" autocomplete="current-password" required>
                         <button type="button" class="toggle-btn" id="togglePassword" aria-label="Toggle password visibility">
                             <i id="toggleIcon" class="fa-regular fa-eye"></i>
                         </button>
@@ -1130,7 +1130,7 @@
                         hideLoading();
 
                         if (result && result.success) {
-                            console.log('✅ Login berhasil, menampilkan animasi sukses.');
+                            console.log(' Login berhasil, menampilkan animasi sukses.');
                             showLoginSuccess(result);
                         } else {
                             showError(result?.message || 'NIK atau Password salah.');
@@ -1207,7 +1207,7 @@
                 });
             });
 
-            console.log('✅ Login page initialized — header white UI');
+            console.log(' Login page initialized  header white UI');
         });
     </script>
 

@@ -7,7 +7,7 @@
     <meta name="description" content="Budget Management - Building Care System Enterprise">
     <meta name="author" content="Radiant Group Duri">
 
-    <title>Budget — Building Care System Enterprise</title>
+    <title>Budget  Building Care System Enterprise</title>
 
     <link rel="icon" type="image/png" href="assets/img/logo.png">
 
@@ -779,7 +779,7 @@ main.content,
                         window.location.href = '/login';
                         return;
                     }
-                    console.log('✅ Akses budget diterima untuk role:', role);
+                    console.log(' Akses budget diterima untuk role:', role);
                 } catch (e) {
                     console.warn('Guard error:', e);
                     window.location.href = '/login';
@@ -1092,7 +1092,7 @@ main.content,
             }
 
             // =============================================
-            // FILTER — PERBAIKAN CASE-INSENSITIVE
+            // FILTER  PERBAIKAN CASE-INSENSITIVE
             // =============================================
             function applyFilters() {
                 const search = DOM.searchInput.value.toLowerCase().trim();
@@ -1104,7 +1104,7 @@ main.content,
                         b.reportId.toLowerCase().includes(search) ||
                         b.description.toLowerCase().includes(search);
                     const matchStatus = status ? b.status === status : true;
-                    // ⭐ PRIORITY FILTER — CASE-INSENSITIVE
+                    //  PRIORITY FILTER  CASE-INSENSITIVE
                     const matchPriority = priority ? (b.priority || '').trim().toLowerCase() === priority.toLowerCase() : true;
                     return matchSearch && matchStatus && matchPriority;
                 });
@@ -1330,7 +1330,7 @@ main.content,
                     return;
                 }
 
-                info.textContent = `${option.dataset.woNumber || option.value} • ${option.dataset.title || '-'} • ${option.dataset.category || '-'}`;
+                info.textContent = `${option.dataset.woNumber || option.value}  ${option.dataset.title || '-'}  ${option.dataset.category || '-'}`;
 
                 if (!editingId && option.dataset.priority) {
                     DOM.budgetPriority.value = option.dataset.priority;
@@ -1604,7 +1604,7 @@ main.content,
                     loadWorkOrdersForBudget()
                 ]);
 
-                console.log('✅ Budget v4.3 actual: WO dropdown + Spreadsheet API');
+                console.log(' Budget v4.3 actual: WO dropdown + Spreadsheet API');
             }
 
             if (document.readyState === 'loading') {

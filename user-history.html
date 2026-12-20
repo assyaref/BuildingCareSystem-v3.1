@@ -653,7 +653,7 @@
       <div class="flex items-center gap-3">
         <div class="avatar-circle" id="userAvatar">U</div>
         <div>
-          <h2 class="font-bold text-lg flex items-center gap-1.5 m-0" id="userName">Halo, User 👋</h2>
+          <h2 class="font-bold text-lg flex items-center gap-1.5 m-0" id="userName">Halo, User </h2>
           <p class="text-xs text-blue-200 m-0" id="userDept">Departemen</p>
         </div>
       </div>
@@ -788,7 +788,7 @@
         }
         return;
       }
-      console.log('✅ Akses user-history diterima untuk role:', role);
+      console.log(' Akses user-history diterima untuk role:', role);
     } catch (e) {
       console.warn('Guard error:', e);
       window.location.href = '/login';
@@ -933,7 +933,7 @@
       } catch (error) {
         console.error('[Push Notification]', error);
         this.textContent = oldText; this.disabled = false; pushNotificationText.textContent = 'Gagal mengaktifkan. Coba lagi.';
-        if (typeof showCenterAlert === 'function') { showCenterAlert('error', '❌ ' + error.message); } else { alert(error.message); }
+        if (typeof showCenterAlert === 'function') { showCenterAlert('error', ' ' + error.message); } else { alert(error.message); }
       }
     });
     updatePushNotificationUI();
@@ -948,7 +948,7 @@
         const nama = user.nama || user.name || 'User';
         const dept = user.departemen || user.department || '';
         const nik = session?.nik || user.nik || '';
-        document.getElementById('userName').textContent = `Halo ${nama} 👋`;
+        document.getElementById('userName').textContent = `Halo ${nama} `;
         document.getElementById('userDept').textContent = dept || nik || 'Building Care';
         const avatar = document.getElementById('userAvatar');
         avatar.textContent = nama.charAt(0).toUpperCase() || 'U';
@@ -1018,7 +1018,7 @@
               <h4 class="font-bold text-sm text-gray-800 flex items-center gap-1.5 pt-1">
                 <i class="fa-solid fa-building text-[#1e5eff] text-xs"></i> ${r.kategori || '-'}
               </h4>
-              <p class="text-xs text-gray-500 font-medium">📍 ${r.lokasi || '-'}</p>
+              <p class="text-xs text-gray-500 font-medium"> ${r.lokasi || '-'}</p>
               <p class="text-[11px] text-gray-400 flex items-center gap-1">
                 <i class="fa-regular fa-calendar"></i> ${formattedDate || '-'}
               </p>
@@ -1103,7 +1103,7 @@
     document.getElementById('notifBtn').addEventListener('click', function() { window.location.href = '/user-report#notifications'; });
 
     // =============================================
-    // 7. LOGOUT — CENTERED TOAST
+    // 7. LOGOUT  CENTERED TOAST
     // =============================================
     const logoutOverlay = document.getElementById('logoutOverlay');
     const logoutToast = document.getElementById('logoutToast');

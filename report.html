@@ -8,7 +8,7 @@
     <meta name="description" content="Building Care System Enterprise - Radiant Group Duri" />
     <meta name="author" content="Radiant Group Duri" />
 
-    <title>Report — Building Care System Enterprise</title>
+    <title>Report  Building Care System Enterprise</title>
 
     <link rel="icon" type="image/png" href="assets/img/logo.png">
 
@@ -18,7 +18,7 @@
 
     <style>
         /* ============================================================
-                   CSS CUSTOM PROPERTIES — LIGHT & DARK THEME
+                   CSS CUSTOM PROPERTIES  LIGHT & DARK THEME
                    ============================================================ */
 
         /* ---------- LIGHT (default) ---------- */
@@ -905,9 +905,9 @@ main.content,
                                         <div class="col-lg-6">
                                             <label class="form-label">Prioritas</label>
                                             <select id="prioritas" class="form-select">
-                                                <option value="NORMAL">🟢 NORMAL</option>
-                                                <option value="HIGH">🟠 HIGH</option>
-                                                <option value="URGENT">🔴 URGENT</option>
+                                                <option value="NORMAL"> NORMAL</option>
+                                                <option value="HIGH"> HIGH</option>
+                                                <option value="URGENT"> URGENT</option>
                                             </select>
                                         </div>
                                         <div class="col-lg-12">
@@ -1163,7 +1163,7 @@ main.content,
                     window.location.href = '/login';
                     return;
                 }
-                console.log('✅ Akses report diterima untuk role:', role);
+                console.log(' Akses report diterima untuk role:', role);
             } catch (e) {
                 console.warn('Guard error:', e);
                 window.location.href = '/login';
@@ -1209,7 +1209,7 @@ main.content,
             let userInfo = { nama: '', nik: '' };
 
             // =============================================
-            // DARK MODE — FULLY WORKING
+            // DARK MODE  FULLY WORKING
             // =============================================
             function setTheme(theme) {
                 document.documentElement.setAttribute('data-theme', theme);
@@ -1486,12 +1486,12 @@ main.content,
                         resetForm();
                         await loadUserHistory();
                     } else {
-                        alert('❌ Gagal mengirim report: ' + (response?.message || 'Unknown error'));
+                        alert(' Gagal mengirim report: ' + (response?.message || 'Unknown error'));
                     }
                 } catch (err) {
                     DOM.loadingModal.hide();
                     console.error('Submit error:', err);
-                    alert('❌ Terjadi kesalahan: ' + err.message);
+                    alert(' Terjadi kesalahan: ' + err.message);
                 }
             }
 
@@ -1546,7 +1546,7 @@ main.content,
                 initLogout();
                 loadUserInfo();
                 await loadUserHistory();
-                console.log('✅ Report page initialized with working light/dark mode');
+                console.log(' Report page initialized with working light/dark mode');
             }
 
             // Jalankan init ketika DOM siap

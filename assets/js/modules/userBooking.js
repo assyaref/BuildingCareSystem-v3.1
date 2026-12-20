@@ -252,6 +252,7 @@ const UserBookingModule=(()=>{
 
   async function refreshAll(){
     await loadRooms();
+    await loadSettings();
     await Promise.all([loadSummary(), loadMyBookings(), loadAvailability()]);
   }
 
@@ -286,6 +287,21 @@ const UserBookingModule=(()=>{
       }
       renderRooms();
     }catch(e){ console.warn('availability fail', e); state.availability=[]; renderRooms(); }
+  }
+
+  async function loadSettings(){
+    try{
+      const res = await api('getMeetingBookingSettings',{});
+      state.settings = res?.data?.settings || {};
+      const opStart = state.settings.operational_start_time || '08:00';
+      const opEnd = state.settings.operational_end_time || '18:00';
+      const hint = $('operationalHoursHint');
+      if(hint) hint.textContent = 'Jam operasional: ' + opStart + ' - ' + opEnd + ' WIB';
+      const startLabel = $('formStartLabel');
+      const endLabel = $('formEndLabel');
+      if(startLabel) startLabel.textContent = 'Mulai (' + opStart + ' buka) <span class="req">*</span>';
+      if(endLabel) endLabel.textContent = 'Selesai (' + opEnd + ' tutup) <span class="req">*</span>';
+    }catch(e){ console.warn('load settings fail', e); state.settings = {}; }
   }
 
   function currentMonthMeta(){
@@ -549,6 +565,16 @@ const UserBookingModule=(()=>{
     if(!payload.participant_count || payload.participant_count < 1) fail('formParticipants','Jumlah peserta wajib diisi.');
     if(room && payload.participant_count > Number(room.capacity||0)) fail('formParticipants','Jumlah peserta melebihi kapasitas maksimum ruangan.');
     if(payload.booking_date && payload.booking_date < todayStr()) fail('formDate','Tanggal meeting tidak boleh di masa lalu.');
+    if(startN && endN && state.settings && state.settings.operational_start_time && state.settings.operational_end_time){
+      const opStart=toMin(state.settings.operational_start_time);
+      const opEnd=toMin(state.settings.operational_end_time);
+      const sMin=toMin(startN);
+      const eMin=toMin(endN);
+      if(sMin>=0 && eMin>=0 && (sMin<opStart || eMin>opEnd)){
+        const msg='Booking harus dalam jam operasional '+state.settings.operational_start_time+' - '+state.settings.operational_end_time+' WIB.';
+        fail('formStart',msg); fail('formEnd',msg);
+      }
+    }
     if(errors.length){
       document.querySelectorAll('.field.invalid').forEach(el=>el.classList.remove('invalid'));
       invalid.forEach(id=>$(id)&&$(id).classList.add('invalid'));
@@ -873,6 +899,7 @@ const UserBookingModule=(()=>{
       }
     }catch(e){}
     loadUser();
+    await loadSettings();
     bindEvents();
     await refreshAll();
   }

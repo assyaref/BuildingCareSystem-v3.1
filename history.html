@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Riwayat Laporan — Building Care System</title>
+    <title>Riwayat Laporan  Building Care System</title>
 
     <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg" />
     <link rel="shortcut icon" href="assets/img/favicon.svg" />
@@ -1302,7 +1302,7 @@ main.content,
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11">
     </script>
 
-    <!-- 🔥 PASTIKAN CONFIG.JS DI-LOAD PERTAMA KALI -->
+    <!--  PASTIKAN CONFIG.JS DI-LOAD PERTAMA KALI -->
     <script src="config/config.js"></script>
 
     <!-- Core Dependencies -->
@@ -1374,7 +1374,7 @@ main.content,
     </script>
 
     <!-- ============================================================
-    ADMIN ACCESS CONTROL — Hanya ADMINISTRATOR, SUPER ADMIN, LEAD BRANCH SUPPORT
+    ADMIN ACCESS CONTROL  Hanya ADMINISTRATOR, SUPER ADMIN, LEAD BRANCH SUPPORT
     ============================================================ -->
     <script>
         (function() {
@@ -1401,7 +1401,7 @@ main.content,
                         window.location.href = '/login';
                         return false;
                     }
-                    console.log('✅ Akses history diterima untuk role:', role);
+                    console.log(' Akses history diterima untuk role:', role);
                     return true;
                 } catch (e) {
                     console.warn('Guard error:', e);
@@ -1488,14 +1488,14 @@ main.content,
             }
 
             // =============================================
-            // INIT — HistoryController di-assume oleh history.js
+            // INIT  HistoryController di-assume oleh history.js
             // =============================================
             function init() {
                 initDarkMode();
                 loadUserInfo();
                 // history.js akan inisialisasi HistoryController
                 // jika ada, cukup biarkan.
-                console.log('✅ History page initialized with correct access control');
+                console.log(' History page initialized with correct access control');
             }
 
             if (document.readyState === 'loading') {

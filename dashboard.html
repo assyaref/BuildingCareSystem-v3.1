@@ -8,7 +8,7 @@
     <meta name="description" content="Building Care System Enterprise - Radiant Group Duri">
     <meta name="author" content="Radiant Group Duri">
 
-    <title>Monitoring Center — Building Care System Enterprise</title>
+    <title>Monitoring Center  Building Care System Enterprise</title>
 
     <link rel="icon" type="image/png" href="assets/img/logo.png">
 
@@ -430,7 +430,7 @@
             transform: translateY(-4px);
             box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
         }
-        /* ===== GOOGLE SERVICE LOGO — LARGE & ELEGANT ===== */
+        /* ===== GOOGLE SERVICE LOGO  LARGE & ELEGANT ===== */
         .stat-card .stat-icon.service-brand {
             width: 88px;
             height: 88px;
@@ -1313,7 +1313,7 @@ main.content,
                     <div class="col-md-3">
                         <div class="stat-card">
                             <div class="stat-icon service-brand mx-auto"><img src="assets/img/google-apps-script-logo.png" class="service-logo apps-script-logo" alt="Google Apps Script"></div>
-                            <div class="stat-number" id="apiStatus" style="color:var(--text-primary);">●</div>
+                            <div class="stat-number" id="apiStatus" style="color:var(--text-primary);"></div>
                             <div class="stat-label" style="color:var(--text-secondary);">API Server</div>
                             <div class="stat-trend up" id="apiStatusText" style="color:#22c55e;">Online</div>
                         </div>
@@ -1325,7 +1325,7 @@ main.content,
 <path fill="#87CEAC" d="M39 4v13h13z"/>
 <path fill="#fff" d="M21 25h22v22H21zm4 4v4h6v-4zm10 0v4h4v-4zM25 37v6h6v-6zm10 0v6h4v-6z"/>
 </svg></div>
-                            <div class="stat-number" id="dbStatus" style="color:var(--text-primary);">●</div>
+                            <div class="stat-number" id="dbStatus" style="color:var(--text-primary);"></div>
                             <div class="stat-label" style="color:var(--text-secondary);">Database</div>
                             <div class="stat-trend up" id="dbStatusText" style="color:#22c55e;">Online</div>
                         </div>
@@ -1337,7 +1337,7 @@ main.content,
 <path fill="#F4B400" d="M24 7L8 35l8 14 16-28z"/>
 <path fill="#4285F4" d="M16 49h32l8-14H24z"/>
 </svg></div>
-                            <div class="stat-number" id="driveStatus" style="color:var(--text-primary);">●</div>
+                            <div class="stat-number" id="driveStatus" style="color:var(--text-primary);"></div>
                             <div class="stat-label" style="color:var(--text-secondary);">Google Drive</div>
                             <div class="stat-trend up" id="driveStatusText" style="color:#22c55e;">Online</div>
                         </div>
@@ -1415,7 +1415,7 @@ main.content,
             'use strict';
 
             // =============================================
-            // ADMIN ACCESS CHECK — ADMINISTRATOR, SUPER ADMIN, LEAD BRANCH SUPPORT
+            // ADMIN ACCESS CHECK  ADMINISTRATOR, SUPER ADMIN, LEAD BRANCH SUPPORT
             // =============================================
             function checkAdminAccess() {
                 // Gunakan checkRole dari auth.js jika tersedia
@@ -1438,7 +1438,7 @@ main.content,
                         window.location.href = '/login';
                         return false;
                     }
-                    console.log('✅ Akses monitoring diterima untuk role:', role);
+                    console.log(' Akses monitoring diterima untuk role:', role);
                     return true;
                 } catch (e) {
                     console.warn('Guard error:', e);
@@ -1582,7 +1582,7 @@ main.content,
                 costMonthlyChart = null;
 
             // =============================================
-            // AUTO-REFRESH — HANYA UNTUK MONITORING (TIDAK UNTUK USER ONLINE)
+            // AUTO-REFRESH  HANYA UNTUK MONITORING (TIDAK UNTUK USER ONLINE)
             // =============================================
             var refreshTimer = 7;
             var refreshInterval = null,
@@ -1592,8 +1592,8 @@ main.content,
             function performRefresh() {
                 if (isRefreshing) return;
                 isRefreshing = true;
-                loadMonitoring();               // ← refresh data laporan, grafik, statistik
-                // loadOnlineUsersAdminStyle(); // ← DIHAPUS, user online hanya manual refresh
+                loadMonitoring();               //  refresh data laporan, grafik, statistik
+                // loadOnlineUsersAdminStyle(); //  DIHAPUS, user online hanya manual refresh
                 refreshTimer = 7;
                 updateTimerDisplay();
                 setTimeout(function() { isRefreshing = false; }, 1000);
@@ -1614,7 +1614,7 @@ main.content,
                 }, 1000);
                 refreshInterval = setInterval(performRefresh, 7000);
                 updateTimerDisplay();
-                console.log('✅ Auto-refresh started (every 7s) - User Online tidak ikut auto-refresh');
+                console.log(' Auto-refresh started (every 7s) - User Online tidak ikut auto-refresh');
             }
 
             function stopAutoRefresh() {
@@ -2548,7 +2548,7 @@ main.content,
                 }
                 var data=buildActualMonitoringData(actualReportsCache);
                 updateUI(data);
-                console.log('📊 ACTUAL FILTER RESULT', {raw:actualReportsCache.length, filtered:data.total});
+                console.log(' ACTUAL FILTER RESULT', {raw:actualReportsCache.length, filtered:data.total});
             }
 
             async function loadMonitoring() {
@@ -2594,15 +2594,15 @@ main.content,
                 renderActivity(data.activity || []);
 
                 // System Health
-                if (DOM.apiStatus) { DOM.apiStatus.textContent = '●';
+                if (DOM.apiStatus) { DOM.apiStatus.textContent = '';
                     DOM.apiStatus.style.color = '#22c55e'; }
                 if (DOM.apiStatusText) { DOM.apiStatusText.textContent = 'Online';
                     DOM.apiStatusText.className = 'stat-trend up'; }
-                if (DOM.dbStatus) { DOM.dbStatus.textContent = '●';
+                if (DOM.dbStatus) { DOM.dbStatus.textContent = '';
                     DOM.dbStatus.style.color = '#22c55e'; }
                 if (DOM.dbStatusText) { DOM.dbStatusText.textContent = 'Online';
                     DOM.dbStatusText.className = 'stat-trend up'; }
-                if (DOM.driveStatus) { DOM.driveStatus.textContent = '●';
+                if (DOM.driveStatus) { DOM.driveStatus.textContent = '';
                     DOM.driveStatus.style.color = '#22c55e'; }
                 if (DOM.driveStatusText) { DOM.driveStatusText.textContent = 'Online';
                     DOM.driveStatusText.className = 'stat-trend up'; }
@@ -2723,7 +2723,7 @@ main.content,
                 }
                 await loadMonitoring();
                 startAutoRefresh();
-                console.log('✅ Monitoring page initialized — Roles: ADMINISTRATOR, SUPER ADMIN, LEAD BRANCH SUPPORT');
+                console.log(' Monitoring page initialized  Roles: ADMINISTRATOR, SUPER ADMIN, LEAD BRANCH SUPPORT');
             }
 
             window.addEventListener('beforeunload', stopAutoRefresh);

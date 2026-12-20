@@ -1,6 +1,6 @@
 {
   "scriptId": "1k1Ob2hPc3cbZm8kVzZLL9_2M3guGlrdr_AUOQ6UIEUvWWtQEjnt-F3jf",
-  "rootDir": "gap-clone-temp",
+  "rootDir": "gap-src",
   "scriptExtensions": [
     ".js",
     ".gs"

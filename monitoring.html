@@ -8,7 +8,7 @@
     <meta name="description" content="Building Care System Enterprise - Radiant Group Duri">
     <meta name="author" content="Radiant Group Duri">
 
-    <title>Monitoring Center — Building Care System Enterprise</title>
+    <title>Monitoring Center  Building Care System Enterprise</title>
 
     <link rel="icon" type="image/png" href="assets/img/logo.png">
 
@@ -1240,7 +1240,7 @@ main.content,
             'use strict';
 
             // =============================================
-            // ADMIN ACCESS CHECK — ADMINISTRATOR, SUPER ADMIN, LEAD BRANCH SUPPORT
+            // ADMIN ACCESS CHECK  ADMINISTRATOR, SUPER ADMIN, LEAD BRANCH SUPPORT
             // =============================================
             function checkAdminAccess() {
                 // Gunakan checkRole dari auth.js jika tersedia
@@ -1263,7 +1263,7 @@ main.content,
                         window.location.href = '/login';
                         return false;
                     }
-                    console.log('✅ Akses monitoring diterima untuk role:', role);
+                    console.log(' Akses monitoring diterima untuk role:', role);
                     return true;
                 } catch (e) {
                     console.warn('Guard error:', e);
@@ -1399,7 +1399,7 @@ main.content,
                 costMonthlyChart = null;
 
             // =============================================
-            // AUTO-REFRESH — HANYA UNTUK MONITORING (TIDAK UNTUK USER ONLINE)
+            // AUTO-REFRESH  HANYA UNTUK MONITORING (TIDAK UNTUK USER ONLINE)
             // =============================================
             var refreshTimer = 7;
             var refreshInterval = null,
@@ -1409,8 +1409,8 @@ main.content,
             function performRefresh() {
                 if (isRefreshing) return;
                 isRefreshing = true;
-                loadMonitoring();               // ← refresh data laporan, grafik, statistik
-                // loadOnlineUsersAdminStyle(); // ← DIHAPUS, user online hanya manual refresh
+                loadMonitoring();               //  refresh data laporan, grafik, statistik
+                // loadOnlineUsersAdminStyle(); //  DIHAPUS, user online hanya manual refresh
                 refreshTimer = 7;
                 updateTimerDisplay();
                 setTimeout(function() { isRefreshing = false; }, 1000);
@@ -1431,7 +1431,7 @@ main.content,
                 }, 1000);
                 refreshInterval = setInterval(performRefresh, 7000);
                 updateTimerDisplay();
-                console.log('✅ Auto-refresh started (every 7s) - User Online tidak ikut auto-refresh');
+                console.log(' Auto-refresh started (every 7s) - User Online tidak ikut auto-refresh');
             }
 
             function stopAutoRefresh() {
@@ -2365,7 +2365,7 @@ main.content,
                 }
                 var data=buildActualMonitoringData(actualReportsCache);
                 updateUI(data);
-                console.log('📊 ACTUAL FILTER RESULT', {raw:actualReportsCache.length, filtered:data.total});
+                console.log(' ACTUAL FILTER RESULT', {raw:actualReportsCache.length, filtered:data.total});
             }
 
             async function loadMonitoring() {
@@ -2500,7 +2500,7 @@ main.content,
                 }
                 await loadMonitoring();
                 startAutoRefresh();
-                console.log('✅ Monitoring page initialized — Roles: ADMINISTRATOR, SUPER ADMIN, LEAD BRANCH SUPPORT');
+                console.log(' Monitoring page initialized  Roles: ADMINISTRATOR, SUPER ADMIN, LEAD BRANCH SUPPORT');
             }
 
             window.addEventListener('beforeunload', stopAutoRefresh);

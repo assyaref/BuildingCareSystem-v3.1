@@ -543,7 +543,6 @@ function createMeetingBooking(data){
   try{
     data=data||{};
     var a=_mrAuth(data,{adminOnly:false}); if(!a.ok) return a.err;
-    _mrExpirePendingBookings();
     _mrEnsureDefaultRooms();
     var settings=_mrSettings();
     var input=_mrNormalizeBookingInput(data, a.auth.user);
@@ -617,7 +616,6 @@ function getMeetingBookings(data){
   try{
     data=data||{};
     var a=_mrAuth(data,{adminOnly:false}); if(!a.ok) return a.err;
-    _mrExpirePendingBookings();
     var rows=_mrRows(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS);
     var mineOnly = _mrBool(data.mine, false) || _mrStr(data.scope).toLowerCase()==="mine";
     var statusFilter=_mrStr(data.status).toUpperCase();
@@ -661,7 +659,6 @@ function getMeetingBookings(data){
 function getMeetingBookingDetail(data){
   try{
     data=data||{}; var a=_mrAuth(data,{adminOnly:false}); if(!a.ok) return a.err;
-    _mrExpirePendingBookings();
     var id=_mrStr(data.id||data.booking_id);
     if(!id) return failed("ID booking wajib diisi.");
     var b=_mrFindById(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS, id);
@@ -678,7 +675,6 @@ function getMeetingBookingDetail(data){
 function approveMeetingBooking(data){
   try{
     data=data||{}; var a=_mrAuth(data,{adminOnly:true}); if(!a.ok) return a.err;
-    _mrExpirePendingBookings();
     var id=_mrStr(data.id||data.booking_id); if(!id) return failed("ID booking wajib diisi.");
     var lock=_mrLockAcquire(10000);
     if(!lock) return failed("Sistem sedang sibuk memproses booking lain. Silakan coba lagi.");
@@ -771,7 +767,6 @@ function cancelMeetingBooking(data){
 function getMeetingRoomSchedule(data){
   try{
     data=data||{}; var a=_mrAuth(data,{adminOnly:false}); if(!a.ok) return a.err;
-    _mrExpirePendingBookings();
 
     var tz = (typeof CONFIG!=="undefined" && CONFIG.TIMEZONE) ? CONFIG.TIMEZONE : "Asia/Jakarta";
     var nowJakarta = new Date(Utilities.formatDate(new Date(), tz, "yyyy/MM/dd HH:mm:ss"));
@@ -828,7 +823,6 @@ function updateMeetingBookingSettings(data){
 function getMeetingBookingSummary(data){
   try{
     var a=_mrAuth(data||{},{adminOnly:false}); if(!a.ok) return a.err;
-    _mrExpirePendingBookings();
     var rows=_mrRows(SHEET.MEETING_BOOKINGS || "MEETING_BOOKINGS", MEETING_BOOKING_HEADERS);
     var rooms=_mrGetRooms(true);
     var today=_mrToday();
@@ -1262,7 +1256,6 @@ function getMeetingRoomAvailability(data){
   try{
     data=data||{};
     var a=_mrAuth(data,{adminOnly:false}); if(!a.ok) return a.err;
-    _mrExpirePendingBookings();
 
     var tz = (typeof CONFIG!=="undefined" && CONFIG.TIMEZONE) ? CONFIG.TIMEZONE : "Asia/Jakarta";
     var nowJakarta = new Date(Utilities.formatDate(new Date(), tz, "yyyy/MM/dd HH:mm:ss"));

@@ -306,7 +306,7 @@ function generateEmailHTML(data) {
     priorityBadge = "URGENT";
   }
 
-  var deskripsiSafe = deskripsi.replace(/\n/g, "<br>");
+  var deskripsiSafe = safeString(deskripsi).replace(/\n/g, "<br>");
 
   var fotoHtml = "";
   if (fotoUrl && fotoUrl.trim() !== "") {
@@ -338,13 +338,13 @@ function generateEmailHTML(data) {
   var safeId = safeString(id || "-");
   var safeKategori = safeString(kategori || "-");
   var safeLokasi = safeString(lokasi || "-");
-  var safeDeskripsi = safeString(deskripsi || "-");
+  var safeDeskripsi = safeString(deskripsi || "-").replace(/\n/g, "<br>");
   var safeDepartemen = safeString(departemen || "-");
   var safeNik = safeString(nik || "-");
   var safePrioritas = safeString(prioritas || "NORMAL");
   var year = String((new Date()).getFullYear());
   var logoCid = "bcsLogo";
-  var logoLink = "https://drive.google.com/file/d/1dPxI4jlrC9cUHe80wGvm35pMK2Qlk-ns/view?usp=sharing";
+  
   var appUrl = "https://bcs-radiant.vercel.app";
 
   var priorityTheme = {
@@ -377,9 +377,9 @@ function generateEmailHTML(data) {
       '<div style="padding-top:24px;padding-bottom:8px;font-size:12px;line-height:18px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#091f3f;">Dokumentasi Kerusakan</div>' +
       '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">' +
         '<tr>' +
-          '<td bgcolor="#f8fafc" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px 16px;text-align:center;">' +
+          '<td bgcolor="#f8fafc" style="background-color:#f8fafc;border:1px solid #e2e8f0;padding:14px 16px;text-align:center;">' +
             '<a href="' + safeString(fotoUrl) + '" target="_blank" style="display:inline-block;text-decoration:none;">' +
-              '<img src="' + safeString(fotoUrl) + '" alt="Foto Kerusakan" style="max-width:100%;max-height:250px;border-radius:8px;border:2px solid #d1d5db;">' +
+              '<img src="' + safeString(fotoUrl) + '" alt="Foto Kerusakan" style="max-width:100%;max-height:250px;border:2px solid #d1d5db;">' +
             '</a>' +
             '<p style="margin:10px 0 0 0;font-size:12px;">' +
               '<a href="' + safeString(fotoUrl) + '" target="_blank" style="color:#2563eb;text-decoration:none;font-weight:500;">Lihat Foto Lengkap</a>' +
@@ -398,7 +398,7 @@ function generateEmailHTML(data) {
   '<title>' + safeTitle + '</title>' +
 '</head>' +
 '<body style="margin:0;padding:0;background-color:#e9eef5;font-family:Arial,Helvetica,sans-serif;color:#1e293b;">' +
-  '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#e9eef5" style="background-color:#e9eef5;border-collapse:collapse;">' +
+  '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#e9eef5" style="background-color:#e9eef5;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">' +
     '<tr>' +
       '<td align="center" style="padding:24px 12px;">' +
         '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" bgcolor="#ffffff" style="width:600px;max-width:600px;background-color:#ffffff;border:1px solid #d8e1ec;border-collapse:collapse;">' +
@@ -501,7 +501,7 @@ function generateEmailHTML(data) {
               '<div style="font-size:13px;line-height:19px;font-weight:bold;letter-spacing:1px;color:#ffffff;">BUILDING CARE SYSTEM</div>' +
               '<div style="padding-top:2px;font-size:10px;line-height:16px;color:#d9b85f;">RADIANT GROUP | DURI</div>' +
               '<div style="padding-top:10px;font-size:11px;line-height:17px;color:#b9c9de;">Email ini dikirim secara otomatis oleh sistem BCS. Mohon tidak membalas email ini.</div>' +
-              '<div style="padding-top:6px;font-size:11px;line-height:17px;color:#b9c9de;">Powered by <a href="https://api.whatsapp.com/send?phone=6282167472765&amp;text=Haii%20..%F0%9F%91%8B" target="_blank" style="color:#ffffff;text-decoration:none;font-weight:bold;">assyaref.dev</a></div>' +
+              '' +
             '</td>' +
           '</tr>' +
         '</table>' +
@@ -946,7 +946,7 @@ function sendReportStatusEmail(reportData, oldStatus, newStatus) {
     var appUrl = "https://bcs-radiant.vercel.app";
     var year = String((new Date()).getFullYear());
     var logoCid = "bcsLogo";
-    var logoLink = "https://drive.google.com/file/d/1dPxI4jlrC9cUHe80wGvm35pMK2Qlk-ns/view?usp=sharing";
+    
 
     var safeTitle = safeString(title || "Notifikasi Status Laporan");
     var safeIntro = safeString(intro || "Informasi pembaruan status laporan Anda.");
@@ -955,9 +955,9 @@ function sendReportStatusEmail(reportData, oldStatus, newStatus) {
     var safeId = safeString(id || "-");
     var safeKategori = safeString(kategori || "-");
     var safeLokasi = safeString(lokasi || "-");
-    var safeDeskripsi = safeString(deskripsi || "-");
+    var safeDeskripsi = safeString(deskripsi || "-").replace(/\n/g, "<br>");
     var safeTeknisi = safeString(teknisi || "-");
-    var safeCatatan = safeString(catatan || "-");
+    var safeCatatan = safeString(catatan || "-").replace(/\n/g, "<br>");
     var safeStatus = safeString(newStatus || "-");
 
     var detailRow = function(label, value, last) {
@@ -991,7 +991,7 @@ function sendReportStatusEmail(reportData, oldStatus, newStatus) {
   '<title>' + safeTitle + '</title>' +
 '</head>' +
 '<body style="margin:0;padding:0;background-color:#e9eef5;font-family:Arial,Helvetica,sans-serif;color:#1e293b;">' +
-  '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#e9eef5" style="background-color:#e9eef5;border-collapse:collapse;">' +
+  '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#e9eef5" style="background-color:#e9eef5;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">' +
     '<tr>' +
       '<td align="center" style="padding:24px 12px;">' +
         '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" bgcolor="#ffffff" style="width:600px;max-width:600px;background-color:#ffffff;border:1px solid #d8e1ec;border-collapse:collapse;">' +
@@ -1056,7 +1056,7 @@ function sendReportStatusEmail(reportData, oldStatus, newStatus) {
               '<div style="font-size:13px;line-height:19px;font-weight:bold;letter-spacing:1px;color:#ffffff;">BUILDING CARE SYSTEM</div>' +
               '<div style="padding-top:2px;font-size:10px;line-height:16px;color:#d9b85f;">RADIANT GROUP | DURI</div>' +
               '<div style="padding-top:10px;font-size:11px;line-height:17px;color:#b9c9de;">Email ini dikirim secara otomatis oleh sistem BCS. Mohon tidak membalas email ini.</div>' +
-              '<div style="padding-top:6px;font-size:11px;line-height:17px;color:#b9c9de;">Powered by <a href="https://api.whatsapp.com/send?phone=6282167472765&amp;text=Haii%20..%F0%9F%91%8B" target="_blank" style="color:#ffffff;text-decoration:none;font-weight:bold;">assyaref.dev</a></div>' +
+              '' +
             '</td>' +
           '</tr>' +
         '</table>' +
@@ -1081,7 +1081,7 @@ function sendReportStatusEmail(reportData, oldStatus, newStatus) {
     });
 
     Logger.log(" Email status " + newStatus + " terkirim ke " + toEmail);
-    return true;
+    return htmlBody;
 
   } catch (err) {
     Logger.log(" Gagal kirim email status: " + err.toString());

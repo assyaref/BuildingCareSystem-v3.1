@@ -29,7 +29,14 @@ function saveReport(data) {
     Logger.log("[saveReport] Report ID: " + reportId);
 
     var photoUrl = "";
-    if (data.photo && data.photo.trim() !== "") {
+    var uploadedPhotoUrl = data.photoUrl || "";
+    if (!uploadedPhotoUrl && data.photo && /^https?:\/\//i.test(String(data.photo))) {
+      uploadedPhotoUrl = String(data.photo);
+    }
+    if (uploadedPhotoUrl) {
+      photoUrl = uploadedPhotoUrl;
+      Logger.log("[saveReport] Memakai URL foto yang sudah diupload: " + photoUrl);
+    } else if (data.photo && data.photo.trim() !== "") {
       try {
         var upload = uploadPhoto(data.photo, data.filename);
         if (!upload.success) {
@@ -463,7 +470,7 @@ function updateReport(data) {
               teknisi: teknisi,
               catatan: catatan,
               catatanTeknisi: catatan
-            }, oldStatus, newStatus) === true;
+            }, oldStatus, newStatus) !== false;
 
             Logger.log(
               emailTriggered

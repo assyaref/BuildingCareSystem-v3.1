@@ -968,14 +968,15 @@
             function loadSavedCredentials() {
                 try {
                     const saved = localStorage.getItem('bcs_credentials');
-                    if (saved) {
-                        const data = JSON.parse(saved);
-                        if (data.nik && data.password) {
-                            nikInput.value = data.nik;
-                            passwordInput.value = data.password;
-                            rememberCheck.checked = true;
-                        }
+                    if (!saved) return;
+                    const data = JSON.parse(saved);
+                    if (data && data.nik) {
+                        // SECURITY: hanya NIK yang diingat, password tidak pernah disimpan di browser
+                        nikInput.value = data.nik;
+                        rememberCheck.checked = true;
                     }
+                    // Bersihkan password plaintext dari versi lama
+                    if (data && data.password) saveCredentials(data.nik || '');
                 } catch (e) {
                     // ignore
                 }
@@ -985,9 +986,9 @@
             // =========================================
             // SAVE / CLEAR CREDENTIALS
             // =========================================
-            function saveCredentials(nik, password) {
+            function saveCredentials(nik) {
                 try {
-                    localStorage.setItem('bcs_credentials', JSON.stringify({ nik, password }));
+                    localStorage.setItem('bcs_credentials', JSON.stringify({ nik: nik || '' }));
                 } catch (e) { /* ignore */ }
             }
 
@@ -1116,7 +1117,7 @@
                 }
 
                 if (remember) {
-                    saveCredentials(nik, password);
+                    saveCredentials(nik);
                 } else {
                     clearCredentials();
                 }
@@ -1136,42 +1137,14 @@
                             showError(result?.message || 'NIK atau Password salah.');
                         }
                     } else {
-                        console.warn('Fungsi login tidak ditemukan, menggunakan simulasi.');
-                        await simulateLogin(nik, password);
+                        hideLoading();
+                        showError('Aplikasi belum siap dimuat. Muat ulang halaman lalu coba lagi.');
                     }
                 } catch (error) {
                     hideLoading();
                     console.error('Login error:', error);
                     showError('Terjadi kesalahan saat login. Silakan coba lagi.');
                 }
-            }
-
-            // =========================================
-            // SIMULASI LOGIN (fallback)
-            // =========================================
-            function simulateLogin(nik, password) {
-                return new Promise((resolve, reject) => {
-                    setTimeout(() => {
-                        if (nik === '123456' && password === 'admin123') {
-                            hideLoading();
-                            Swal.fire({
-                                icon: 'success',
-                                title: 'Berhasil!',
-                                text: 'Selamat datang di Building Care System.',
-                                timer: 1500,
-                                showConfirmButton: false,
-                                timerProgressBar: true
-                            }).then(() => {
-                                window.location.href = '/dashboard';
-                            });
-                            resolve({ success: true });
-                        } else {
-                            hideLoading();
-                            showError('NIK atau Password yang Anda masukkan salah.');
-                            resolve({ success: false });
-                        }
-                    }, 1500);
-                });
             }
 
             // =========================================

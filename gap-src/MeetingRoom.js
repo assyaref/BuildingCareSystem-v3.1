@@ -1232,6 +1232,8 @@ function _mrBookingEmailHtml(title, intro, booking, extraHtml, ctaUrl, ctaLabel)
               '<div style="font-size:13px;line-height:19px;font-weight:bold;letter-spacing:1px;color:#ffffff;">BUILDING CARE SYSTEM</div>'+
               '<div style="padding-top:2px;font-size:10px;line-height:16px;color:#d9b85f;">RADIANT GROUP | DURI</div>'+
               '<div style="padding-top:10px;font-size:11px;line-height:17px;color:#b9c9de;">Email ini dikirim secara otomatis oleh sistem BCS. Mohon tidak membalas email ini.</div>'+
+              bcsDevCreditLineHtml_()+
+
               ''+
             '</td>'+
           '</tr>'+

@@ -14,6 +14,31 @@
 var BCS_LOGO_DRIVE_FILE_ID_ = "1dPxI4jlrC9cUHe80wGvm35pMK2Qlk-ns";
 var BCS_LOGO_CID_ = "bcsLogo";
 
+// =====================================================
+// FOOTER CREDIT - hyperlink developer (WhatsApp)
+// Dipakai di semua body email notifikasi (Email.js & MeetingRoom.js).
+// =====================================================
+var BCS_DEV_CREDIT_LABEL_ = "Assyaref.dev";
+var BCS_DEV_CREDIT_TEXT_ = "Application engineered by " + BCS_DEV_CREDIT_LABEL_;
+var BCS_DEV_CREDIT_URL_ = "https://api.whatsapp.com/send?phone=6282167472765&text=Haii%20..%F0%9F%91%8B";
+var BCS_DEV_CREDIT_URL_HTML_ = "https://api.whatsapp.com/send?phone=6282167472765&amp;text=Haii%20..%F0%9F%91%8B";
+
+function bcsDevCreditAnchorHtml_(linkColor) {
+  var color = linkColor || "#d9b85f";
+  return '<a href="' + BCS_DEV_CREDIT_URL_HTML_ + '" target="_blank" rel="noopener noreferrer" class="dev-name" style="color:' + color + ';text-decoration:underline;">' + BCS_DEV_CREDIT_LABEL_ + '</a>';
+}
+
+function bcsDevCreditLineHtml_(textColor, linkColor) {
+  var color = textColor || "#b9c9de";
+  return '<div style="padding-top:10px;font-size:11px;line-height:17px;color:' + color + ';">' +
+    BCS_DEV_CREDIT_TEXT_ + ' ' + bcsDevCreditAnchorHtml_(linkColor) +
+  '</div>';
+}
+
+function bcsDevCreditLineText_() {
+  return BCS_DEV_CREDIT_TEXT_ + " - " + BCS_DEV_CREDIT_URL_;
+}
+
 function bcsGetLogoBlob_() {
   try {
     var file = DriveApp.getFileById(BCS_LOGO_DRIVE_FILE_ID_);
@@ -123,13 +148,19 @@ function bcsBuildMailPayload_(options) {
     }
   }
 
+  // Footer credit developer untuk semua body email notifikasi (tanpa duplikasi).
+  var textBody = options.body || "";
+  if (String(textBody).indexOf(BCS_DEV_CREDIT_TEXT_) === -1) {
+    textBody = String(textBody ? (textBody + "\n\n") : "") + bcsDevCreditLineText_();
+  }
+
   var payload = {
     module: options.module || options.moduleKey || "generic",
     to: options.to,
     cc: options.cc || "",
     subject: options.subject || "[BCS] Notification",
     html: htmlBody,
-    text: options.body || "",
+    text: textBody,
     from: senderEmail,
     senderName: senderName,
     replyTo: replyTo,
@@ -501,6 +532,8 @@ function generateEmailHTML(data) {
               '<div style="font-size:13px;line-height:19px;font-weight:bold;letter-spacing:1px;color:#ffffff;">BUILDING CARE SYSTEM</div>' +
               '<div style="padding-top:2px;font-size:10px;line-height:16px;color:#d9b85f;">RADIANT GROUP | DURI</div>' +
               '<div style="padding-top:10px;font-size:11px;line-height:17px;color:#b9c9de;">Email ini dikirim secara otomatis oleh sistem BCS. Mohon tidak membalas email ini.</div>' +
+              bcsDevCreditLineHtml_() +
+
               '' +
             '</td>' +
           '</tr>' +
@@ -730,7 +763,7 @@ function generateEmailPlainText(data) {
   text += "Building Care System Enterprise  Radiant Group Duri\n";
   text += "Email ini dikirim otomatis oleh sistem. Mohon tidak membalas email ini.\n";
   text += tanggal + "\n";
-  text += "System developed by assyaref.dev\n";
+  text += bcsDevCreditLineText_() + "\n";
   text += "================================================================================\n";
 
   return text;
@@ -1056,6 +1089,8 @@ function sendReportStatusEmail(reportData, oldStatus, newStatus) {
               '<div style="font-size:13px;line-height:19px;font-weight:bold;letter-spacing:1px;color:#ffffff;">BUILDING CARE SYSTEM</div>' +
               '<div style="padding-top:2px;font-size:10px;line-height:16px;color:#d9b85f;">RADIANT GROUP | DURI</div>' +
               '<div style="padding-top:10px;font-size:11px;line-height:17px;color:#b9c9de;">Email ini dikirim secara otomatis oleh sistem BCS. Mohon tidak membalas email ini.</div>' +
+              bcsDevCreditLineHtml_() +
+
               '' +
             '</td>' +
           '</tr>' +
@@ -1069,7 +1104,7 @@ function sendReportStatusEmail(reportData, oldStatus, newStatus) {
 '</body>' +
 '</html>';
 
-    var plainText = title + "\n\nID: " + id + "\nStatus: " + newStatus + "\nKategori: " + kategori + "\nLokasi: " + lokasi + "\nDeskripsi: " + deskripsi + "\n\nLihat detail: " + historyUrl;
+    var plainText = title + "\n\nID: " + id + "\nStatus: " + newStatus + "\nKategori: " + kategori + "\nLokasi: " + lokasi + "\nDeskripsi: " + deskripsi + "\n\nLihat detail: " + historyUrl + "\n\n" + bcsDevCreditLineText_();
 
     bcsSendEmail_({
       module: "report_status",
